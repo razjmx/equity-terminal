@@ -2,21 +2,23 @@
  "symbol": "INOXINDIA",
  "latest_fy": "2026-03-31",
  "status": "ok",
- "reliability": "indicative",
- "price": 2139.3,
+ "reliability": "low confidence",
+ "price": 2217.6,
  "fair_value": 539.8,
- "fair_low": 464.9,
- "fair_high": 641.8,
- "upside_pct": -74.8,
- "flags": [],
+ "fair_low": 465.0,
+ "fair_high": 641.5,
+ "upside_pct": -75.7,
+ "flags": [
+  "far from price: model value is 24% of the market price"
+ ],
  "assumptions": {
   "rf_pct": 7.2,
   "erp_pct": 6.0,
-  "beta_raw": 0.99,
+  "beta_raw": 1.0,
   "beta_used": 1.0,
-  "beta_weeks": 153,
-  "cost_of_equity_pct": 13.18,
-  "wacc_pct": 13.15,
+  "beta_weeks": 154,
+  "cost_of_equity_pct": 13.19,
+  "wacc_pct": 13.17,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -29,8 +31,8 @@
   "sales_to_capital": 1.75,
   "roic_now_pct": 26.2,
   "mid_year": true,
-  "roll_forward_years": 0.66,
-  "roll_factor": 1.085
+  "roll_forward_years": 0.68,
+  "roll_factor": 1.088
  },
  "projection_cr": [
   {
@@ -117,25 +119,25 @@
  "terminal": {
   "roic_pct": 20.0,
   "fcff_cr": 595.0,
-  "pv_share_of_ev_pct": 64.5
+  "pv_share_of_ev_pct": 64.4
  },
  "bridge_cr": {
-  "enterprise_value": 4292.0,
+  "enterprise_value": 4281.0,
   "debt": 81.0,
   "cash": 314.0,
   "investments": 0.0,
   "minority": 0.0,
-  "equity_value": 4525.0,
+  "equity_value": 4514.0,
   "shares_cr": 9.097,
-  "market_cap": 19460.0
+  "market_cap": 20173.0
  },
  "sensitivity": {
   "wacc_pct": [
-   11.15,
-   12.15,
-   13.15,
-   14.15,
-   15.15
+   11.17,
+   12.17,
+   13.17,
+   14.17,
+   15.17
   ],
   "terminal_growth_pct": [
    5.5,
@@ -146,44 +148,44 @@
   ],
   "fair_value": [
    [
-    703.2,
-    741.9,
-    788.3,
-    845.4,
-    917.4
+    702.9,
+    741.4,
+    787.6,
+    844.3,
+    915.8
    ],
    [
     589.3,
-    613.6,
-    641.8,
-    675.0,
-    714.8
+    613.5,
+    641.5,
+    674.6,
+    714.2
    ],
    [
-    505.8,
-    521.7,
+    505.9,
+    521.8,
     539.8,
     560.4,
-    584.4
+    584.2
    ],
    [
-    442.0,
-    452.9,
-    464.9,
-    478.3,
+    442.3,
+    453.1,
+    465.0,
+    478.4,
     493.5
    ],
    [
-    391.9,
-    399.4,
-    407.6,
-    416.6,
-    426.6
+    392.2,
+    399.7,
+    407.9,
+    416.9,
+    426.8
    ]
   ]
  },
  "reverse_dcf": {
-  "implied_first_year_growth_pct": 56.4,
+  "implied_first_year_growth_pct": 57.4,
   "implied_ebit_margin_pct": null,
   "implied_discount_rate_pct": null,
   "implied_rate_note": "below 8.6%",
@@ -195,7 +197,7 @@
   "tax": 0.25,
   "s2c": 1.7536631081853504,
   "g1": 0.18450782149110845,
-  "wacc": 0.1315181644101017,
+  "wacc": 0.1316694277528634,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -204,8 +206,8 @@
   "cash": 313.7583,
   "invest": 0.0,
   "minority": 0.0,
-  "shares_cr": 9.096631194239077,
-  "roll": 1.08517271422369,
+  "shares_cr": 9.096631194239079,
+  "roll": 1.0878451813168724,
   "mid_year": true
  }
 }
