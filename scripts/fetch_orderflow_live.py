@@ -9,7 +9,17 @@ IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 OUT = os.environ.get("OUT", "/tmp/of_out")
 
 INDICES = {"Nifty 50": "^NSEI", "Bank Nifty": "^NSEBANK", "Sensex": "^BSESN", "Nifty Midcap 150": "NIFTYMIDCAP150.NS",
-           "Nifty Smallcap 250": "NIFTYSMLCAP250.NS", "Nifty 500": "^CRSLDX"}
+           "Nifty Smallcap 250": "NIFTYSMLCAP250.NS", "Nifty 500": "^CRSLDX",
+           # extra indices for the live heatmap (names must match NSE's names; a ticker Yahoo does not carry is just logged as missing)
+           "Nifty Next 50": "^NSMIDCP", "Nifty 100": "^CNX100", "Nifty 200": "^CNX200", "Nifty Midcap 50": "^NSEMDCP50",
+           "Nifty Midcap 100": "^CNXMIDCAP", "Nifty Smallcap 50": "NIFTYSMLCAP50.NS", "Nifty Smallcap 100": "^CNXSC",
+           "Nifty Midsmallcap 400": "NIFTYMIDSML400.NS", "Nifty Total Market": "NIFTY_TOTAL_MKT.NS", "Nifty Microcap 250": "NIFTY_MICROCAP250.NS",
+           "Nifty IT": "^CNXIT", "Nifty Auto": "^CNXAUTO", "Nifty FMCG": "^CNXFMCG", "Nifty Pharma": "^CNXPHARMA", "Nifty Metal": "^CNXMETAL",
+           "Nifty Realty": "^CNXREALTY", "Nifty Energy": "^CNXENERGY", "Nifty Infrastructure": "^CNXINFRA", "Nifty PSU Bank": "^CNXPSUBANK",
+           "Nifty Media": "^CNXMEDIA", "Nifty Financial Services": "NIFTY_FIN_SERVICE.NS", "Nifty PSE": "^CNXPSE", "Nifty MNC": "^CNXMNC",
+           "Nifty Commodities": "^CNXCMDT", "Nifty India Consumption": "^CNXCONSUM", "Nifty Services Sector": "^CNXSERVICE",
+           "Nifty Private Bank": "NIFTY_PVT_BANK.NS", "Nifty Healthcare Index": "NIFTY_HEALTHCARE.NS", "Nifty Consumer Durables": "NIFTY_CONSR_DURBL.NS",
+           "Nifty Oil & Gas": "NIFTY_OIL_AND_GAS.NS"}
 
 
 def fetch_indices(yf, now, log):
