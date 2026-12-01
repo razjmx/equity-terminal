@@ -1153,7 +1153,7 @@ async function orderFlowPage(){
   if(!D0||!D0.stocks||!D0.stocks.length){view.innerHTML='<div class="card"><h3>Order flow</h3><p class="mut">Not built yet. Run the <b>Order flow (5-minute bars)</b> workflow in the Actions tab once; after that it updates on weekdays after the market close.</p></div>';return}
   const mem=await get('data/index_members.json','json');
   const P=await get('data/peers.json','json');const nm={};if(P&&P.stocks)P.stocks.forEach(x=>nm[x.s]=x.n);
-  const U=[['all','All stocks'],['nifty50','Nifty 50'],['midcap150','Midcap 150'],['smallcap250','Smallcap 250'],['microcap250','Microcap 250']].filter(x=>x[0]==='all'||(mem&&mem[x[0]]));
+  const U=[['all','All stocks'],['nifty50','Nifty 50'],['midcap150','Midcap 150'],['smallcap250','Smallcap 250'],['smallcap500','Smallcap 500'],['microcap250','Microcap 250']].filter(x=>x[0]==='all'||(mem&&mem[x[0]]));
   let TFD=null;if(OFP.tf!=='1d')TFD=await get('data/orderflow_tf.json','json');
   const LVO=await ofLive();let lvMap=null;
   if(LVO){lvMap={};LVO.stocks.forEach(x=>lvMap[x.s]=x)}
@@ -1516,7 +1516,7 @@ let _rz;window.addEventListener('resize',()=>{clearTimeout(_rz);_rz=setTimeout((
 // ---------- top gainers and losers ----------
 const GL={ix:'nifty50',tf:'r1d'};
 const TFM={'1D':'r1d','1W':'r1w','1M':'r1m','3M':'r3m','6M':'r6m','1Y':'r1y','5Y':'r1y','MAX':'r1y'};
-const GL_IX=[['nifty50','Nifty 50'],['midcap150','Midcap 150'],['smallcap250','Smallcap 250'],['microcap250','Microcap 250']];
+const GL_IX=[['nifty50','Nifty 50'],['midcap150','Midcap 150'],['smallcap250','Smallcap 250'],['smallcap500','Smallcap 500'],['microcap250','Microcap 250']];
 const GL_TF=[['r1d','1D'],['r1w','1W'],['r1m','1M'],['r3m','3M']];
 async function glPanel(){
   const box=$('#glbox');if(!box)return;
@@ -1632,7 +1632,7 @@ async function ixMembers(name){
   const key=String(name).toLowerCase(),find=o=>{if(!o)return null;const k=Object.keys(o).find(x=>x.toLowerCase()===key);return k?o[k]:null};
   let m=find(IXC&&IXC.members);if(m&&m.length)return m;
   if(IXM===undefined){try{IXM=await get('data/index_members.json','json')}catch(e){IXM=null}}
-  const al={'nifty 50':'nifty50','nifty midcap 150':'midcap150','nifty smallcap 250':'smallcap250','nifty microcap 250':'microcap250'};
+  const al={'nifty 50':'nifty50','nifty midcap 150':'midcap150','nifty smallcap 250':'smallcap250','nifty smallcap 500':'smallcap500','nifty microcap 250':'microcap250'};
   return (IXM&&al[key]&&IXM[al[key]])||null;
 }
 async function idxHeatPanel(){
@@ -1978,7 +1978,7 @@ async function screener(){
       rsi:T.num(r.rsi14),a200:x.a200,idx:x.idx||((D.uni.find(u=>u.symbol===s)||{}).index)||'nifty500',up:fup[s]!=null?fup[s]:dcfUp,
       dp:o.dp!=null?o.dp:null,score:o.score!=null?o.score:null,bias:o.bias||'',cap:capOf(mc),
       rs1w:rv[0]!=null?rv[0]:null,rs3m:rv[1]!=null?rv[1]:null,rs6m:rv[2]!=null?rv[2]:null,rs1y:rv[3]!=null?rv[3]:null}});
-  const UNI=[['all','All stocks'],['nifty50','Nifty 50'],['midcap150','Midcap 150'],['smallcap250','Smallcap 250'],['microcap250','Microcap 250']].filter(x=>x[0]==='all'||(mem&&mem[x[0]]&&mem[x[0]].length));
+  const UNI=[['all','All stocks'],['nifty50','Nifty 50'],['midcap150','Midcap 150'],['smallcap250','Smallcap 250'],['smallcap500','Smallcap 500'],['microcap250','Microcap 250']].filter(x=>x[0]==='all'||(mem&&mem[x[0]]&&mem[x[0]].length));
   const memSet={};UNI.forEach(([k])=>{if(k!=='all')memSet[k]=new Set(mem[k])});
   const inds=[...new Set(rows.map(r=>r.ind).filter(Boolean))].sort();
   const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')||[]}catch(e){return[]}};
