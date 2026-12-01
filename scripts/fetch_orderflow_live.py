@@ -1,58 +1,109 @@
 """Live order flow: the same analysis as fetch_orderflow.py, re-run through the trading day for the most traded stocks.
-Source: Yahoo 5-minute bars (not exchange order-book data). Writes of/SYM.json and of.json to OUT for the 'of-live' branch.
-Env: TOP_N (default 100), LIVE_FORCE=1 (run outside market hours), OUT (default /tmp/of_out)."""
+Source: Groww API 5-minute candles (not exchange order-book data). Writes of/SYM.json, of.json and idx.json to OUT for the 'of-live' branch.
+idx.json holds today's 5-minute index levels for the Market Overview index cards (and the heatmap fallback).
+Env: TOP_N (default 100), LIVE_FORCE=1 (run outside market hours), OUT (default /tmp/of_out), GROWW_TOTP_TOKEN, GROWW_TOTP_SECRET.
+The log never contains the token or the secret."""
 import csv, datetime, json, os, sys, time
+from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__))))
 from fetch_orderflow import analyse
+import pandas as pd
 
 IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 OUT = os.environ.get("OUT", "/tmp/of_out")
 
-INDICES = {"Nifty 50": "^NSEI", "Bank Nifty": "^NSEBANK", "Sensex": "^BSESN", "Nifty Midcap 150": "NIFTYMIDCAP150.NS",
-           "Nifty Smallcap 250": "NIFTYSMLCAP250.NS", "Nifty 500": "^CRSLDX",
-           # extra indices for the live heatmap (names must match NSE's names; a ticker Yahoo does not carry is just logged as missing)
-           "Nifty Next 50": "^NSMIDCP", "Nifty 100": "^CNX100", "Nifty 200": "^CNX200", "Nifty Midcap 50": "^NSEMDCP50",
-           "Nifty Midcap 100": "^CNXMIDCAP", "Nifty Smallcap 50": "NIFTYSMLCAP50.NS", "Nifty Smallcap 100": "^CNXSC",
-           "Nifty Midsmallcap 400": "NIFTYMIDSML400.NS", "Nifty Total Market": "NIFTY_TOTAL_MKT.NS", "Nifty Microcap 250": "NIFTY_MICROCAP250.NS",
-           "Nifty IT": "^CNXIT", "Nifty Auto": "^CNXAUTO", "Nifty FMCG": "^CNXFMCG", "Nifty Pharma": "^CNXPHARMA", "Nifty Metal": "^CNXMETAL",
-           "Nifty Realty": "^CNXREALTY", "Nifty Energy": "^CNXENERGY", "Nifty Infrastructure": "^CNXINFRA", "Nifty PSU Bank": "^CNXPSUBANK",
-           "Nifty Media": "^CNXMEDIA", "Nifty Financial Services": "NIFTY_FIN_SERVICE.NS", "Nifty PSE": "^CNXPSE", "Nifty MNC": "^CNXMNC",
-           "Nifty Commodities": "^CNXCMDT", "Nifty India Consumption": "^CNXCONSUM", "Nifty Services Sector": "^CNXSERVICE",
-           "Nifty Private Bank": "NIFTY_PVT_BANK.NS", "Nifty Healthcare Index": "NIFTY_HEALTHCARE.NS", "Nifty Consumer Durables": "NIFTY_CONSR_DURBL.NS",
-           "Nifty Oil & Gas": "NIFTY_OIL_AND_GAS.NS"}
+# idx.json name -> (Groww symbol, exchange). The first six are the cards on Market Overview; the rest feed the live heatmap.
+GROWW_INDICES = {"Nifty 50": ("NIFTY", "NSE"), "Bank Nifty": ("BANKNIFTY", "NSE"), "Sensex": ("SENSEX", "BSE"),
+                 "Nifty Midcap 150": ("NIFTYMIDCAP150", "NSE"), "Nifty Smallcap 250": ("NIFTYSMALLCAP250", "NSE"), "Nifty 500": ("NIFTY500", "NSE"),
+                 "Nifty Financial Services": ("FINNIFTY", "NSE"), "Nifty IT": ("NIFTYIT", "NSE"), "Nifty Midcap Select": ("NIFTYMIDSELECT", "NSE"),
+                 "Nifty Private Bank": ("NIFTYPVTBANK", "NSE"), "Nifty Metal": ("NIFTYMETAL", "NSE"), "Nifty Pharma": ("NIFTYPHARMA", "NSE"),
+                 "Nifty PSU Bank": ("NIFTYPSUBANK", "NSE"), "Nifty Smallcap 100": ("NIFTYSMALL", "NSE"), "Nifty Midcap 100": ("NIFTYMIDCAP", "NSE"),
+                 "Nifty Auto": ("NIFTYAUTO", "NSE"), "Nifty FMCG": ("NIFTYFMCG", "NSE"), "Nifty Commodities": ("NIFTYCDTY", "NSE"),
+                 "Nifty Realty": ("NIFTYREALTY", "NSE"), "Nifty Media": ("NIFTYMEDIA", "NSE"), "Nifty Midcap 50": ("MIDCAP50", "NSE"),
+                 "Nifty Total Market": ("NIFTYTOTALMCAP", "NSE"), "Nifty 100": ("NIFTY100", "NSE")}
+# Yahoo is only the fallback for an index Groww does not return (e.g. Sensex, if Groww has no BSE index candles for this account)
+YAHOO_FALLBACK = {"Sensex": "^BSESN"}
 
 
-def fetch_indices(yf, now, log):
-    """Intraday 5-minute closes of today's session for the index cards on Market Overview -> idx.json (price-free log)."""
-    out, ok, bad = {}, [], []
-    session = ""
-    for name, tk in INDICES.items():
+def login(log):
+    key, sec = os.environ.get("GROWW_TOTP_TOKEN", ""), os.environ.get("GROWW_TOTP_SECRET", "")
+    if not key or not sec:
+        log.append("Groww secrets missing"); return None
+    try:
+        from growwapi import GrowwAPI
+        import pyotp
+        return GrowwAPI(GrowwAPI.get_access_token(api_key=key, totp=pyotp.TOTP(sec).now()))
+    except Exception as e:
+        log.append("Groww login FAILED: " + type(e).__name__ + " " + str(e)[:160].replace(key, "***").replace(sec, "***"))
+        return None
+
+
+def candles(g, sym, exch, now, days):
+    """5-minute candles as a DataFrame (Open High Low Close Volume, Asia/Kolkata index) or None."""
+    st = (now - datetime.timedelta(days=days)).strftime("%Y-%m-%d 09:15:00")
+    en = now.strftime("%Y-%m-%d %H:%M:%S")
+    last = None
+    for attempt in range(3):
         try:
-            d = yf.download(tk, period="5d", interval="5m", progress=False, auto_adjust=False, threads=False)
-            if hasattr(d.columns, "levels"):
-                d.columns = d.columns.get_level_values(0)
+            r = g.get_historical_candle_data(trading_symbol=sym, exchange=exch, segment=g.SEGMENT_CASH, start_time=st, end_time=en, interval_in_minutes=5)
+            c = r.get("candles") if isinstance(r, dict) else r
+            if not c:
+                return None
+            d = pd.DataFrame([x[:6] + [None] * (6 - len(x[:6])) for x in c], columns=["T", "Open", "High", "Low", "Close", "Volume"])
+            d.index = pd.to_datetime(d["T"], unit="s", utc=True).dt.tz_convert("Asia/Kolkata")
+            d = d.drop(columns=["T"]).astype(float, errors="ignore")
+            for k in ("Open", "High", "Low", "Close", "Volume"):
+                d[k] = pd.to_numeric(d[k], errors="coerce")
+            return d.sort_index()
+        except Exception as e:
+            last = e
+            time.sleep(0.6 * (attempt + 1))
+    raise last
+
+
+def fetch_indices(g, now, log):
+    """Today's 5-minute index closes -> idx.json {"gen","d","idx":{name:{"pc","t","y"}}}."""
+    out, bad, session = {}, [], ""
+    for name, (sym, exch) in GROWW_INDICES.items():
+        try:
+            d = candles(g, sym, exch, now, 5)
+            if d is None:
+                raise ValueError("no candles")
             d = d.dropna(subset=["Close"])
-            if d.index.tz is not None:
-                d.index = d.index.tz_convert("Asia/Kolkata")
-            if d.empty:
-                bad.append(name); continue
-            days = sorted(set(d.index.date))
-            last = days[-1]
-            cur = d[[x == last for x in d.index.date]]
+            days = sorted(set(d.index.date)); lastd = days[-1]
+            cur = d[[x == lastd for x in d.index.date]]
             pc = float(d[[x == days[-2] for x in d.index.date]]["Close"].iloc[-1]) if len(days) > 1 else None
             if pc is None or len(cur) < 3:
-                bad.append(name); continue
+                raise ValueError("too few bars")
             out[name] = {"pc": round(pc, 2), "t": [t.strftime("%H:%M") for t in cur.index], "y": [round(float(v), 2) for v in cur["Close"]]}
-            session = str(last); ok.append(name)
+            session = str(lastd)
         except Exception as e:
             bad.append(f"{name} ({type(e).__name__})")
+        time.sleep(0.1)
+    # Yahoo fallback for the few that Groww did not give
+    miss = [n for n in YAHOO_FALLBACK if n not in out]
+    if miss:
+        try:
+            import yfinance as yf
+            for name in miss:
+                d = yf.download(YAHOO_FALLBACK[name], period="5d", interval="5m", progress=False, auto_adjust=False, threads=False)
+                if hasattr(d.columns, "levels"): d.columns = d.columns.get_level_values(0)
+                d = d.dropna(subset=["Close"])
+                if d.index.tz is not None: d.index = d.index.tz_convert("Asia/Kolkata")
+                days = sorted(set(d.index.date)); lastd = days[-1]
+                cur = d[[x == lastd for x in d.index.date]]
+                if len(days) > 1 and len(cur) >= 3:
+                    pc = float(d[[x == days[-2] for x in d.index.date]]["Close"].iloc[-1])
+                    out[name] = {"pc": round(pc, 2), "t": [t.strftime("%H:%M") for t in cur.index], "y": [round(float(v), 2) for v in cur["Close"]]}
+                    session = session or str(lastd); log.append(f"{name}: from Yahoo (Groww had none)")
+        except Exception as e:
+            log.append(f"Yahoo fallback failed: {type(e).__name__}")
     if out:
         json.dump({"gen": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M"), "d": session, "idx": out}, open(OUT + "/idx.json", "w"), separators=(",", ":"))
-    log.append(f"Index charts: {len(ok)} of {len(INDICES)} ok; missing: {bad}")
+    log.append(f"Index charts: {len(out)} of {len(GROWW_INDICES)} ok; missing: {bad}")
 
 
 def main():
-    import yfinance as yf
     now = datetime.datetime.now(IST)
     mins = now.hour * 60 + now.minute
     if os.environ.get("LIVE_FORCE") != "1" and (now.weekday() > 4 or mins < 9 * 60 + 25 or mins > 15 * 60 + 45):
@@ -70,52 +121,61 @@ def main():
     if os.path.exists("data/industry.csv"):
         for r in csv.DictReader(open("data/industry.csv", newline="", encoding="utf-8-sig")):
             ind[r["symbol"]] = r
-    log = [f"Run (UTC): {datetime.datetime.utcnow():%Y-%m-%d %H:%M}", f"Stocks asked: {len(top)}"]
+    log = [f"Run (UTC): {datetime.datetime.utcnow():%Y-%m-%d %H:%M}", f"Stocks asked: {len(top)}", "Source: Groww 5-minute candles"]
+    g = login(log)
+    if g is None:
+        open(OUT + "/of_log.txt", "w").write("\n".join(log) + "\n"); print("\n".join(log)); sys.exit(1)
     try:
-        fetch_indices(yf, now, log)
+        fetch_indices(g, now, log)
     except Exception as e:
         log.append(f"Index charts failed: {e!r}"[:200])
     rank, bad, delays = [], [], []
-    for k in range(0, len(top), 50):
-        part = top[k:k + 50]
+
+    def one(s):
         try:
-            raw = yf.download([s + ".NS" for s in part], period="7d", interval="5m", group_by="ticker",
-                              threads=True, progress=False, auto_adjust=False)
-        except Exception as e:
-            log.append(f"chunk {k}: {e!r}"[:200]); bad += part; continue
-        for s in part:
             try:
-                d = raw[s + ".NS"] if len(part) > 1 else raw
-                d = d.dropna(how="all")
-                if d.index.tz is not None:
-                    d.index = d.index.tz_convert("Asia/Kolkata")
-                if len(d):
-                    last = d.index[-1].to_pydatetime()
-                    if last.date() == now.date():
-                        delays.append((now - last).total_seconds() / 60 - 5)   # bar stamp = bar start
-                res = analyse(d)
-                if not res:
-                    bad.append(s); continue
-                res["s"] = s
-                json.dump(res, open(f"{OUT}/of/{s}.json", "w"), separators=(",", ":"))
-                i = ind.get(s, {})
-                rank.append({"s": s, "px": res["px"], "chg": res["chg"], "score": res["score"], "bias": res["bias"], "net": res["net"],
-                             "zone": res["zone"], "rr": res["rr"], "vwap": res["vwap"], "dr": res["dr"], "rv": res["rv"],
-                             "m": i.get("macro", ""), "sec": i.get("sector", "")})
+                d = candles(g, s, "NSE", now, 8)
             except Exception:
-                bad.append(s)
-        time.sleep(1)
+                d = candles(g, s, "NSE", now, 4)      # in case the longer range is refused
+            time.sleep(0.08)
+            return s, d, None
+        except Exception as e:
+            return s, None, type(e).__name__
+
+    errs = {}
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        results = list(ex.map(one, top))
+    for s, d, err in results:
+        if err: errs[err] = errs.get(err, 0) + 1
+        try:
+            if d is None or not len(d):
+                bad.append(s); continue
+            last = d.index[-1].to_pydatetime()
+            if last.date() == now.date():
+                delays.append((now - last).total_seconds() / 60 - 5)   # bar stamp = bar start
+            res = analyse(d)
+            if not res:
+                bad.append(s); continue
+            res["s"] = s
+            json.dump(res, open(f"{OUT}/of/{s}.json", "w"), separators=(",", ":"))
+            i = ind.get(s, {})
+            rank.append({"s": s, "px": res["px"], "chg": res["chg"], "score": res["score"], "bias": res["bias"], "net": res["net"],
+                         "zone": res["zone"], "rr": res["rr"], "vwap": res["vwap"], "dr": res["dr"], "rv": res["rv"],
+                         "m": i.get("macro", ""), "sec": i.get("sector", "")})
+        except Exception:
+            bad.append(s)
     if rank:
         last = max(r_["d"] for r_ in (json.load(open(f"{OUT}/of/{r['s']}.json")) for r in rank[:5]))
         json.dump({"gen": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M"), "last_date": last, "stocks": rank},
                   open(OUT + "/of.json", "w"), separators=(",", ":"))
     log.append(f"Analysed {len(rank)} of {len(top)}; failed {len(bad)} {bad[:15]}")
+    if errs: log.append(f"Call errors by type: {errs}")
     if delays:
         delays.sort()
         log.append(f"Newest 5-minute bar is from today for {len(delays)} stocks; delay behind the clock (minutes): "
                    f"min {delays[0]:.0f}, median {delays[len(delays)//2]:.0f}, max {delays[-1]:.0f}")
     else:
-        log.append("No stock has a bar from today (market closed, holiday, or Yahoo gives no intraday bars yet)")
+        log.append("No stock has a bar from today (market closed, holiday, or no intraday bars yet)")
     open(OUT + "/of_log.txt", "w").write("\n".join(log) + "\n")
     print("\n".join(log))
 
