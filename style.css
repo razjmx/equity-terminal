@@ -900,3 +900,7 @@ body.sbc .mk>.mk-tf{left:76px}
 /* sidebar scrolls when needed but shows no scrollbar */
 .side{scrollbar-width:none;-ms-overflow-style:none}
 .side::-webkit-scrollbar{display:none;width:0;height:0}
+
+/* the sidebar is .topnav: hide its scrollbar (still scrolls) */
+.top .topnav,.topnav,.side,.top{scrollbar-width:none;-ms-overflow-style:none}
+.top .topnav::-webkit-scrollbar,.topnav::-webkit-scrollbar,.side::-webkit-scrollbar,.top::-webkit-scrollbar{display:none;width:0;height:0}
