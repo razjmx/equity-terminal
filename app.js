@@ -1440,6 +1440,7 @@ async function market(){
   try{const ic=await get('data/industry.csv');D.ind={};if(ic)T.parseCSV(ic).forEach(r=>{if(r.symbol)D.ind[r.symbol]=r})}catch(e){D.ind={}}
   MH.data=data;MH.idx=null;
   try{if(window.OFLIVE_URL){const r=await fetch(window.OFLIVE_URL+'/idx.json?t='+Math.floor(Date.now()/60000),{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&j.idx&&j.d>=data.last_date)MH.idx=j}}}catch(e){}
+  try{await liveLoad()}catch(e){}
   renderMarket(true);
 }
 function renderMarket(anim){
@@ -1464,7 +1465,10 @@ function renderMarket(anim){
   if(d.indices.length){h+=sec('idx','Indices',d.real_indices?'':'built from our own stock universe, not official Nifty indices')+'<div class="mh-grid">';
     const IXO=['Nifty 50','Bank Nifty','Sensex','Nifty Midcap 150','Nifty Smallcap 250','Nifty 500'],ixr=n=>{const k=IXO.findIndex(x=>n.startsWith(x.replace('Nifty ','').replace(' 150','').replace(' 250',''))||n===x);return k<0?99:k};
     d.indices.slice().sort((a,b)=>{const f=n=>{const i=IXO.indexOf(n);return i<0?(/mid cap/i.test(n)?3:/small cap/i.test(n)?4:99):i};return f(a.name)-f(b.name)}).forEach((ix,i)=>{
-      const IN=MH.range==='1D'&&MH.idx&&MH.idx.idx&&MH.idx.idx[ix.name];
+      let IN=MH.range==='1D'&&MH.idx&&MH.idx.idx&&MH.idx.idx[ix.name];
+      if(IN&&IN.y&&IN.y.length>2&&IN.pc&&LV&&LV.ix){ // newest 5-minute Groww level on top of the 15-minute chart
+        const lv=LV.ix[ix.name==='Bank Nifty'?'Nifty Bank':ix.name],tm=new Date(LV.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'});
+        if(lv!=null&&tm>IN.t[IN.t.length-1]&&new Date(LV.t).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})===MH.idx.d)IN=Object.assign({},IN,{y:IN.y.concat(lv),t:IN.t.concat(tm)})}
       if(IN&&IN.y&&IN.y.length>2&&IN.pc){const l=IN.y[IN.y.length-1],ch=(l/IN.pc-1)*100;
         h+=mcard('ix'+i,ix.name,{big:T.fmt(l,ix.real?0:1),delta:sgn(ch,2,'%'),dcls:cls(ch)});
         specs.push({id:'ix'+i,x:IN.t,layers:[{y:IN.y,type:'area'}],auto:true,dec:ix.real?0:1,intra:true,base:IN.pc,nfix:75});return}
