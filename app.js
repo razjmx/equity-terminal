@@ -1594,12 +1594,18 @@ async function idxHeatPanel(){
    try{new MutationObserver(al).observe(box,{childList:true,subtree:true});if(window._ixR)window.removeEventListener('resize',window._ixR);window._ixR=al;window.addEventListener('resize',al)}catch(e){}}
   if(stocks){stocksHeat(box);return}
   if(!D0||!D0.groups){box.innerHTML='<div class="card"><p class="mut">The index data is not built yet. In the Actions tab, run <b>NSE index levels</b> once; it then updates on weekdays after the close.</p></div>';return}
-  const LVI=MH&&MH.idx&&MH.idx.idx&&MH.idx.d>String(D0.asof).slice(0,10)?MH.idx:null;let nlive=0;
-  const L=(D0.groups[IXH.g]||[]).map(r=>{if(!LVI)return r;const k=Object.keys(LVI.idx).find(x=>x.toLowerCase()===r.n.toLowerCase());if(!k)return r;
-    const y=LVI.idx[k].y,lv=y&&y.length?y[y.length-1]:null;if(lv==null||!r.c)return r;nlive++;const o=Object.assign({},r);o.c=lv;
+  await liveLoad();
+  const asof=String(D0.asof).slice(0,10),todayIST=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+  const LGf=LV||(LVLAST&&LVLAST.age<=180&&new Date(LVLAST.j.t).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})===todayIST?LVLAST.j:null);
+  const GX=LGf&&LGf.ix&&todayIST>asof?LGf.ix:null;   // Groww index prices, every 5 minutes (Live prices workflow)
+  const LVI=MH&&MH.idx&&MH.idx.idx&&MH.idx.d>asof?MH.idx:null;let nlive=0;   // Yahoo intraday as a fallback for the rest
+  const find=(o,n)=>{if(!o)return null;const k=Object.keys(o).find(x=>x.toLowerCase()===n.toLowerCase());return k?o[k]:null};
+  const L=(D0.groups[IXH.g]||[]).map(r=>{if(!r.c)return r;let lv=null;
+    const gv=find(GX,r.n);if(gv!=null)lv=gv;else if(LVI){const y=(find(LVI.idx,r.n)||{}).y;if(y&&y.length)lv=y[y.length-1]}
+    if(lv==null)return r;nlive++;const o=Object.assign({},r);o.c=lv;
     IXH_TF.forEach(t=>{const b=t[0]==='r1d'?r.c:(r[t[0]]!=null?r.c/(1+r[t[0]]/100):null);o[t[0]]=b?(lv/b-1)*100:r[t[0]]});return o});
   const gname=IXH_G.find(x=>x[0]===IXH.g)[1];
-  const lvT=LVI&&nlive?new Date(LVI.gen+':00Z').toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}):'';
+  const lvT=nlive?new Date(GX?LGf.t:LVI.gen+':00Z').toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}):'';
   if(IXH.sel){const ix=L.find(r=>r.n===IXH.sel);if(!ix)IXH.sel=null;else{await ixDrill(box,ix,gname,sc,tfo);return}}
   const miss=L.filter(r=>r[IXH.tf]==null).length;
   box.innerHTML=`<div class="ixhead"><b>${gname}</b> <span class="mut">(${L.length}) · ${tfo[3]} change · ${nlive?`<b class="pos">● live ${esc(lvT)} IST</b> for ${nlive} of ${L.length} (others: close of ${esc(D0.asof)})`:'as on '+esc(D0.asof)}</span>${ixleg(sc)}</div>${ixtiles(L.map(r=>({n:r.n.toUpperCase(),tip:r.n+' · click to see its stocks',v:r[IXH.tf],l:T.fmt(r.c,2),click:r.n})),sc)}
