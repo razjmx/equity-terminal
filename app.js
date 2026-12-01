@@ -171,7 +171,9 @@ function route(){
   if(p[1]==='screener')return screener();
   if(p[1]==='financials')return financials();
   if(p[1]==='research')return research();
+  if(p[1]==='about'&&/^(contact|disclaimer)$/i.test(p[2]||''))return contactPage();
   if(p[1]==='about')return aboutPage();
+  if(p[1]==='contact')return contactPage();
   if(p[1]==='health')return window.HEALTH?HEALTH.page(view):(view.innerHTML='<div class="card"><p class="mut">Data health page is not installed.</p></div>');
   if(p[1]==='rs')return relStrength();
   if(p[1]==='orderflow')return orderFlowPage();
@@ -1232,9 +1234,8 @@ function aboutPage(){
   const c=CONTACT,lk=(u,t)=>`<a class="link" href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
   const faq=(q,a)=>`<details class="faq"><summary>${q}</summary><p>${a}</p></details>`;
   view.innerHTML=`<div class="rs" style="max-width:1240px;margin:0 auto;text-align:left">
-   <h2 style="text-align:left">About &amp; Support</h2>
-   <div class="abg"><div class="abl">
-   <div class="card ab1" style="margin-top:0"><h3>About</h3>
+   <h2 style="text-align:left">About</h2>
+   <div class="abg"><div class="card ab1" style="margin-top:0"><h3>What this site is</h3>
     <p>Equity Terminal is a research terminal for Indian cash equities: the Nifty 500 and the Nifty Microcap 250 (about 750 stocks). It shows the market at a glance, gives each company a page with financials, valuation models and peer comparison, and adds order-flow and quantitative research tools, all calculated from public end-of-day data.${c.author?` Built by ${esc(c.author)}.`:''}</p>
     <ul class="mut" style="margin:6px 0 0 18px;line-height:1.7">
      <li><b>Market Overview:</b> indices, top gainers and losers, an NSE-style index heatmap (Broad, Sectoral, Thematic and Strategy indices, 1D to 1Y, click an index to see its stocks) and a stocks-by-industry heatmap.</li>
@@ -1244,24 +1245,6 @@ function aboutPage(){
      <li><b>On every stock, Quant tab:</b> volatility and VaR (GARCH), trend, factors, execution cost (VWAP / TWAP and impact cost), an option pricer (binomial tree, Black-Scholes) and a simulation tab (price paths and Monte Carlo pricing).</li>
      <li><b>Screener:</b> filter the stock list. <b>Data health:</b> whether each data file is fresh, whether the automatic updates ran and whether the models pass their own checks. A small <b>i</b> button beside each model explains what it is and how to read it.</li>
     </ul></div>
-   <div class="card ab2" id="disclaimer" style="margin-top:0"><h3>Disclaimer</h3>
-    <p class="mut" style="font-size:13px;line-height:1.65;margin:0 0 8px"><b>For information and education only.</b> Equity Terminal is a research and learning tool. Nothing on this site is investment advice, a recommendation, a solicitation or an offer to buy or sell any security, and nothing here is a research report or personalised advice under SEBI regulations.</p>
-    <ul class="mut" style="font-size:13px;line-height:1.65;margin:0 0 0 18px">
-     <li><b>Estimates, not forecasts.</b> Fair values, scenario cases, scores and labels such as bullish or bearish come from mechanical models that rest on assumptions. They are not predictions and can be wrong. Past performance and back-tested results do not guarantee future results.</li>
-     <li><b>Data may be wrong or late.</b> Figures come from public sources such as Yahoo Finance and NSE and are processed automatically. They can be delayed, incomplete, restated or inaccurate, and are provided as they are, without any warranty.</li>
-     <li><b>Your assumptions matter.</b> Where you edit inputs, the outputs reflect your own assumptions and not any view of this site.</li>
-     <li><b>Risk.</b> Investing in equities involves risk, including the loss of your capital. Do your own research and consult a qualified, registered adviser before you act.</li>
-     <li><b>No liability.</b> To the fullest extent permitted by law, the author accepts no responsibility for any loss arising from the use of this site or reliance on it.</li>
-     <li><b>Personal project.</b> This is an independent project. Views and models here are the author's own and do not represent any employer or other organisation.</li>
-    </ul></div>
-   </div><div class="abr">
-   <div class="card ab4" style="margin-top:0"><h3>Contact &amp; support</h3>
-    <p>Found a wrong number, a bug, or have an idea? Write to us:</p>
-    <ul style="margin:6px 0 0 18px;line-height:1.8">
-     ${c.email?`<li>Email: ${lk('mailto:'+c.email+'?subject='+encodeURIComponent('Equity Terminal feedback'),c.email)}</li>`:''}
-     ${c.linkedin?`<li>${lk(c.linkedin,'LinkedIn')}</li>`:''}
-    </ul>
-    <p class="mut" style="font-size:12.5px;margin-top:10px">When reporting a problem, please include the stock symbol, the tab you were on and a screenshot.</p></div>
    <div class="card ab3" style="margin-top:0"><h3>Common questions</h3>
     ${faq('A number looks wrong for one stock','Most figures come straight from Yahoo Finance, which can be incomplete or restated for some companies, especially banks, lenders and recently merged companies. Check the company\'s own results and report the symbol so we can look at it.')}
     ${faq('The data looks old','Open the footer at the bottom of any page: it shows when data was last updated. Prices refresh once a day after the market closes. If a page looks stale, hard refresh your browser.')}
@@ -1272,7 +1255,33 @@ function aboutPage(){
     ${faq('Do I need to log in?','Not while the site is open for testing. Suggestions are welcome through the contact details above.')}
     ${faq('Can I change the assumptions?','Yes. The default risk-free rate, equity risk premium and terminal growth are at the top of the Valuation tab, and every model has editable boxes for its own inputs. Edits inside a model last until you leave the page.')}
    </div>
-   </div></div>
+   </div>
+   <p class="mut" style="font-size:12px;margin-top:14px">Model values are estimates from public data. This is not investment advice.</p></div>`;
+}
+
+function contactPage(){
+  const c=CONTACT,lk=(u,t)=>`<a class="link" href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+  const faq=(q,a)=>`<details class="faq"><summary>${q}</summary><p>${a}</p></details>`;
+  view.innerHTML=`<div class="rs" style="max-width:1240px;margin:0 auto;text-align:left">
+   <h2 style="text-align:left">Contact us</h2>
+   <div class="abg"><div class="card ab4" style="margin-top:0"><h3>Contact</h3>
+    <p>Found a wrong number, a bug, or have an idea? Write to us:</p>
+    <ul style="margin:6px 0 0 18px;line-height:1.8">
+     ${c.email?`<li>Email: ${lk('mailto:'+c.email+'?subject='+encodeURIComponent('Equity Terminal feedback'),c.email)}</li>`:''}
+     ${c.linkedin?`<li>${lk(c.linkedin,'LinkedIn')}</li>`:''}
+    </ul>
+    <p class="mut" style="font-size:12.5px;margin-top:10px">When reporting a problem, please include the stock symbol, the tab you were on and a screenshot.</p></div>
+   <div class="card ab2" id="disclaimer" style="margin-top:0"><h3>Disclaimer</h3>
+    <p class="mut" style="font-size:13px;line-height:1.65;margin:0 0 8px"><b>For information and education only.</b> Equity Terminal is a research and learning tool. Nothing on this site is investment advice, a recommendation, a solicitation or an offer to buy or sell any security, and nothing here is a research report or personalised advice under SEBI regulations.</p>
+    <ul class="mut" style="font-size:13px;line-height:1.65;margin:0 0 0 18px">
+     <li><b>Estimates, not forecasts.</b> Fair values, scenario cases, scores and labels such as bullish or bearish come from mechanical models that rest on assumptions. They are not predictions and can be wrong. Past performance and back-tested results do not guarantee future results.</li>
+     <li><b>Data may be wrong or late.</b> Figures come from public sources such as Yahoo Finance and NSE and are processed automatically. They can be delayed, incomplete, restated or inaccurate, and are provided as they are, without any warranty.</li>
+     <li><b>Your assumptions matter.</b> Where you edit inputs, the outputs reflect your own assumptions and not any view of this site.</li>
+     <li><b>Risk.</b> Investing in equities involves risk, including the loss of your capital. Do your own research and consult a qualified, registered adviser before you act.</li>
+     <li><b>No liability.</b> To the fullest extent permitted by law, the author accepts no responsibility for any loss arising from the use of this site or reliance on it.</li>
+     <li><b>Personal project.</b> This is an independent project. Views and models here are the author's own and do not represent any employer or other organisation.</li>
+    </ul></div>
+   </div>
    <p class="mut" style="font-size:12px;margin-top:14px">Model values are estimates from public data. This is not investment advice.</p></div>`;
   if(/disclaimer/i.test(location.hash))setTimeout(()=>{const d=document.getElementById('disclaimer');if(d)d.scrollIntoView({behavior:'smooth',block:'start'})},60);
 }
