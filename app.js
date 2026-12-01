@@ -1517,9 +1517,11 @@ async function glPanel(){
     // with live prices: today's move on top of the stored return, for stocks whose live 'previous close' matches our last close
     // fresh file (25 min) = live; an older file from today is still used, but labelled with its age
     const old=!LV&&LVLAST&&LVLAST.age<=180&&new Date(LVLAST.j.t).toDateString()===new Date().toDateString()?LVLAST:null,LX=LV||(old&&old.j),lvs=LX&&LX.s?LX.s:null;let nlive=0;
+    const partial=!!(MH.data&&MH.data.last_date===new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}));
     const rows=[...set].map(s=>{if(!(by[s]&&by[s].r&&by[s].r[GL.tf]!=null))return null;let r=by[s].r[GL.tf],p=px[s];
       const l=lvs&&lvs[s];
       if(l&&l[0]!=null&&l[4]&&p&&Math.abs(l[4]/p-1)<0.004){r=GL.tf==='r1d'?(l[0]/l[4]-1)*100:((1+r/100)*(l[0]/l[4])-1)*100;p=l[0];nlive++}
+      else if(l&&l[0]!=null&&p&&partial&&Math.abs(l[0]/p-1)<0.06){/* our stored 'last close' already holds a part-day bar from today: measure from the stored price instead */r=GL.tf==='r1d'&&l[4]?(l[0]/l[4]-1)*100:((1+r/100)*(l[0]/p)-1)*100;p=l[0];nlive++}
       return {s,r,mc:by[s].mc,px:p}}).filter(Boolean).sort((a,b)=>b.r-a.r);
     const liveOn=nlive>=Math.max(10,rows.length*0.5);
     const lt=liveOn?new Date(LX.t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'}):'';
