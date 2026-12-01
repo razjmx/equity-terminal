@@ -882,3 +882,13 @@ body.sbc .mk>.mk-tf{left:76px}
 .abg{align-items:start!important}
 /* About and Contact pages: cards stacked one below the other */
 .abg{grid-template-columns:1fr!important}
+/* Order Flow: universe and time-frame menus as two horizontal boxes at the top left (sticky), like Market Overview */
+@media(min-width:861px){
+.ofl3{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 12px}
+.ofl3>.ofl-l,.ofl3>.ofl-r{flex-direction:row;align-items:center;gap:2px;width:auto;margin:0;padding:4px 8px;border-radius:12px;box-shadow:var(--sh);position:sticky;top:calc(var(--h2,0px) + 10px);z-index:30}
+.ofl3>.ofl-l button,.ofl3>.ofl-r button{width:auto;text-align:center;min-width:40px;padding:6px 11px}
+.ofl3 .vl{display:inline-block;padding:0 10px 0 6px;white-space:nowrap;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--m)}
+.ofl3>.ofl-m{flex:1 1 100%;order:3;min-width:0}
+.ofl3>.ofl-l{order:1}.ofl3>.ofl-r{order:2}
+}
+@media(max-width:860px){.ofl3 .vl{display:none}}
