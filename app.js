@@ -2262,7 +2262,7 @@ function scenarioModel(sel,spec){
     const ed=st.ed[cur.n]||{},se=st.sc[cur.n]||{},nEd=Object.values(ed).reduce((a,o)=>a+Object.keys(o).length,0)+Object.keys(se).length;
     const H=spec.hist,nh=H?H.labels.length:0,n=spec.years.length;
     const fmtc=(v,d)=>v==null||!isFinite(v)?'–':T.fmt(v,d);
-    const head=`<tr><th class="l"></th>${H?H.labels.map(l=>`<th class="hh">${esc(l)}</th>`).join(''):''}${spec.years.map(y=>`<th>${esc(y)}<small>editable</small></th>`).join('')}</tr>`;
+    const head=`<tr><th class="l"></th>${H?H.labels.map(l=>`<th class="hh">${esc(l)}</th>`).join(''):''}${spec.years.map(y=>`<th>${esc(y)}</th>`).join('')}</tr>`;
     const rowsE=spec.rows.map(r=>`<tr class="er"><td class="l">${r.l}</td>${H?H.labels.map((_,i)=>`<td class="hh">${H.rows[r.k]?fmtc(H.rows[r.k][i],1):'–'}</td>`).join(''):''}${cur.g.vals[r.k].map((v,i)=>{const e=ed[r.k]&&ed[r.k][i]!=null;return `<td><input type="number" step="0.1" class="${e?'ed':''}" data-k="${r.k}" data-i="${i}" value="${T.fmt(v,1).replace(/,/g,'')}"></td>`}).join('')}</tr>`).join('');
     const rowsO=(cur.res?cur.res.out:[]).map(o=>`<tr class="ro"><td class="l">${o.l}</td>${H?H.labels.map((_,i)=>`<td class="hh">${H.rows[o.hk]?fmtc(H.rows[o.hk][i],o.d):''}</td>`).join(''):''}${o.v.map(v=>`<td>${fmtc(v,o.d)}</td>`).join('')}</tr>`).join('');
     body.innerHTML=`<div class="card" style="margin-top:14px"><h3>Scenario model: bear / base / bull<span class="mut" style="font-weight:400;font-size:12px">${esc(spec.title)} · fair value per share, ₹</span></h3>
@@ -2298,7 +2298,7 @@ async function scenarioDCF(sel,s,d,price){
     if(inc){const rv=inc.rows.find(r=>/^total revenue$/i.test(r[0]))||inc.rows.find(r=>/^(operating revenue|revenue)$/i.test(r[0])),eb=inc.rows.find(r=>/^ebit$/i.test(r[0]))||inc.rows.find(r=>/^operating income$/i.test(r[0]));
       if(rv){const idx=inc.dates.map((_,i)=>i).filter(i=>rv[1][i]!=null).slice(-3),R=i=>rv[1][i]/1e7,mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
         H={labels:idx.map(i=>{const dt=new Date(inc.dates[i]);return isNaN(dt)?String(inc.dates[i]).slice(0,7):mon[dt.getUTCMonth()]+' '+dt.getUTCFullYear()}),rows:{g:idx.map(i=>i>0&&rv[1][i-1]?(rv[1][i]/rv[1][i-1]-1)*100:null),m:idx.map(i=>eb&&eb[1][i]!=null?eb[1][i]/rv[1][i]*100:null),rev:idx.map(R),ebit:idx.map(i=>eb&&eb[1][i]!=null?eb[1][i]/1e7:null)}}}}}catch(e){}
-  const P=d.projection_cr||[],years=P.length===n&&P[0].year?P.map(p=>String(p.year)):yearLabels(H?H.labels[H.labels.length-1]:'FY0',n);
+  const P=d.projection_cr||[],years=P.length===n&&P[0].year&&String(P[0].year).length>=4?P.map(p=>String(p.year)):yearLabels(H?H.labels[H.labels.length-1]:'FY0',n);
   const SC={Bear:{dm:.9,dg1:-.04,dw:.01,dgT:-.01},Base:{dm:1,dg1:0,dw:0,dgT:0},Bull:{dm:1.1,dg1:.04,dw:-.01,dgT:.005}};
   const spec={key:s+':dcf',title:'DCF (FCFF, '+n+'-year)',price,years,hist:H,
     sub:'Base follows the company\'s own growth path from the saved model: first-year growth '+T.fmt(b0.g1*100,1)+'% held for '+m.hold_years+' years, then fading to terminal growth. Bear and bull shift growth by ∓4 points, margin by ∓10% and WACC by ±1 point.',
