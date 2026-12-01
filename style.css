@@ -871,3 +871,8 @@ body.sbc .mk>.mk-tf{left:64px}
 body.sbc .mk>.mk-tf{left:76px}
 .mk{padding-top:56px}
 }
+/* time frame: sits in the page flow at the content's left edge (same edge as the cards) and sticks while scrolling */
+@media(min-width:861px){
+.mk>.mk-tf,body.sbc .mk>.mk-tf{position:sticky;top:calc(var(--h2,0px) + 10px);left:auto;right:auto;align-self:flex-start;margin:0 0 4px;order:-1}
+.mk{padding-top:0}
+}
