@@ -1575,6 +1575,8 @@ async function w52Panel(){
       if(hi!=null&&p>hi)hi=p;if(lo!=null&&p<lo)lo=p;     // a live price beyond the range makes a new high or low today
       if(lo!=null)haveLow++;
       return {s,p,hi,lo,dh:hi?(p/hi-1)*100:null,dl:lo?(p/lo-1)*100:null,mc:mcs[s]}}).filter(Boolean);
+    const LXs=live&&live.s?live:null,liveOn=!!LXs&&nlive>=Math.max(10,rows.length*0.5);
+    const lt=liveOn?new Date(live.t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'}):'';
     const near=(a,k,asc)=>a.filter(r=>r[k]!=null).sort((x,y)=>asc?x[k]-y[k]:y[k]-x[k]).slice(0,10);
     const hiL=near(rows,'dh',false),loL=near(rows,'dl',true);
     const nh=rows.filter(r=>r.dh!=null&&r.dh>-0.005).length,nl=rows.filter(r=>r.dl!=null&&r.dl<0.005).length;
@@ -1584,7 +1586,7 @@ async function w52Panel(){
     box.innerHTML=`<div class="card"><div class="seg" id="w52-ix" style="margin:0 0 8px">${IXS.map(([k,l])=>`<button data-k="${k}" class="${W52.ix===k?'on':''}">${l}</button>`).join('')}</div>
       <div class="two"><div><h3 style="margin:0 0 6px">At or near 52-week high <span class="mut" style="font-weight:400;font-size:12px">${nh} at a high</span></h3>${tb(hiL,'dh','52W high','AT HIGH')}</div>
       <div><h3 style="margin:0 0 6px">At or near 52-week low <span class="mut" style="font-weight:400;font-size:12px">${nl} at a low</span></h3>${haveLow?tb(loL,'dl','52W low','AT LOW'):''}${noLow}</div></div>
-      <p class="mut" style="font-size:12px;margin:10px 0 0">${rows.length} stocks in ${esc(IXS.find(x=>x[0]===W52.ix)[1])} · ranked by distance from the 52-week high / low (closing prices) · ${nlive>=Math.max(10,rows.length*0.5)?'<b class="pos">● Live</b> prices count: a stock beyond its range today shows a new high or low.':'last close.'}</p></div>`;
+      <p class="mut" style="font-size:12px;margin:10px 0 0">${rows.length} stocks in ${esc(IXS.find(x=>x[0]===W52.ix)[1])} · ranked by distance from the 52-week high / low (closing prices) · ${liveOn?'<b class="pos">● live '+lt+' IST</b> for '+nlive+' of '+rows.length+' stocks (a stock beyond its range today shows a new high or low)':'last close.'}</p></div>`;
     box.querySelectorAll('#w52-ix button').forEach(b=>b.onclick=()=>{W52.ix=b.dataset.k;draw()});
   };
   window._w52d=draw;draw();
