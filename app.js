@@ -1488,6 +1488,7 @@ function renderMarket(anim){
 
   // top gainers and losers (second)
   {h+=sec('gl','Top gainers and losers','by index · uses the time frame at the top left')+'<div id="glbox"></div>'}
+  {h+=sec('w52','52-week high and low','by index · based on closing prices of the last 252 trading days')+'<div id="w52box"></div>'}
 
   // sector heatmap (third)
   {h+=sec('ind','Index heatmap','NSE index closing levels · uses the time frame at the top left');
@@ -1505,6 +1506,7 @@ function renderMarket(anim){
   document.querySelectorAll('tr.ind').forEach(tr=>tr.onclick=()=>{FILT.ind=tr.dataset.ind;FILT.q='';FILT.rel='all';location.hash='#/screener'});
   MH.charts=specs;specs.forEach(sp=>{const cv=document.getElementById(sp.id);if(cv)mchart(cv,sp,anim)});
   try{glPanel()}catch(e){}
+  try{w52Panel()}catch(e){}
   try{idxHeatPanel()}catch(e){const w=$('#hmwrap');if(w)w.innerHTML='<div class="card"><p class="mut">Heatmap needs the latest market data. Run the Daily refresh once.</p></div>'}
   countUps(view);
 }
@@ -1548,7 +1550,44 @@ async function glPanel(){
     box.querySelectorAll('#gl-tf button').forEach(b=>b.onclick=()=>{GL.tf=b.dataset.k;draw()});
   };
   draw();
-  clearInterval(window._glT);window._glT=setInterval(async()=>{if(location.hash!==''&&location.hash!=='#/market'){clearInterval(window._glT);return}if(!$('#glbox'))return;await liveLoad();draw()},300000);
+  clearInterval(window._glT);window._glT=setInterval(async()=>{if(location.hash!==''&&location.hash!=='#/market'){clearInterval(window._glT);return}if(!$('#glbox'))return;await liveLoad();draw();if(window._w52d&&$('#w52box'))window._w52d()},300000);
+}
+
+const W52={ix:'nifty50'};
+async function w52Panel(){
+  const box=$('#w52box');if(!box)return;
+  const mem=await get('data/index_members.json','json');
+  if(!mem){box.innerHTML='<div class="card"><p class="mut">Index lists are not built yet.</p></div>';return}
+  const IXS=GL_IX.filter(x=>mem[x[0]]&&mem[x[0]].length);if(!IXS.some(x=>x[0]===W52.ix))W52.ix=IXS.length?IXS[0][0]:W52.ix;
+  const P=await get('data/peers.json','json');
+  const nm={},px={},mcs={};if(P&&P.stocks)P.stocks.forEach(x=>{nm[x.s]=x.n;px[x.s]=x.px});
+  (MH.data.stocks||[]).forEach(x=>mcs[x.s]=x.mc);
+  const N=v=>{const n=parseFloat(v);return isFinite(n)?n:null},F=(v,d)=>v.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+  await liveLoad();
+  const draw=()=>{
+    const live=(LV||(LVLAST&&LVLAST.age<=180&&new Date(LVLAST.j.t).toDateString()===new Date().toDateString()?LVLAST.j:null)),lvs=live&&live.s?live.s:null;
+    let haveLow=0,nlive=0;
+    const rows=(mem[W52.ix]||[]).map(s=>{const r=D.rsk[s];if(!r)return null;
+      let p=N(px[s]),hi=N(r.high_52w),lo=N(r.low_52w);const pf=N(r.pct_from_high);
+      if(hi==null&&p!=null&&pf!=null)hi=p/(1+pf/100);          // older data file: the high can be rebuilt from the distance
+      if(p==null)return null;
+      const l=lvs&&lvs[s];if(l&&l[0]!=null&&Math.abs(l[0]/p-1)<0.12){p=l[0];nlive++}
+      if(hi!=null&&p>hi)hi=p;if(lo!=null&&p<lo)lo=p;     // a live price beyond the range makes a new high or low today
+      if(lo!=null)haveLow++;
+      return {s,p,hi,lo,dh:hi?(p/hi-1)*100:null,dl:lo?(p/lo-1)*100:null,mc:mcs[s]}}).filter(Boolean);
+    const near=(a,k,asc)=>a.filter(r=>r[k]!=null).sort((x,y)=>asc?x[k]-y[k]:y[k]-x[k]).slice(0,10);
+    const hiL=near(rows,'dh',false),loL=near(rows,'dl',true);
+    const nh=rows.filter(r=>r.dh!=null&&r.dh>-0.005).length,nl=rows.filter(r=>r.dl!=null&&r.dl<0.005).length;
+    const tb=(a,k,lab,badge)=>`<table class="peer"><thead><tr><th>Stock</th><th class="num">Price ₹</th><th class="num">${lab} ₹</th><th class="num">${k==='dh'?'From high':'Above low'}</th></tr></thead><tbody>${a.map(r=>{const v=r[k],ex=k==='dh'?r.hi:r.lo,hit=k==='dh'?v>-0.005:v<0.005;
+      return `<tr class="row" onclick="location.hash='#/stock/${esc(r.s)}'"><td><b>${esc(r.s)}</b>${hit?` <span class="tag ${k==='dh'?'pos':'neg'}" style="font-size:10px">${badge}</span>`:''}<div class="mut" style="font-size:11px">${esc((nm[r.s]||'').slice(0,28))} · ${(capOf(r.mc)||'').split(' ')[0]}</div></td><td class="num">${F(r.p,1)}</td><td class="num">${ex!=null?F(ex,1):'–'}</td><td class="num ${hit?'pos':k==='dh'?'neg':'pos'}">${k==='dh'?(v>-0.005?'0.0%':F(v,1)+'%'):(v<0.005?'0.0%':'+'+F(v,1)+'%')}</td></tr>`}).join('')}</tbody></table>`;
+    const noLow=!haveLow?'<p class="mut" style="font-size:12.5px;margin:8px 0 0">The 52-week low needs the next risk data refresh (run <b>Compute risk and technicals</b> once).</p>':'';
+    box.innerHTML=`<div class="card"><div class="seg" id="w52-ix" style="margin:0 0 8px">${IXS.map(([k,l])=>`<button data-k="${k}" class="${W52.ix===k?'on':''}">${l}</button>`).join('')}</div>
+      <div class="two"><div><h3 style="margin:0 0 6px">At or near 52-week high <span class="mut" style="font-weight:400;font-size:12px">${nh} at a high</span></h3>${tb(hiL,'dh','52W high','AT HIGH')}</div>
+      <div><h3 style="margin:0 0 6px">At or near 52-week low <span class="mut" style="font-weight:400;font-size:12px">${nl} at a low</span></h3>${haveLow?tb(loL,'dl','52W low','AT LOW'):''}${noLow}</div></div>
+      <p class="mut" style="font-size:12px;margin:10px 0 0">${rows.length} stocks in ${esc(IXS.find(x=>x[0]===W52.ix)[1])} · ranked by distance from the 52-week high / low (closing prices) · ${nlive>=Math.max(10,rows.length*0.5)?'<b class="pos">● Live</b> prices count: a stock beyond its range today shows a new high or low.':'last close.'}</p></div>`;
+    box.querySelectorAll('#w52-ix button').forEach(b=>b.onclick=()=>{W52.ix=b.dataset.k;draw()});
+  };
+  window._w52d=draw;draw();
 }
 
 // ---------- treemap heatmap ----------
