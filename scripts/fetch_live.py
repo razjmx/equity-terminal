@@ -6,6 +6,15 @@ import csv, datetime, json, os, sys, time, traceback
 IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 OUT = os.environ.get("OUT", "/tmp/live_out")
 
+# Groww index symbol -> NSE index name used by the heatmap (Groww lists 23 NSE indices with a live price)
+GROWW_IDX = {"NIFTY": "Nifty 50", "BANKNIFTY": "Nifty Bank", "FINNIFTY": "Nifty Financial Services", "NIFTYIT": "Nifty IT",
+             "NIFTYMIDSELECT": "Nifty Midcap Select", "NIFTYPVTBANK": "Nifty Private Bank", "NIFTYMETAL": "Nifty Metal",
+             "NIFTYSMALLCAP250": "Nifty Smallcap 250", "NIFTYPHARMA": "Nifty Pharma", "NIFTYPSUBANK": "Nifty PSU Bank",
+             "NIFTYMIDCAP150": "Nifty Midcap 150", "NIFTYSMALL": "Nifty Smallcap 100", "NIFTYMIDCAP": "Nifty Midcap 100",
+             "NIFTYAUTO": "Nifty Auto", "NIFTYFMCG": "Nifty FMCG", "NIFTYCDTY": "Nifty Commodities", "NIFTYREALTY": "Nifty Realty",
+             "NIFTY500": "Nifty 500", "NIFTYMEDIA": "Nifty Media", "MIDCAP50": "Nifty Midcap 50", "NIFTYTOTALMCAP": "Nifty Total Market",
+             "NIFTY100": "Nifty 100", "INDIAVIX": "India VIX"}
+
 def r2(v):
     try: return round(float(v), 2)
     except Exception: return None
@@ -42,13 +51,22 @@ def main():
                 errs += 1
                 if errs <= 3: log.append(f"call failed: {type(e).__name__}: {str(e)[:120]}")
             time.sleep(0.15)
+    ix = {}
+    try:
+        r_ = g.get_ltp(segment=g.SEGMENT_CASH, exchange_trading_symbols=tuple("NSE_" + k for k in GROWW_IDX))
+        for k, nm in GROWW_IDX.items():
+            v = r2(r_.get("NSE_" + k))
+            if v is not None: ix[nm] = v
+    except Exception as e:
+        log.append(f"index prices failed: {type(e).__name__}: {str(e)[:120]}")
     stocks, miss = {}, []
     for s in syms:
         p = ltp.get("NSE_" + s); o = ohlc.get("NSE_" + s) or {}
         if p is None: miss.append(s); continue
         stocks[s] = [r2(p), r2(o.get("open")), r2(o.get("high")), r2(o.get("low")), r2(o.get("close"))]
     nf = ltp.get("NSE_NIFTY"); no = ohlc.get("NSE_NIFTY") or {}
-    out = {"t": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "n": [r2(nf), r2(no.get("open")), r2(no.get("high")), r2(no.get("low")), r2(no.get("close"))] if nf is not None else None, "s": stocks}
+    out = {"t": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "n": [r2(nf), r2(no.get("open")), r2(no.get("high")), r2(no.get("low")), r2(no.get("close"))] if nf is not None else None, "s": stocks, "ix": ix}
+    log.append(f"index prices: {len(ix)} of {len(GROWW_IDX)}")
     log.append(f"stocks priced: {len(stocks)} of {len(syms)}; failed calls: {errs}")
     if miss: log.append("no price for: " + ", ".join(miss[:40]) + (" ..." if len(miss) > 40 else ""))
     # what does the OHLC 'close' mean? compare with our last end-of-day price (numbers only, no prices in the log)
