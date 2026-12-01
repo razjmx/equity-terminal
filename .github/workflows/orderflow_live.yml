@@ -26,9 +26,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt requests
+      - run: pip install -r requirements.txt requests growwapi pyotp
       - name: Live order flow
         env:
+          GROWW_TOTP_TOKEN: ${{ secrets.GROWW_TOTP_TOKEN }}
+          GROWW_TOTP_SECRET: ${{ secrets.GROWW_TOTP_SECRET }}
           LIVE_FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
           OUT: /tmp/of_out
           TOP_N: ${{ github.event.inputs.top_n || '750' }}
