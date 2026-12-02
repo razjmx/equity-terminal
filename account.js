@@ -7,7 +7,7 @@
   if (!C.url || !C.key) { window.TL_AUTH = { gate: false, in: () => true }; if (btn) btn.style.display = 'none'; return; }
   // gate: while signed out, the quant / order-flow / valuation pages are locked (app.js reads this)
   const GATE = C.gate === true; // set gate: true in config.js to lock the quant / order-flow / valuation pages for signed-out visitors
-  window.TL_AUTH = { gate: GATE, in: () => !!sess, open: m => { ui.m = m === 'up' ? 'up' : 'in'; ui.how = 'pw'; ui.step = 'form'; if (!sess) { open(); } else open(); } };
+  window.TL_AUTH = { gate: GATE, in: () => !!sess, open: m => { ui.m = m === 'up' ? 'up' : 'in'; ui.how = 'pw'; ui.step = 'form'; open(); } };
   const URL_ = C.url.replace(/\/+$/, ''), SK = 'tl_session', MK = 'tl_sync_meta';
   const skip = k => !k || k.indexOf('tl_') !== 0 || k === SK || k === MK;
   const ls = { get: k => { try { return localStorage.getItem(k) } catch (e) { return null } }, set: (k, v) => { try { Storage.prototype._set.call(localStorage, k, v) } catch (e) { } }, del: k => { try { localStorage.removeItem(k) } catch (e) { } } };
@@ -88,13 +88,14 @@
       ? '<form id="acform"><label>Email<input id="acem" type="email" autocomplete="username" required></label><label>Password<input id="acpw" type="password" autocomplete="current-password" required></label>' + err + '<button class="primary" type="submit">Sign in</button></form><p class="acm">Forgot your password? Use <b>Email me a code</b>.</p>'
       : '<form id="acsend"><label>Email<input id="acem" type="email" autocomplete="username" required></label><p class="acm">We send a 6-digit code. No password needed.</p>' + err + '<button class="primary" type="submit">Send code</button></form>');
   }
-  function bindOut() {
-    const q = s => box.querySelector(s), E = () => q('#acerr') || { textContent: '' };
-    box.querySelectorAll('.actabs button').forEach(b => b.onclick = () => { ui.m = b.dataset.m; ui.step = 'form'; note = ''; paint(); });
-    box.querySelectorAll('.acsub button').forEach(b => b.onclick = () => { ui.how = b.dataset.h; note = ''; paint(); });
+  function bindOut(root) {
+    root = root || box;
+    const q = s => root.querySelector(s), E = () => q('#acerr') || { textContent: '' };
+    root.querySelectorAll('.actabs button').forEach(b => b.onclick = () => { ui.m = b.dataset.m; ui.step = 'form'; note = ''; paint(); });
+    root.querySelectorAll('.acsub button').forEach(b => b.onclick = () => { ui.how = b.dataset.h; note = ''; paint(); });
     const em = q('#acem'); if (em) { em.value = ui.email; em.oninput = () => { ui.email = em.value.trim(); }; }
     const nm = q('#acnm'); if (nm) { nm.value = ui.name; nm.oninput = () => { ui.name = nm.value.trim(); }; }
-    const done = async () => { ui.step = 'form'; note = ''; await sync(true); paint(); if (box) box.hidden = true; };
+    const done = async () => { ui.step = 'form'; note = ''; await sync(true); paint(); if (box) box.hidden = true; if (pg) pg.hidden = true; };
     const f = q('#acform'); if (f) f.onsubmit = async e => { e.preventDefault(); E().textContent = 'Signing in…';
       try { keep(await auth('token?grant_type=password', { email: ui.email, password: q('#acpw').value })); await done(); } catch (x) { E().textContent = x.message; } };
     const up = q('#acup'); if (up) up.onsubmit = async e => { e.preventDefault(); E().textContent = 'Creating your account…';
@@ -122,6 +123,7 @@
       if (!chip && !GATE) { chip = document.createElement('button'); chip.id = 'acchip'; chip.type = 'button'; chip.className = 'acchip'; chip.innerHTML = '<i></i>Testing · no login needed'; chip.title = 'The site is open to everyone while it is being tested. The sign-in is only for the owner\'s synced settings.'; chip.onclick = () => btn.click(); btn.parentNode.insertBefore(chip, btn); }
       if (chip) chip.hidden = !!sess || GATE;
     }
+    paintPage();
     if (!box) return;
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     box.querySelector('.acbody').innerHTML = sess
@@ -136,7 +138,51 @@
     const s = box.querySelector('#acsync'); if (s) s.onclick = () => { note = 'Syncing…'; paint(); sync(true); };
     const o = box.querySelector('#acout'); if (o) o.onclick = () => { sess = null; ls.del(SK); note = ''; paint(); };
   }
+  // ---- full-page sign-in / sign-up (used when login is required) ----
+  let pg = null;
+  const gUrl = () => URL_ + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(location.origin + location.pathname);
+  function paintPage() {
+    if (!pg) return;
+    if (sess) { pg.hidden = true; return; }
+    if (pg.hidden) return;
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    pg.querySelector('.acbody').innerHTML = outHtml(esc);
+    bindOut(pg);
+  }
+  function openPage() {
+    if (!pg) {
+      pg = document.createElement('div'); pg.id = 'authpg';
+      pg.innerHTML = '<div class="ap-l"><a class="ap-brand" href="#"><img src="favicon-192.png" width="30" height="30" alt=""><span>Analyst Cave</span></a><h2>Value stocks seven ways. Test your view honestly.</h2>'
+        + '<ul><li><b>Seven valuation models</b><span>DCF, P/B-ROE, multiples, DDM, residual income, asset based and NAV on one summary.</span></li>'
+        + '<li><b>Your assumptions</b><span>Change the rates and inputs and see the result immediately.</span></li>'
+        + '<li><b>Honest quant tools</b><span>Methods are tested against random choices, and the page says when there is no edge.</span></li>'
+        + '<li><b>Verified order flow</b><span>Delivery data checked against NSE files, with a data-health page.</span></li></ul></div>'
+        + '<div class="ap-r"><a class="ap-back" href="#" id="apback">&larr; Back</a><div class="ap-card"><h1>Welcome to Analyst Cave</h1><p class="ap-sub">Sign in or create a free account.</p>'
+        + '<a class="ap-g" id="apg" href="#"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</a>'
+        + '<div class="ap-or"><span>or use your email</span></div><div class="acbody"></div></div></div>';
+      document.body.appendChild(pg);
+      pg.querySelector('#apback').onclick = e => { e.preventDefault(); pg.hidden = true; };
+      pg.querySelector('#apg').onclick = e => { e.preventDefault(); location.href = gUrl(); };
+    }
+    pg.hidden = false; paintPage();
+  }
+  // coming back from Google: the tokens arrive in the URL hash; take them and restore the normal route
+  (function () {
+    const hs = location.hash || '';
+    if (!/access_token=|error_description=/.test(hs)) return;
+    const p = new URLSearchParams(hs.replace(/^#\/?/, ''));
+    try { history.replaceState(null, '', location.pathname + '#/market'); } catch (e) { }
+    if (p.get('error_description')) { note = p.get('error_description').replace(/\+/g, ' '); return; }
+    const at = p.get('access_token'); if (!at) return;
+    fetch(URL_ + '/auth/v1/user', { headers: hdr(at) }).then(r => r.json().then(u => ({ r, u }))).then(async x => {
+      if (!x.r.ok || !x.u.id) return;
+      const um = x.u.user_metadata || {};
+      keep({ access_token: at, refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') || 3600, user: { id: x.u.id, email: x.u.email, user_metadata: { name: um.name || um.full_name || '' } } });
+      await sync(true); paint();
+    }).catch(() => { });
+  })();
   function open() {
+    if (GATE && !sess) { openPage(); return; }
     if (!box) { box = document.createElement('div'); box.id = 'acpanel'; box.innerHTML = '<div class="achead"><b>Account</b><button class="acx" aria-label="Close">×</button></div><div class="acbody"></div>'; document.body.appendChild(box); box.querySelector('.acx').onclick = () => { box.hidden = true; }; document.addEventListener('keydown', e => { if (e.key === 'Escape') box.hidden = true; }); document.addEventListener('pointerdown', e => { if (box && !box.hidden && !box.contains(e.target) && !(btn && btn.contains(e.target))) box.hidden = true; }); }
     box.hidden = false; paint();
   }
