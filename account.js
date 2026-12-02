@@ -115,7 +115,7 @@
     document.body.classList.toggle('tl-out', GATE && !nowIn);
     if (wasIn !== null && wasIn !== nowIn) { try { window.dispatchEvent(new Event('tl-auth')); } catch (e) { } }
     wasIn = nowIn;
-    if (btn) { btn.classList.toggle('on', !!sess); btn.title = sess ? 'Signed in as ' + sess.user.email : 'Sign in'; }
+    if (btn) { btn.classList.toggle('on', !!sess); btn.title = sess ? 'Signed in as ' + sess.user.email : 'Sign in'; const lb = btn.querySelector('.t'); if (lb) lb.textContent = sess ? (sess.user.name || sess.user.email.split('@')[0]) : 'Account'; }
     // while the site is open to everyone, tell visitors that no login is needed
     if (btn) {
       let chip = document.getElementById('acchip');
