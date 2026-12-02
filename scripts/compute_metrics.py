@@ -298,7 +298,7 @@ def build(sym, ovr):
 
 
 def main():
-    uni = pd.read_csv("data/universe.csv")
+    uni = pd.read_csv(__import__("uni").PATH)
     uni = uni[~uni["symbol"].str.startswith("DUMMY")]
     os.makedirs("data/metrics", exist_ok=True)
     ovr = load_overrides()
