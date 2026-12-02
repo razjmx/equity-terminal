@@ -1295,7 +1295,7 @@ async function mfPage(){
   const IX=await get('data/mf/index.json','json');
   if(!IX||!IX.rows||!IX.rows.length){view.innerHTML=tabs+'<div class="card"><p class="mut" style="margin:0">Mutual fund data has not been loaded yet. It updates every night after AMFI publishes NAVs.</p></div>';wire();return}
   const X=await get('data/mf/extra.json','json'),nz=s=>(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-  const TER=r=>{const t=X&&X.ter&&X.ter[nz(r.n)];return t?t[r.p]:null},AUM=r=>{const t=X&&X.aum&&X.aum[nz(r.n)];return t?t.a/100:null}; // AMFI reports fund size in ₹ lakh; shown in ₹ crore
+  const TER=r=>{const t=X&&X.ter&&X.ter[nz(r.n)];return t?t[r.p]:null},AUM=r=>{const v=X&&X.aumc&&X.aumc[r.c];return v?v/100:null}; // AMFI reports fund size in ₹ lakh; shown in ₹ crore
   const GK=r=>/index fund|etf|fund of fund/i.test(r.k)?'Index':/^Equity/i.test(r.k)?'Equity':/^Debt/i.test(r.k)?'Debt':/^Hybrid/i.test(r.k)?'Hybrid':/^Solution/i.test(r.k)?'Solution oriented':'Others';
   const mean=a=>{a=a.filter(v=>v!=null&&isFinite(v));return a.length?a.reduce((s,v)=>s+v,0)/a.length:null};
   const catName=k=>k.replace(/^.*? - /,'');
@@ -1305,20 +1305,20 @@ async function mfPage(){
   const inG=r=>gsel==='All'||GK(r)===gsel;
   const SORTS={y3:['3Y CAGR',(a,b)=>(b.y3??-1e9)-(a.y3??-1e9)],y1:['1Y return',(a,b)=>(b.y1??-1e9)-(a.y1??-1e9)],y5:['5Y CAGR',(a,b)=>(b.y5??-1e9)-(a.y5??-1e9)],r6:['6M return',(a,b)=>(b.r6??-1e9)-(a.r6??-1e9)],r1:['1M return',(a,b)=>(b.r1??-1e9)-(a.r1??-1e9)],vol:['Lowest volatility',(a,b)=>(a.vol??1e9)-(b.vol??1e9)],dd:['Smallest drawdown',(a,b)=>(b.dd??-1e9)-(a.dd??-1e9)],ter:['Lowest expense ratio',(a,b)=>(TER(a)??1e9)-(TER(b)??1e9)],aum:['Largest fund size',(a,b)=>(AUM(b)??-1)-(AUM(a)??-1)],n:['Name',(a,b)=>a.n.localeCompare(b.n)]};
   if(!SORTS[MFS.sort])MFS.sort='y3';
-  const SO=Object.fromEntries(Object.entries(SORTS).filter(([k])=>(k!=='ter'||X)&&(k!=='aum'||(X&&X.aum&&Object.keys(X.aum).length))));
+  const SO=Object.fromEntries(Object.entries(SORTS).filter(([k])=>(k!=='ter'||X)&&(k!=='aum'||(X&&X.aumc&&Object.keys(X.aumc).length))));
   // categories in the chosen group
   const byCat={};P.filter(inG).forEach(r=>(byCat[r.k]=byCat[r.k]||[]).push(r));
   const CATS=Object.entries(byCat).map(([k,L])=>({k,n:L.length,y1:mean(L.map(r=>r.y1)),y3:mean(L.map(r=>r.y3)),y5:mean(L.map(r=>r.y5)),aum:L.reduce((s,r)=>s+(AUM(r)||0),0)}));
   const catCards=CATS.slice().sort((a,b)=>b.n-a.n).slice(0,12).map(c=>`<button class="card mfcat${MFS.cat===c.k?' on':''}" data-k="${esc(c.k)}" style="margin:0;padding:10px 12px;text-align:left;min-width:150px;cursor:pointer"><b style="font-size:13px">${esc(catName(c.k))}</b><div class="k">${c.n} fund${c.n>1?'s':''}</div><div style="font-size:12px;margin-top:4px"><span class="mut">3Y avg </span>${mfPc(c.y3)}</div></button>`).join('');
   // top performers
   const topL=P.filter(r=>GK(r)===TP&&r.y3!=null).sort(SORTS.y3[1]).slice(0,5);
-  const top=topL.map((r,i)=>`<tr class="row" onclick="location.hash='#/mf/${r.c}'"><td>${i+1}</td><td style="text-align:left"><b>${esc(r.n)}</b><div class="k">${esc(r.a.replace(/ Mutual Fund$/i,''))}</div></td><td style="text-align:left"><span class="tag">${esc(catName(r.k))}</span></td>${X&&X.aum?`<td class="num">${AUM(r)!=null?T.fmt(AUM(r),0):'–'}</td>`:''}<td class="num">${mfPc(r.y3)}</td></tr>`).join('');
+  const top=topL.map((r,i)=>`<tr class="row" onclick="location.hash='#/mf/${r.c}'"><td>${i+1}</td><td style="text-align:left"><b>${esc(r.n)}</b><div class="k">${esc(r.a.replace(/ Mutual Fund$/i,''))}</div></td><td style="text-align:left"><span class="tag">${esc(catName(r.k))}</span></td>${X&&X.aumc?`<td class="num">${AUM(r)!=null?T.fmt(AUM(r),0):'–'}</td>`:''}<td class="num">${mfPc(r.y3)}</td></tr>`).join('');
   // category performance bars
   const CPL=CATS.filter(c=>c[CP]!=null&&c.n>=3).sort((a,b)=>b[CP]-a[CP]).slice(0,8),cmax=Math.max(1,...CPL.map(c=>Math.abs(c[CP])));
   const bars=CPL.map(c=>`<div style="display:grid;grid-template-columns:120px 1fr 56px;gap:8px;align-items:center;font-size:12px;margin:5px 0"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(catName(c.k))}">${esc(catName(c.k).replace(/ Fund$/,''))}</span><span style="background:var(--line,#e5e7eb);border-radius:4px;height:12px;display:block"><span style="display:block;height:12px;border-radius:4px;background:${c[CP]>=0?'var(--brand)':'#dc2626'};width:${Math.max(2,Math.abs(c[CP])/cmax*100).toFixed(0)}%"></span></span><span class="num">${T.fmt(c[CP],1)}%</span></div>`).join('');
   // AUM donut (only when fund-size data exists)
   let donut='';
-  if(X&&X.aum&&Object.keys(X.aum).length){
+  if(X&&X.aumc&&Object.keys(X.aumc).length){
     const sums={};P.forEach(r=>{const a=AUM(r);if(a)sums[catName(r.k)]=(sums[catName(r.k)]||0)+a});
     const L=Object.entries(sums).sort((a,b)=>b[1]-a[1]),tot=L.reduce((s,x)=>s+x[1],0),top7=L.slice(0,7),rest=tot-top7.reduce((s,x)=>s+x[1],0),COL=['#0f766e','#2563eb','#d97706','#7c3aed','#db2777','#16a34a','#0891b2','#94a3b8'];
     const parts=rest>0?[...top7,['Others',rest]]:top7;let acc=0;
@@ -1328,7 +1328,7 @@ async function mfPage(){
   // universe table
   const cats=CATS.slice().sort((a,b)=>a.k.localeCompare(b.k));
   const rows=P.filter(r=>inG(r)&&(!MFS.cat||r.k===MFS.cat)&&(!q||r.n.toUpperCase().includes(q)||r.a.toUpperCase().includes(q))).sort((SO[MFS.sort]||SO.y3)[1]);
-  const hasAum=!!(X&&X.aum&&Object.keys(X.aum).length),hasTer=!!(X&&X.ter&&Object.keys(X.ter).length);
+  const hasAum=!!(X&&X.aumc&&Object.keys(X.aumc).length),hasTer=!!(X&&X.ter&&Object.keys(X.ter).length);
   const avgTer=hasTer?mean(P.filter(inG).map(TER)):null,aumTot=hasAum?P.filter(inG).reduce((s,r)=>s+(AUM(r)||0),0):null;
   const tile=(k,v,s)=>`<div class="stat"><div class="k">${k}</div><div class="sv">${v}</div>${s?`<div class="k">${s}</div>`:''}</div>`;
   view.innerHTML=tabs+`<div class="card"><h3>Mutual funds <span class="tag">${MFS.plan==='D'?'Direct':'Regular'} growth plans</span></h3>
@@ -1853,7 +1853,7 @@ function renderMarket(anim){
   // 1 indices
   if(d.indices.length){h+=sec('idx','Indices',d.real_indices?'':'built from our own stock universe, not official Nifty indices')+'<div class="mh-grid">';
     const IXO=['Nifty 50','Bank Nifty','Sensex','Nifty Midcap 150','Nifty Smallcap 250','Nifty 500'],ixr=n=>{const k=IXO.findIndex(x=>n.startsWith(x.replace('Nifty ','').replace(' 150','').replace(' 250',''))||n===x);return k<0?99:k};
-    d.indices.slice().sort((a,b)=>{const f=n=>{const i=IXO.indexOf(n);return i<0?(/mid cap/i.test(n)?3:/small cap/i.test(n)?4:99):i};return f(a.name)-f(b.name)}).forEach((ix,i)=>{
+    d.indices.filter(ix=>!ix.real||/^(Nifty|Sensex|Bank Nifty)/i.test(ix.name)).sort((a,b)=>{const f=n=>{const i=IXO.indexOf(n);return i<0?(/mid cap/i.test(n)?3:/small cap/i.test(n)?4:99):i};return f(a.name)-f(b.name)}).forEach((ix,i)=>{
       let IN=MH.range==='1D'&&MH.idx&&MH.idx.idx&&MH.idx.idx[ix.name];
       if(IN&&IN.y&&IN.y.length>2&&IN.pc&&LV&&LV.ix){ // newest 5-minute Groww level on top of the 15-minute chart
         const lv=LV.ix[ix.name==='Bank Nifty'?'Nifty Bank':ix.name],tm=new Date(LV.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'});
