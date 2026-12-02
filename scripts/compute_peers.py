@@ -13,7 +13,7 @@ def js(p):
         return json.load(open(p))
     except Exception:
         return None
-uni = rd(f"{D}/universe.csv")
+uni = rd(__import__("uni").PATH)
 tags = {r["symbol"]: r for r in rd(f"{D}/industry.csv")}
 def last(tb, *names):
     """latest non-null value (rupees -> crore) of the first matching line in a statement table"""
