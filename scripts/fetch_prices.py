@@ -12,7 +12,7 @@ CHUNK = 25
 COLS = ["Open", "High", "Low", "Close", "Volume"]
 OVERLAP_DAYS = 7   # update mode re-writes this many days so a partial day gets its final close
 
-uni = pd.read_csv("data/universe.csv")
+uni = pd.read_csv(__import__("uni").PATH)
 uni = uni[~uni["symbol"].str.startswith("DUMMY")]
 items = [(r.symbol, r.yahoo) for r in uni.itertuples()]
 items += [("NIFTY50", "^NSEI"), ("NIFTY500", "^CRSLDX")]
