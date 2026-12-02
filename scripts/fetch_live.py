@@ -19,6 +19,32 @@ def r2(v):
     try: return round(float(v), 2)
     except Exception: return None
 
+def nse_indices():
+    """NSE's own live index levels (the feed behind NSE's Market Watch page): ~139 indices, every one the heatmap shows.
+    GitHub's servers can read it (checked with the NSE live probe). Returns {NSE index name: last level} or {} on failure."""
+    try:
+        import requests
+        s = requests.Session()
+        s.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
+                          "Accept": "application/json, text/plain, */*", "Accept-Language": "en-US,en;q=0.9",
+                          "Referer": "https://www.nseindia.com/market-data/live-market-indices"})
+        for u in ("https://www.nseindia.com/", "https://www.nseindia.com/market-data/live-market-indices"):
+            try: s.get(u, timeout=20)
+            except Exception: pass
+            time.sleep(1)
+        for _ in range(3):
+            r = s.get("https://www.nseindia.com/api/allIndices", timeout=25)
+            if r.status_code == 200:
+                out = {}
+                for x in r.json().get("data", []):
+                    nm, v = x.get("index"), r2(str(x.get("last", "")).replace(",", ""))
+                    if nm and v: out[nm] = v
+                return out
+            time.sleep(3)
+    except Exception as e:
+        return {"__error__": type(e).__name__ + " " + str(e)[:100]}
+    return {}
+
 def shape(v, d=0):
     if isinstance(v, dict): return "{" + ", ".join(f"{k}: {shape(x, d + 1)}" for k, x in list(v.items())[:25]) + "}" if d < 2 else "{...}"
     if isinstance(v, (list, tuple)): return f"list[{len(v)}]" + (" of " + shape(v[0], d + 1) if v and d < 2 else "")
@@ -66,7 +92,14 @@ def main():
         stocks[s] = [r2(p), r2(o.get("open")), r2(o.get("high")), r2(o.get("low")), r2(o.get("close"))]
     nf = ltp.get("NSE_NIFTY"); no = ohlc.get("NSE_NIFTY") or {}
     out = {"t": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "n": [r2(nf), r2(no.get("open")), r2(no.get("high")), r2(no.get("low")), r2(no.get("close"))] if nf is not None else None, "s": stocks, "ix": ix}
-    log.append(f"index prices: {len(ix)} of {len(GROWW_IDX)}")
+    log.append(f"index prices (Groww): {len(ix)} of {len(GROWW_IDX)}")
+    nx = nse_indices()
+    if nx.get("__error__"): log.append("NSE index prices failed: " + nx["__error__"]); nx = {}
+    elif not nx: log.append("NSE index prices: no data (blocked or closed)")
+    gk = {k.lower(): k for k in ix}
+    for nm, v in nx.items():
+        ix[gk.get(nm.lower(), nm)] = v          # NSE level wins; keeps the spelling already used for the Groww key
+    if nx: log.append(f"index prices (NSE): {len(nx)} indices; total in file {len(ix)}")
     log.append(f"stocks priced: {len(stocks)} of {len(syms)}; failed calls: {errs}")
     if miss: log.append("no price for: " + ", ".join(miss[:40]) + (" ..." if len(miss) > 40 else ""))
     # what does the OHLC 'close' mean? compare with our last end-of-day price (numbers only, no prices in the log)
