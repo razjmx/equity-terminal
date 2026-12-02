@@ -5,7 +5,7 @@ UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.3
 B = "https://www.amfiindia.com"
 LOG = [f"{dt.datetime.utcnow():%Y-%m-%d %H:%M} UTC"]
 S = requests.Session(); S.headers.update(UA)
-OUT = {"at": LOG[0], "ter": {}, "te": {}, "aum": {}}
+OUT = {"at": LOG[0], "ter": {}, "te": {}, "aumc": {}}
 
 def norm(n): return re.sub(r"[^a-z0-9]", "", (n or "").lower())
 def num(v):
@@ -23,15 +23,15 @@ def get(path, params=None, tries=3):
 
 # 1. expense ratio: every page, both plans on one row
 rows, page = [], 1
-while page < 60:
-    j = get("/api/populate-te-rdata-revised", {"MF_ID": "All", "strCat": "-1", "strType": "-1", "page": page, "pageSize": 500})
+while page < 80:
+    j = get("/api/populate-te-rdata-revised", {"MF_ID": "All", "strCat": "-1", "strType": "-1", "page": page, "pageSize": 100})
     d = (j or {}).get("data") or []
     if not d: break
     rows += d
     meta = (j or {}).get("meta") or {}
     if page == 1: LOG.append(f"TER page 1: {len(d)} rows, meta {json.dumps(meta)[:200]}")
-    tp = meta.get("totalPages") or meta.get("total_pages")
-    if (tp and page >= int(tp)) or len(d) < 500: break
+    tp = meta.get("pageCount") or meta.get("totalPages")
+    if (tp and page >= int(tp)) or len(d) < 1: break
     page += 1
 seen = set()
 for x in rows:
@@ -41,20 +41,26 @@ for x in rows:
     OUT["ter"][k] = {"n": x.get("Scheme_Name"), "k": x.get("SchemeCat_Desc"), "R": num(x.get("R_TER")), "D": num(x.get("D_TER")), "m": x.get("Month")}
 LOG.append(f"TER: {len(rows)} rows, {len(OUT['ter'])} distinct schemes; month {rows[0].get('Month') if rows else ''}")
 
-# 2. tracking error (index funds and ETFs): latest month-end that has data
+# 2. tracking error (index funds and ETFs): try recent month-ends and other ids until a date has data
 today = dt.date.today(); y, m = today.year, today.month
-for _ in range(4):
+found = False
+for _ in range(14):
     m -= 1
     if m == 0: y, m = y - 1, 12
-    s = f"{calendar.monthrange(y, m)[1]:02d}-{calendar.month_abbr[m].lower()}-{y}"
-    j = get("/api/tracking-error-data", {"MF_ID": "All", "strdt": s})
-    d = (j or {}).get("data") or []
-    LOG.append(f"tracking error {s}: {len(d)} rows" + (f"; first {json.dumps(d[0])[:300]}" if d else ""))
-    if d:
-        for x in d:
-            k = norm(x.get("Scheme_Name"))
-            if k: OUT["te"][k] = {"b": x.get("Benchmark"), "R": num(x.get("RegularPercent")), "D": num(x.get("DirectPercent")), "t": s}
-        break
+    s_ = f"{calendar.monthrange(y, m)[1]:02d}-{calendar.month_abbr[m].lower()}-{y}"
+    for mid in ("All", "0", "-1"):
+        j = get("/api/tracking-error-data", {"MF_ID": mid, "strdt": s_})
+        d = (j or {}).get("data") or []
+        LOG.append(f"tracking error {s_} MF_ID={mid}: {len(d)} rows" + (f"; first {json.dumps(d[0])[:300]}" if d else (f"; reply {json.dumps(j)[:160]}" if j is not None else "")))
+        if d:
+            for x in d:
+                k = norm(x.get("Scheme_Name"))
+                if k: OUT["te"][k] = {"b": x.get("Benchmark"), "R": num(x.get("RegularPercent")), "D": num(x.get("DirectPercent")), "t": s_}
+            found = True; break
+    if found or _ >= 5 and not found and False: break
+    if _ == 3: pass
+j = get("/api/tracking-difference", {"MF_ID": "All", "date": dt.date.today().replace(day=1).isoformat()})
+LOG.append(f"tracking difference probe: {json.dumps(j)[:400]}")
 
 # 3. fund size: latest period of the newest financial year, scheme-wise by category
 fy = get("/api/average-aum-fundwise")
@@ -71,15 +77,16 @@ try:
         d = (j or {}).get("data") or []
         LOG.append(f"AUM period {p}: {len(d)} rows" + (f"; first {json.dumps(d[0])[:600]}" if d else f"; reply {json.dumps(j)[:300]}"))
         if d:
-            OUT["aum_raw_sample"] = d[:3]
-            for x in d:
-                nm = x.get("Scheme_Name") or x.get("SchemeName") or x.get("Scheme_NAV_Name") or x.get("scheme")
-                av = next((x[c] for c in x if re.search(r"aaum|average|total", c, re.I) and num(x[c]) is not None), None)
-                if nm and av is not None: OUT["aum"][norm(nm)] = {"a": num(av), "p": p.get("period") or str(pid)}
-            break
+            for grp in d:
+                for sc in grp.get("schemes") or []:
+                    a = sc.get("AverageAumForTheMonth") or {}
+                    v = sum((num(a.get(k)) or 0) for k in a)
+                    if sc.get("AMFI_Code") is not None and v: OUT["aumc"][str(sc["AMFI_Code"])] = round(v, 2)
+            OUT["aum_period"] = p.get("period")
+            if OUT["aumc"]: break
 except Exception as e:
     LOG.append(f"AUM failed: {e!r}"[:300])
-LOG.append(f"AUM: {len(OUT['aum'])} schemes")
+LOG.append(f"AUM: {len(OUT['aumc'])} schemes (average AUM, Rs lakh, period {OUT.get('aum_period')})")
 json.dump(OUT, open("data/mf/extra.json", "w"), separators=(",", ":"))
 open("data/mf/extra_log.txt", "w").write("\n".join(LOG) + "\n")
 print("\n".join(LOG)[:3500])
