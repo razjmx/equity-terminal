@@ -1287,10 +1287,10 @@ function aboutPage(){
     ${faq('A number looks wrong for one stock','Most figures come straight from Yahoo Finance, which can be incomplete or restated for some companies, especially banks, lenders and recently merged companies. Check the company\'s own results and report the symbol so we can look at it.')}
     ${faq('The data looks old','Open the footer at the bottom of any page: it shows when data was last updated. Prices refresh once a day after the market closes. If a page looks stale, hard refresh your browser.')}
     ${faq('Why does a model say "low reliability"?','Every model has limits. A dividend model, for example, undervalues companies that pay out little of their profit, so it is flagged for them. Use the Summary tab to compare all models and untick the ones that do not suit the stock.')}
-    ${faq('Are the prices live?','No. Everything is end-of-day and refreshes after the market closes, so the site is not for intraday trading decisions.')}
+    ${faq('Are the prices live?','Prices refresh about every 5 minutes in market hours and follow the page you are on. Fundamentals, order flow and the quant models are built from end-of-day data, so the site is not for intraday trading decisions.')}
     ${faq('Do the quant models predict prices?','No. They are research tools. Where a method can be tested on data it was not built from (pairs selection and mean reversion, for example), the page shows the result, including when it shows no edge. A model that fits the past can still fail in the future, and back-tests use today\'s index members, which flatters results.')}
     ${faq('Why do the models sometimes say there is no edge?','That is deliberate. With hundreds of stocks and thousands of pairs, some patterns appear by luck, so the page compares each rule with random choices and with the index before calling anything an edge. A negative or neutral result is useful information.')}
-    ${faq('Do I need to log in?','Not while the site is open for testing. Suggestions are welcome through the contact details above.')}
+    ${faq('Do I need to log in?','Yes. Create a free account, then sign in with a password or a one-time code sent to your email.')}
     ${faq('Can I change the assumptions?','Yes. The default risk-free rate, equity risk premium and terminal growth are at the top of the Valuation tab, and every model has editable boxes for its own inputs. Edits inside a model last until you leave the page.')}
    </div>
    </div>
