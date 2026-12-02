@@ -996,3 +996,11 @@ body.tl-out .top,body.tl-out .layout{display:none}
 @media(max-width:560px){.ld-grid{grid-template-columns:1fr}.ld-hero{padding-top:44px}.ld-ghost:not(.big){display:none}.ld-mg{grid-template-columns:1fr 1fr}.ld-mg .ld-idx:nth-child(3){display:none}}
 body.tl-out #acpanel{left:auto;right:max(14px,calc((100vw - 1080px)/2));top:76px;bottom:auto;max-height:calc(100vh - 92px);overflow-y:auto}
 body.tl-out #acpanel .acset{display:none}
+
+.ld-edgeg{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:34px}
+.ld-e{background:var(--p);border:1px solid var(--b);border-radius:14px;padding:24px}
+.ld-e span{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--brand);background:var(--brand2);border-radius:999px;padding:3px 10px;margin-bottom:12px}
+.ld-e h3{font-size:19px;margin-bottom:8px!important}
+.ld-e p{color:var(--m);line-height:1.65;font-size:15px}
+@media(max-width:700px){.ld-edgeg{grid-template-columns:1fr}}
+#land section{scroll-margin-top:70px}
