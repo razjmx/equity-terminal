@@ -1,0 +1,29 @@
+name: Build full stock list (top 750 + all other NSE stocks)
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas
+      - name: Build data/universe_all.csv
+        run: python scripts/build_universe_all.py
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add data/universe_all.csv
+          git commit -m "Full stock list" || echo "No changes"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && break
+            sleep $((i*5))
+          done
