@@ -9,7 +9,7 @@ import yfinance as yf
 # ONLY_NEW=1: fetch only stocks that have no file yet (use after adding stocks to the universe)
 ONLY_NEW = os.environ.get("ONLY_NEW", "") in ("1", "true", "True")
 
-uni = pd.read_csv("data/universe.csv")
+uni = pd.read_csv(__import__("uni").PATH)
 os.makedirs("data/fundamentals", exist_ok=True)
 
 INFO_KEYS = ["longName", "sector", "industry", "marketCap", "sharesOutstanding",
