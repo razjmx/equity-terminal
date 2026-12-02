@@ -1290,7 +1290,6 @@ function aboutPage(){
     ${faq('Are the prices live?','Prices refresh about every 5 minutes in market hours and follow the page you are on. Fundamentals, order flow and the quant models are built from end-of-day data, so the site is not for intraday trading decisions.')}
     ${faq('Do the quant models predict prices?','No. They are research tools. Where a method can be tested on data it was not built from (pairs selection and mean reversion, for example), the page shows the result, including when it shows no edge. A model that fits the past can still fail in the future, and back-tests use today\'s index members, which flatters results.')}
     ${faq('Why do the models sometimes say there is no edge?','That is deliberate. With hundreds of stocks and thousands of pairs, some patterns appear by luck, so the page compares each rule with random choices and with the index before calling anything an edge. A negative or neutral result is useful information.')}
-    ${faq('Do I need to log in?','Yes. Create a free account, then sign in with a password or a one-time code sent to your email.')}
     ${faq('Can I change the assumptions?','Yes. The default risk-free rate, equity risk premium and terminal growth are at the top of the Valuation tab, and every model has editable boxes for its own inputs. Edits inside a model last until you leave the page.')}
    </div>
    </div>
