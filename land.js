@@ -16,12 +16,12 @@
   el.innerHTML =
     '<header class="ld-nav"><a class="ld-brand" data-go="ld-top" href="#"><img src="favicon-192.png" width="26" height="26" alt=""><span>Analyst Cave</span></a>' +
     '<nav><a data-go="ld-edge" href="#">Our approach</a><a data-go="ld-inside" href="#">What\'s inside</a><a data-go="ld-cover" href="#">Coverage</a><a data-go="ld-faq" href="#">FAQ</a></nav>' +
-    '<div class="ld-acts"><button class="ld-ghost" data-auth="in">Sign in</button><button class="ld-pri" data-auth="up">Create account</button></div></header>' +
+    '<div class="ld-acts"><button class="ld-pri" data-auth="up">Sign in / Sign up</button></div></header>' +
     '<section class="ld-hero" id="ld-top"><div class="ld-wrap"><p class="ld-eye">Indian equities · Nifty 500 and Microcap 250</p>' +
     '<h1>Value a stock seven ways. Test your view honestly.</h1>' +
     '<p class="ld-lead">An independent research workspace for Indian equities. Compare valuation models side by side, set your own assumptions, and check the evidence behind every signal, across about 750 companies.</p>' +
-    '<div class="ld-cta"><button class="ld-pri big" data-auth="up">Create free account</button><button class="ld-ghost big" data-auth="in">Sign in</button></div>' +
-    '<p class="ld-note">Sign in with a password, or have a one-time code emailed to you.</p></div>' +
+    '<div class="ld-cta"><button class="ld-pri big" data-auth="up">Get started free</button></div>' +
+    '<p class="ld-note">Continue with Google, or use your email.</p></div>' +
     '<div class="ld-wrap"><div class="ld-mock"><div class="ld-mt"><span>Market overview</span><em>Illustrative preview</em></div>' +
     '<div class="ld-mg"><div class="ld-idx"><b>Index</b>' + spark + '</div><div class="ld-idx dn"><b>Index</b>' + spark + '</div><div class="ld-idx"><b>Index</b>' + spark + '</div>' + heat + '</div></div></div></section>' +
     '<section class="ld-stats"><div class="ld-wrap"><div><b>~750</b><span>stocks covered</span></div><div><b>7</b><span>valuation models</span></div><div><b>5 min</b><span>price refresh in market hours</span></div><div><b>Daily</b><span>fundamentals and order-flow data</span></div></div></section>' +
@@ -41,14 +41,14 @@
     '</div></div></section>' +
     '<section class="ld-sec alt" id="ld-cover"><div class="ld-wrap ld-two"><div><h2>Built for Indian cash equities</h2><p class="ld-sub left">The Nifty 500 plus the Nifty Microcap 250, with sector and index views across the NSE index family.</p>' +
     '<ul class="ld-tick"><li>Prices refresh every 5 minutes in market hours, so pages follow the market.</li><li>Fundamentals, ratios and models refresh daily from public data.</li><li>Valuation inputs use Indian defaults and are yours to change.</li><li>A data-health page shows what updated and what did not.</li></ul></div>' +
-    '<div class="ld-soon"><h3>More coming</h3><p>This page grows with the site. New research tools and coverage will be added here as they launch.</p><button class="ld-pri" data-auth="up">Create account to get started</button></div></div></section>' +
+    '<div class="ld-soon"><h3>More coming</h3><p>This page grows with the site. New research tools and coverage will be added here as they launch.</p><button class="ld-pri" data-auth="up">Get started free</button></div></div></section>' +
     '<section class="ld-sec" id="ld-faq"><div class="ld-wrap narrow"><h2>Questions</h2>' +
-    faq('Is it free?', 'Creating an account is free. You sign in with a password or a one-time code sent to your email.') +
+    faq('Is it free?', 'Yes, an account is free. Continue with Google, or use your email with a password or a one-time code.') +
     faq('Where does the data come from?', 'Public sources: Yahoo Finance and NSE. Prices refresh through the trading day, and fundamentals refresh daily.') +
     faq('Is this investment advice?', 'No. This is a research tool. Model values are estimates and every model has limits.') +
     faq('Do the quant models predict prices?', 'No. They are research tools, and the pages show results even when a method has no edge.') +
     '</div></section>' +
-    '<section class="ld-end"><div class="ld-wrap"><h2>See it for yourself</h2><p>Create an account and open any of the ~750 stocks.</p><div class="ld-cta c"><button class="ld-pri big" data-auth="up">Create free account</button><button class="ld-ghost big" data-auth="in">Sign in</button></div></div></section>' +
+    '<section class="ld-end"><div class="ld-wrap"><h2>See it for yourself</h2><p>Create an account and open any of the ~750 stocks.</p><div class="ld-cta c"><button class="ld-pri big" data-auth="up">Get started free</button></div></div></section>' +
     '<footer class="ld-foot"><div class="ld-wrap"><span>© 2026 Analyst Cave</span><span>Research only. Not investment advice.</span><a href="mailto:the.analyst.cave@gmail.com?subject=Analyst%20Cave%20feedback">Contact us</a></div></footer>';
   document.body.appendChild(el);
   el.addEventListener('click', e => {
