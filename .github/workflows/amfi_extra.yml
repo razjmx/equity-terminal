@@ -1,0 +1,30 @@
+name: AMFI expense ratio and tracking error
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests yfinance pandas
+      - name: Fetch AMFI data
+        run: python scripts/fetch_amfi_extra.py
+      - name: Commit the log
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add data/mf/extra.json data/mf/extra_log.txt
+          git commit -m "Update AMFI extras" || echo "No changes"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && break
+            sleep $((i*5))
+          done
