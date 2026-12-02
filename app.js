@@ -1272,8 +1272,8 @@ async function mfScheme(code){
   const IX=await get('data/mf/index.json','json'),r=IX&&IX.rows.find(x=>x.c===code);
   if(!r){view.innerHTML=`<div class="card" style="max-width:720px"><h3 style="margin-top:0">Scheme ${esc(code)} not found</h3><p class="mut">It may be closed, or it is not an open-ended growth scheme.</p><p><a class="link" href="#/mf">Back to mutual funds</a></p></div>`;return}
   const cf=IX.cats.find(c=>c.k===r.k),CF=cf&&await get(`data/mf/${cf.f}.json`,'json'),S=CF&&CF.s.find(x=>x.c===code);
-  const H=(S&&S.h||[]).map(x=>({d:x[0],c:x[1],v:0})),n=H.length;
-  const chg=n>1?(H[n-1].c/H[n-2].c-1)*100:null;
+  const E0=Date.UTC(2000,0,1),H=(S&&S.d||[]).map((x,i)=>({d:new Date(E0+x*864e5).toISOString().slice(0,10),c:S.v[i],v:0}));if(H.length&&r.d>H[H.length-1].d)H.push({d:r.d,c:r.nav,v:0});const n=H.length;
+  const chg=r.d1!=null?r.d1:n>1?(H[n-1].c/H[n-2].c-1)*100:null;
   const tile=(k,v)=>`<div class="tile"><div class="k">${k}</div><div class="tv">${v}</div></div>`;
   const tn=(k,v,u)=>tile(k,v==null?'–':`<span class="${u?'':cls(v)}">${u?T.fmt(v,1)+'%':(v>0?'+':'')+T.fmt(v,2)+'%'}</span>`);
   const nm=r.n.replace(/\s*-\s*(Direct|Regular) Plan.*$/i,'').replace(/\s*-\s*Growth.*$/i,'');
@@ -1283,7 +1283,7 @@ async function mfScheme(code){
    <div class="card"><div class="sh"><div class="logo">MF</div><div><h1>${esc(nm)}</h1><div class="sub">${esc(r.a)}</div><span class="tag">${esc(r.k.replace(/^.*? - /,''))}</span><span class="tag">${r.p==='D'?'Direct plan':'Regular plan'}</span><span class="tag">Growth</span></div></div>
     <div class="pricerow"><div><span class="bigp">₹${T.fmt(r.nav,4)}</span>${chg!=null?`<span class="chg ${cls(chg)}">${chg>=0?'+':''}${T.fmt(chg,2)}%</span>`:''}<div class="k" style="margin-top:6px">NAV as of ${esc(r.d)} · scheme code ${esc(r.c)}${r.i?' · ISIN '+esc(r.i):''}</div></div></div></div>
    <div class="ov"><div><div class="card"><h3 style="align-items:flex-start">NAV history<span class="pctl"><span class="range" id="rng">${['1Y','3Y','5Y'].map(x=>`<button data-r="${x}">${x}</button>`).join('')}</span><div class="retline" id="retline"></div></span></h3>${n>5?'<canvas id="pc" style="height:360px;touch-action:pan-y"></canvas>':'<p class="mut">No history saved for this scheme.</p>'}</div>
-    <div class="card" id="sipc"><h3>What if you had invested?</h3><div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px"><label>Monthly SIP (₹)<input id="sipa" type="number" min="500" step="500" value="10000" style="width:120px"></label><label>Lumpsum (₹)<input id="lsa" type="number" min="1000" step="1000" value="100000" style="width:130px"></label><label>Period<select id="sipy"><option value="1">1 year</option><option value="3" selected>3 years</option><option value="5">5 years</option></select></label></div><div class="tiles" id="sipo"></div><p class="mut" style="font-size:12px;margin:8px 0 0">A back-test on this scheme's own NAV history, ignoring exit load, taxes and the date you actually could invest. It shows what happened, not what will happen.</p></div></div>
+    <div class="card" id="sipc"><h3>What if you had invested?</h3><div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px"><label>Monthly SIP (₹)<input id="sipa" type="number" min="500" step="500" value="10000" style="width:120px"></label><label>Lumpsum (₹)<input id="lsa" type="number" min="1000" step="1000" value="100000" style="width:130px"></label><label>Period<select id="sipy"><option value="1">1 year</option><option value="3" selected>3 years</option><option value="5">5 years</option></select></label></div><div class="tiles" id="sipo"></div><p class="mut" style="font-size:12px;margin:8px 0 0">A back-test on this scheme's own NAV history, ignoring exit load and taxes. Beyond two years it uses month-end NAVs, so figures are approximate. It shows what happened, not what will happen.</p></div></div>
     <div><div class="card"><h3>Returns</h3><div class="tiles">${tn('1 month',r.r1)}${tn('3 months',r.r3)}${tn('6 months',r.r6)}${tn('1 year',r.y1)}${tn('3 years (CAGR)',r.y3)}${tn('5 years (CAGR)',r.y5)}</div></div>
     <div class="card"><h3>Risk <span class="mut" style="font-weight:400;font-size:12px">3 years, weekly NAV</span></h3><div class="tiles">${tn('Volatility',r.vol,1)}${tn('Max drawdown',r.dd,1)}${tile('Return per unit of risk',r.sh!=null?T.fmt(r.sh,2):'–')}</div><p class="mut" style="font-size:12px;margin:8px 0 0">Return per unit of risk is the 3-year return above a 6.5% risk-free rate divided by volatility. Higher is better.</p></div>
     <div class="card"><h3>Versus its category</h3><div class="tiles">${rk('y1','1Y')}${rk('y3','3Y')}${rk('y5','5Y')}</div></div></div></div>
@@ -1292,9 +1292,10 @@ async function mfScheme(code){
   if(n<6)return;
   const last=new Date(H[n-1].d+'T00:00:00'),ms=d=>new Date(d+'T00:00:00').getTime();
   const weekly=rows=>{const m=new Map();rows.forEach(x=>{const d=new Date(x.d+'T00:00:00'),k=d.getFullYear()+'-'+Math.floor((d-new Date(d.getFullYear(),0,1))/604800000);m.set(k,x)});return [...m.values()]};
+  const grid=(rows,N)=>{if(rows.length<=N&&rows.length<3)return rows;const t0=ms(rows[0].d),t1=ms(rows[rows.length-1].d),out=[];let j=0;for(let i=0;i<N;i++){const t=t0+(t1-t0)*i/(N-1);while(j<rows.length-1&&ms(rows[j+1].d)<=t)j++;out.push({d:i===N-1?rows[rows.length-1].d:rows[j].d,c:i===N-1?rows[rows.length-1].c:rows[j].c,v:0})}return out};
   let range='3Y';
   const drawP=()=>{const yrs={'1Y':1,'3Y':3,'5Y':5}[range],cut=new Date(last);cut.setFullYear(cut.getFullYear()-yrs);
-    let rows=H.filter(x=>new Date(x.d+'T00:00:00')>=cut);if(yrs>1)rows=weekly(rows);
+    let rows=H.filter(x=>new Date(x.d+'T00:00:00')>=cut);rows=grid(rows,160);
     priceChart(document.getElementById('pc'),rows,{mode:'area',volume:false,smas:[]});
     const a0=rows[0],a1=H[n-1],ch=a1.c/a0.c-1,cg=yrs>1?` &nbsp;·&nbsp; CAGR <b class="${cls(ch)}">${T.pct(((a1.c/a0.c)**(1/yrs)-1)*100)}</b>`:'';
     document.getElementById('retline').innerHTML=`<div class="r1"><span class="rb ${cls(ch)}">${T.pct(ch*100)}</span><span class="mut">${range} return</span>${cg}</div><div class="r2 mut">${esc(a0.d)} ₹${T.fmt(a0.c,2)} → ${esc(a1.d)} ₹${T.fmt(a1.c,2)}</div>`;
@@ -1302,7 +1303,7 @@ async function mfScheme(code){
   document.querySelectorAll('#rng button').forEach(b=>b.onclick=()=>{range=b.dataset.r;drawP()});
   drawP();
   // SIP / lumpsum back-test on the saved NAV history
-  const navOn=d=>{let lo=0,hi=n-1,ans=-1;const t=d.getTime();while(lo<=hi){const m=(lo+hi)>>1;if(ms(H[m].d)<=t){ans=m;lo=m+1}else hi=m-1}return ans>=0&&t-ms(H[ans].d)<=10*864e5?H[ans]:null};
+  const navOn=d=>{let lo=0,hi=n-1,ans=-1;const t=d.getTime();while(lo<=hi){const m=(lo+hi)>>1;if(ms(H[m].d)<=t){ans=m;lo=m+1}else hi=m-1}return ans>=0&&t-ms(H[ans].d)<=35*864e5?H[ans]:null};
   const xirr=cf=>{const t0=cf[0][0];const f=r=>cf.reduce((s,[t,v])=>s+v/Math.pow(1+r,(t-t0)/(365*864e5)),0);let lo=-0.99,hi=10;if(f(lo)*f(hi)>0)return null;for(let i=0;i<100;i++){const m=(lo+hi)/2;if(f(lo)*f(m)<=0)hi=m;else lo=m}return (lo+hi)/2};
   const calc=()=>{const amt=+document.getElementById('sipa').value||0,ls=+document.getElementById('lsa').value||0,y=+document.getElementById('sipy').value;
     const start=new Date(last);start.setFullYear(start.getFullYear()-y);const first=navOn(start);
