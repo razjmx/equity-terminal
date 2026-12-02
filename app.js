@@ -1461,39 +1461,59 @@ function extLoad(){
   EXT.p=(async()=>{const a=await get('data/ext_index.json','json');
     if(Array.isArray(a)){EXT.core=new Set((D.uni||[]).map(u=>u.symbol));EXT.list=a.filter(e=>e&&e.s).map(e=>({symbol:e.s,company:e.n||e.s,ind:e.ind||''}));a.forEach(e=>{if(e&&e.s)EXT.idx[e.s]=e})}})();
   return EXT.p}
-function extStock(s,X){
-  const I=X.info||{},P=X.px||{},c=P.c||[],d=P.d||[],n=c.length;
+function extStock(s,X,tab){
+  tab=tab==='financials'?'financials':'overview';
+  const I=X.info||{},P=X.px||{},c=P.c||[],d=P.d||[],v=P.v||[],n=c.length;
   const px=n?c[n-1]:I.currentPrice,prev=n>1?c[n-2]:I.previousClose;
   const chg=px&&prev?(px/prev-1)*100:null,chgAbs=px&&prev?px-prev:null;
-  const ret=k=>n>k&&c[n-1-k]?(c[n-1]/c[n-1-k]-1)*100:null;
+  const stat=(k,val)=>`<div class="stat"><div class="k">${k}</div><div class="sv">${val}</div></div>`;
+  const tile=(k,val)=>`<div class="tile"><div class="k">${k}</div><div class="tv">${val}</div></div>`;
+  const f=(x,dd,suf)=>x==null||!isFinite(x)?'–':T.fmt(x,dd)+(suf||'');
   const w52=c.slice(-252),hi=w52.length?Math.max(...w52):I.fiftyTwoWeekHigh,lo=w52.length?Math.min(...w52):I.fiftyTwoWeekLow;
-  const stat=(k,v)=>`<div class="stat"><div class="k">${k}</div><div class="sv">${v}</div></div>`;
-  const f=(v,dd,suf)=>v==null||!isFinite(v)?'–':T.fmt(v,dd)+(suf||'');
   const mcCr=I.marketCap!=null?I.marketCap/1e7:null;
-  const pctv=v=>v==null?'–':T.fmt(v*100,1)+'%';
-  // price chart
-  let svg='<div class="mut" style="padding:20px 0">No price history yet.</div>';
-  if(n>2){const W=900,H=240,pd=6,mn=Math.min(...c),mx=Math.max(...c),xs=i=>pd+i*(W-2*pd)/(n-1),ys=v=>H-pd-(v-mn)/((mx-mn)||1)*(H-2*pd);
-    const pts=c.map((v,i)=>xs(i).toFixed(1)+','+ys(v).toFixed(1)).join(' '),up=c[n-1]>=c[0];
-    svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Price history"><polyline fill="none" stroke="var(${up?'--pos':'--neg'},${up?'#16a34a':'#dc2626'})" stroke-width="1.8" points="${pts}"/></svg>
-    <div class="k" style="display:flex;justify-content:space-between"><span>${esc(d[0])} · ₹${T.fmt(c[0],2)}</span><span>Low ₹${T.fmt(mn,2)} · High ₹${T.fmt(mx,2)}</span><span>${esc(d[n-1])} · ₹${T.fmt(c[n-1],2)}</span></div>`}
-  const rt=[['1 month',21],['3 months',63],['6 months',126],['1 year',252]].map(([l,k])=>{const v=ret(k);return stat(l,v==null?'–':`<span class="${cls(v)}">${v>=0?'+':''}${T.fmt(v,1)}%</span>`)}).join('');
-  const tbl=(title,B,rows,money)=>{if(!B||!B.p||!B.p.length)return '';
-    const lines=rows.filter(r=>B[r[0]]&&B[r[0]].some(v=>v!=null));if(!lines.length)return '';
-    const cell=(v,k)=>v==null?'–':k==='eps'?T.fmt(v,2):T.fmt(v/1e7,0);
-    return `<div class="card"><h3>${title} <span class="tag">₹ Cr${rows.some(r=>r[0]==='eps')?', EPS in ₹':''}</span></h3><div style="overflow-x:auto"><table class="stmt"><tr><th class="l"></th>${B.p.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${lines.map(r=>`<tr><td class="l">${r[1]}</td>${B[r[0]].map(v=>`<td>${cell(v,r[0])}</td>`).join('')}</tr>`).join('')}</table></div></div>`};
+  const pctv=x=>x==null?'–':T.fmt(x*100,1)+'%';
+  const ret=k=>n>k&&c[n-1-k]?(c[n-1]/c[n-1-k]-1)*100:null;
+  const TABS=[['overview','Overview'],['financials','Financials']],OFF=['Valuation','Peers','Order Flow','Quant','News','Compare','Shareholding'];
+  const tabsH=`<div class="tabs">${TABS.map(t=>`<a href="#/stock/${esc(s)}/${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</a>`).join('')}${OFF.map(x=>`<span title="Available for the top 750 stocks only">${x}</span>`).join('')}<b class="mini">${esc(s)} <em>₹${T.fmt(px,2)}</em>${chg!=null?` <i class="${cls(chg)}">${chg>=0?'+':''}${T.fmt(chg,2)}%</i>`:''}</b></div>`;
+  const ini=(X.n||s).split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  let h=tabsH+`<div class="crumb"><a href="#/market">Research</a> › ${esc(s)}</div>
+  <div class="card"><div class="sh"><div class="logo">${esc(ini)}</div>
+   <div><h1>${esc(X.n||s)}</h1><div class="sub">${esc(s)}.NSE</div>${I.industry||I.sector?`<span class="tag">${esc(I.industry||I.sector)}</span>`:''}${mcCr!=null?`<span class="tag">${capOf(mcCr)}</span>`:''}<span class="tag" title="Prices, key ratios and statements are available for this company. The nine valuation models, order flow and quant tabs cover the top 750 only.">Standard coverage</span>${X.series==='BE'||X.series==='BZ'?'<span class="tag" title="Traded in the trade-for-trade segment, with surveillance restrictions.">Restricted segment</span>':''}</div></div>
+   <div class="pricerow"><div><span class="bigp">₹${T.fmt(px,2)}</span>${chg!=null?`<span class="chg ${cls(chg)}">${chgAbs>=0?'+':''}${T.fmt(chgAbs,2)} (${chg>=0?'+':''}${T.fmt(chg,2)}%)</span>`:''}<div class="k" style="margin-top:6px">NSE · daily close${d.length?' as of '+esc(d[n-1]):''}</div></div>
+   <div class="stats">${stat('Market cap',mcCr!=null?'₹'+T.fmt(mcCr,0)+' Cr':'–')}${stat('P/E',f(I.trailingPE,1,'x'))}${stat('P/B',f(I.priceToBook,2,'x'))}${stat('ROE',pctv(I.returnOnEquity))}${stat('Net margin',pctv(I.profitMargins))}${stat('Debt / equity',I.debtToEquity!=null?T.fmt(I.debtToEquity/100,2)+'x':'–')}${stat('Dividend yield',I.dividendYield!=null?T.fmt(I.dividendYield>1?I.dividendYield:I.dividendYield*100,2)+'%':'–')}${stat('52-week range',hi!=null&&lo!=null?'₹'+T.fmt(lo,1)+' – ₹'+T.fmt(hi,1):'–')}</div></div></div>`;
+  const tbl=(title,B,rows)=>{if(!B||!B.p||!B.p.length)return '';
+    const lines=rows.filter(r=>B[r[0]]&&B[r[0]].some(x=>x!=null));if(!lines.length)return '';
+    const cell=(x,k)=>x==null?'–':k==='eps'?T.fmt(x,2):T.fmt(x/1e7,0);
+    return `<div class="card"><h3>${title} <span class="tag">₹ Cr${rows.some(r=>r[0]==='eps')?', EPS in ₹':''}</span></h3><div style="overflow-x:auto"><table class="stmt"><tr><th class="l"></th>${B.p.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${lines.map(r=>`<tr><td class="l">${r[1]}</td>${B[r[0]].map(x=>`<td>${cell(x,r[0])}</td>`).join('')}</tr>`).join('')}</table></div></div>`};
   const IR=[['rev','Revenue'],['ebitda','EBITDA'],['ebit','Operating profit (EBIT)'],['ni','Net profit'],['eps','EPS']];
   const BR=[['assets','Total assets'],['eq','Shareholders\' equity'],['debt','Total debt'],['cash','Cash']];
   const CR=[['cfo','Cash from operations'],['capex','Capital expenditure'],['fcf','Free cash flow']];
-  const ini=(X.n||s).split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
-  view.innerHTML=`<div class="crumb"><a href="#/market">Research</a> › ${esc(s)}</div>
-  <div class="card"><div class="sh"><div class="logo">${esc(ini)}</div>
-   <div><h1>${esc(X.n||s)}</h1><div class="sub">${esc(s)}.NSE</div>${I.industry||I.sector?`<span class="tag">${esc(I.industry||I.sector)}</span>`:''}${mcCr!=null?`<span class="tag">${capOf(mcCr)}</span>`:''}<span class="tag" title="Prices, key ratios and statements are available for this company. The nine valuation models, order flow and quant tabs cover the top 750 only.">Standard coverage</span>${X.series==='BE'||X.series==='BZ'?'<span class="tag" title="Traded in the trade-for-trade segment, with surveillance restrictions.">Restricted segment</span>':''}</div></div>
-   <div class="pricerow"><div><span class="bigp">₹${T.fmt(px,2)}</span>${chg!=null?`<span class="chg ${cls(chg)}">${chgAbs>=0?'+':''}${T.fmt(chgAbs,2)} (${chg>=0?'+':''}${T.fmt(chg,2)}%)</span>`:''}<div class="k" style="margin-top:6px">NSE · daily close${d.length?' as of '+esc(d[n-1]):''}</div></div></div>
-   <div class="stats">${stat('Market cap',mcCr!=null?'₹'+T.fmt(mcCr,0)+' Cr':'–')}${stat('P/E',f(I.trailingPE,1,'x'))}${stat('P/B',f(I.priceToBook,2,'x'))}${stat('ROE',pctv(I.returnOnEquity))}${stat('Net margin',pctv(I.profitMargins))}${stat('Debt / equity',I.debtToEquity!=null?T.fmt(I.debtToEquity/100,2)+'x':'–')}${stat('Dividend yield',I.dividendYield!=null?T.fmt(I.dividendYield>1?I.dividendYield:I.dividendYield*100,2)+'%':'–')}${stat('52-week range',hi!=null&&lo!=null?'₹'+T.fmt(lo,1)+' – ₹'+T.fmt(hi,1):'–')}</div></div>
-  <div class="card"><h3>Price, last ${n>252?'2 years':'period'}</h3>${svg}<div class="stats" style="margin-top:12px">${rt}</div></div>
-  ${tbl('Annual results',X.inc,IR)}${tbl('Quarterly results',X.qinc,IR)}${tbl('Balance sheet',X.bal,BR)}${tbl('Cash flow',X.cf,CR)}
-  <div class="card"><p class="mut" style="margin:0;font-size:13px">Standard coverage: prices, key ratios and recent statements for listed companies outside the top 750. Valuation models, order flow, quant risk and the screener are available for the top 750 only. Figures come from public market data feeds and can lag or have gaps for smaller companies. Last updated ${esc(X.at||'')} UTC.</p></div>`;
+  const note=`<div class="card"><p class="mut" style="margin:0;font-size:13px">Standard coverage: prices, key ratios and recent statements for listed companies outside the top 750. Valuation models, order flow, quant risk and the screener are for the top 750 only. Figures come from public market data feeds and can lag or have gaps for smaller companies. Last updated ${esc(X.at||'')} UTC.</p></div>`;
+  if(tab==='overview'){
+    const ratios=`<div class="card"><h3>Key ratios (latest)</h3><div class="tiles">${tile('P/E',f(I.trailingPE,1))}${tile('P/B',f(I.priceToBook,2))}${tile('ROE %',I.returnOnEquity!=null?f(I.returnOnEquity*100,1):'–')}${tile('ROA %',I.returnOnAssets!=null?f(I.returnOnAssets*100,1):'–')}${tile('Net margin %',I.profitMargins!=null?f(I.profitMargins*100,1):'–')}${tile('Operating margin %',I.operatingMargins!=null?f(I.operatingMargins*100,1):'–')}${tile('Debt / equity',I.debtToEquity!=null?f(I.debtToEquity/100,2):'–')}${tile('Revenue growth %',I.revenueGrowth!=null?f(I.revenueGrowth*100,1):'–')}${tile('Earnings growth %',I.earningsGrowth!=null?f(I.earningsGrowth*100,1):'–')}${tile('Beta',f(I.beta,2))}${tile('EPS (₹)',f(I.trailingEps,2))}${tile('Book value (₹)',f(I.bookValue,1))}</div></div>`;
+    const rt=[['1M',21],['3M',63],['6M',126],['1Y',252]].map(([l,k])=>{const x=ret(k);return tile(l+' return',x==null?'–':`<span class="${cls(x)}">${x>=0?'+':''}${T.fmt(x,1)}%</span>`)}).join('');
+    h+=`<div class="ov"><div><div class="card"><h3 style="align-items:flex-start">Price<span class="pctl"><span class="ctr"><span class="range" id="mode">${[['area','Area'],['line','Line']].map(x=>`<button data-m="${x[0]}">${x[1]}</button>`).join('')}</span><span class="range" id="rng">${['3M','6M','1Y','All'].map(x=>`<button data-r="${x}">${x}</button>`).join('')}</span></span><div class="retline" id="retline"></div></span></h3><canvas id="pc" style="height:380px;touch-action:pan-y"></canvas><div class="k" style="margin-top:4px">hover or tap the chart for details · ${n} trading days of history</div></div></div>
+     <div>${ratios}<div class="card"><h3>Returns</h3><div class="tiles">${rt}</div></div></div></div>`;
+  }else{
+    h+=tbl('Annual results',X.inc,IR)+tbl('Quarterly results',X.qinc,IR)+tbl('Balance sheet',X.bal,BR)+tbl('Cash flow',X.cf,CR);
+    if(!X.inc&&!X.qinc&&!X.bal&&!X.cf)h+='<div class="card"><p class="mut" style="margin:0">Financial statements are not available for this company yet.</p></div>';
+  }
+  view.innerHTML=h+note;
+  if(tab==='overview'&&n>2){
+    let range='1Y',mode='area';
+    const all=c.map((x,i)=>({d:d[i],c:x,v:v[i]||0}));
+    const sma=m=>c.map((_,j)=>{if(j<m-1)return null;let t=0;for(let q=j-m+1;q<=j;q++)t+=c[q];return t/m});
+    const s50=sma(50),s200=sma(200);
+    const drawP=()=>{const days={'3M':63,'6M':126,'1Y':252,'All':1e9}[range],rows=all.slice(-days),off=all.length-rows.length;
+      priceChart($('#pc'),rows,{mode,volume:true,smas:[{y:s50.slice(off),color:'#2f6fdb'},{y:s200.slice(off),color:'#9b59d0'}]});
+      try{const a0=rows[0],a1=all[all.length-1],ch=a1.c/a0.c-1,hi2=Math.max(...rows.map(r=>r.c)),lo2=Math.min(...rows.map(r=>r.c));
+        $('#retline').innerHTML=`<div class="r1"><span class="rb ${cls(ch)}">${T.pct(ch*100)}</span><span class="mut">${range==='All'?'since '+esc(a0.d):range+' return'}</span></div><div class="r2 mut">${esc(a0.d)} ₹${T.fmt(a0.c,1)} → ${esc(a1.d)} ₹${T.fmt(a1.c,1)} · High ₹${T.fmt(hi2,1)} · Low ₹${T.fmt(lo2,1)}</div>`}catch(e){}
+      document.querySelectorAll('#rng button').forEach(b=>b.classList.toggle('on',b.dataset.r===range));
+      document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode))};
+    document.querySelectorAll('#rng button').forEach(b=>b.onclick=()=>{range=b.dataset.r;drawP()});
+    document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;drawP()});
+    drawP();
+  }
 }
 function attachSuggest(inp){
   if(!inp)return;const wrap=inp.parentElement;wrap.classList.add('sgw');
@@ -3066,7 +3086,7 @@ async function stock(s,tab){
   const [dcf,met,rsk,pcsv,rat,fin,rl]=await Promise.all([get(`data/dcf/${s}.json`,'json'),get(`data/metrics/${s}.json`,'json'),get(`data/risk/${s}.json`,'json'),get(`data/prices/${s}.csv`),get(`data/ratios/${s}.json`,'json'),get(`data/fin/${s}.json`,'json'),get(`data/realty/${s}.json`,'json')]);
   const u=D.uni.find(x=>x.symbol===s)||{};
   if(!u.symbol&&!dcf&&!met&&!rsk&&!pcsv){
-    const XD=await get(`data/ext/${s}.json`,'json');if(XD){extStock(s,XD);return}
+    const XD=await get(`data/ext/${s}.json`,'json');if(XD){extStock(s,XD,tab);return}
     view.innerHTML=`<div class="card" style="max-width:720px"><h3 style="margin-top:0">${esc(s)} is not covered yet</h3>
       <p><b>${esc(s)}</b> is not in our lists yet, so there is no price history, financials or models for it here. Full coverage (all nine models, order flow, quant) is for the top 750; other main-board NSE stocks get standard coverage. Recently listed companies are added when the lists are refreshed.</p>
       <p class="mut" style="font-size:13px">Check the spelling, or search by company name in the box on the left. Suggestions appear as you type, and only covered companies are listed.</p>
