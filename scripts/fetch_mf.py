@@ -21,27 +21,36 @@ BAD = re.compile(r"IDCW|DIVIDEND|PAYOUT|REINVEST|BONUS|SEGREGATED|UNCLAIMED|FIXE
 def parse_amfi():
     r = requests.get("https://www.amfiindia.com/spages/NAVAll.txt", headers=UA, timeout=90)
     r.raise_for_status()
+    lines = r.text.replace("\r", "").split("\n")
+    LOG.append(f"AMFI file: {len(r.text)} bytes, {len(lines)} lines; first lines: {[x[:70] for x in lines[:3]]}")
     cat = amc = ""
     rows = []
-    for line in r.text.splitlines():
+    bad = {"short": 0, "nav": 0, "date": 0}
+    for line in lines:
         line = line.strip()
         if not line or line.startswith("Scheme Code"):
             continue
         if ";" not in line:
-            if "Schemes(" in line or "Scheme(" in line:
+            if re.search(r"Schemes?\s*\(", line):
                 cat = line
             else:
                 amc = line
             continue
         p = [x.strip() for x in line.split(";")]
-        if len(p) < 6 or not p[0].isdigit():
-            continue
-        nav = None
-        try: nav = float(p[4])
-        except Exception: continue
-        try: d = dt.datetime.strptime(p[5], "%d-%b-%Y").strftime("%Y-%m-%d")
-        except Exception: continue
-        rows.append({"c": p[0], "n": p[3], "isin": p[1] if p[1] not in ("-", "") else p[2], "a": amc, "cat": cat, "nav": nav, "d": d})
+        if len(p) < 5 or not p[0].isdigit():
+            bad["short"] += 1; continue
+        try: nav = float(p[-2])
+        except Exception: bad["nav"] += 1; continue
+        d = None
+        for f in ("%d-%b-%Y", "%d-%m-%Y", "%Y-%m-%d", "%d-%b-%y"):
+            try: d = dt.datetime.strptime(p[-1], f).strftime("%Y-%m-%d"); break
+            except Exception: pass
+        if not d: bad["date"] += 1; continue
+        mid = p[1:-2]
+        isins = [x for x in mid if re.match(r"IN[A-Z0-9]{10}$", x)]
+        names = [x for x in mid if x and x not in isins and x != "-"]
+        rows.append({"c": p[0], "n": max(names, key=len) if names else "", "isin": isins[0] if isins else "", "a": amc, "cat": cat, "nav": nav, "d": d})
+    LOG.append(f"AMFI parsed: {len(rows)} schemes; rejected {bad}; newest date {max((x['d'] for x in rows), default='none')}; sample category: {rows[0]['cat'] if rows else ''!r}")
     return rows
 
 
@@ -49,8 +58,8 @@ def select(rows):
     today = dt.date.today()
     out = []
     for x in rows:
-        m = re.match(r"(Open Ended|Close Ended|Interval Fund)\s*Schemes?\((.*)\)", x["cat"])
-        if not m or m.group(1) != "Open Ended": continue
+        m = re.match(r"(Open Ended|Close Ended|Interval Fund)\s*Schemes?\s*\((.*)\)", x["cat"], re.I)
+        if not m or m.group(1).lower() != "open ended": continue
         if BAD.search(x["n"]): continue
         if (today - dt.date.fromisoformat(x["d"])).days > 14: continue
         x["k"] = m.group(2).strip()
@@ -59,10 +68,14 @@ def select(rows):
     return out
 
 
+LASTERR = [""]
+
+
 def hist(code):
     for i in range(3):
         try:
             r = requests.get(f"https://api.mfapi.in/mf/{code}", headers=UA, timeout=40)
+            LASTERR[0] = f"HTTP {r.status_code}: {r.text[:120]!r}"
             if r.status_code == 200:
                 j = r.json()
                 data = j.get("data") or []
@@ -72,7 +85,7 @@ def hist(code):
                     except Exception: pass
                 pts.sort()
                 return pts
-        except Exception: pass
+        except Exception as e: LASTERR[0] = repr(e)[:160]
         time.sleep(1.5 * (i + 1))
     return None
 
@@ -143,6 +156,7 @@ def main():
     rows = select(parse_amfi())
     if LIMIT: rows = rows[:LIMIT]
     LOG.append(f"AMFI: {len(rows)} open-ended growth schemes with a recent NAV")
+    if not rows: raise SystemExit("no schemes selected, see log")
     store = {}
     if MODE == "daily":
         store, _ = load_cat_files()
@@ -155,7 +169,7 @@ def main():
     else:
         t = hist
         probe = t(rows[0]["c"]) if rows else None
-        LOG.append(f"mfapi probe: {len(probe) if probe else 'FAILED'} points")
+        LOG.append(f"mfapi probe (scheme {rows[0]['c']}): {len(probe) if probe else 'FAILED, ' + LASTERR[0]} points")
         if not probe: raise SystemExit("mfapi.in is not reachable, see log")
         def job(x):
             p = hist(x["c"]); time.sleep(0.2)
