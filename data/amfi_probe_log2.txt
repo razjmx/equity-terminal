@@ -1,0 +1,60 @@
+2026-12-02 16:03 UTC
+[average-aum-schemewise] ...fundwise"===k)N(!0),H(""),fetch("".concat(y.QU,"/api/average-aum-fundwise")).then(e=>{if(!e.ok)throw Error("Failed to fetch financial years");return e.json()}).then(e=>{L(Array.isArray(e.data)?e.data:[])}).catch(e=>{H(e.message||"Failed to fetch financial years"),L([])}).finally(()=>N(!1));else if("schemewise"===k){if(!T||!U)return void L([]);N(!0),H("");let e="category-wise"===T?"Categorywise":"Typewise",t="0"===U?0:U;fetch("".concat(y.QU,"/api/average-aum-schemewise?strType=").concat(e,"&MF_ID=").concat(t)).then(e=>{if(!e.ok)throw Error("Failed to fetch financial years");return e.json()}).then(e=>{L(Array.isArray(e.data)?e.data:[])}).catch(e=>{H(e.message||"Failed to fetch financial years"),L([])}).finally(()=>N(!1))}else L([])},[k,T,U]),(0,i.useEffect)(()=>{if("fundwise"===k&&R)J(!0),Y(""),fetch("".concat(y.QU,"/api/average-aum-fundwise?fyId=").concat(R)).then(e=>{if(!e.ok)throw Error("Failed to fetch peri...
+[average-aum-schemewise] ...""),fetch("".concat(y.QU,"/api/average-aum-fundwise?fyId=").concat(R)).then(e=>{if(!e.ok)throw Error("Failed to fetch periods");return e.json()}).then(e=>{var t;q(Array.isArray(null==(t=e.data)?void 0:t.periods)?e.data.periods:[])}).catch(e=>{Y(e.message||"Failed to fetch periods"),q([])}).finally(()=>J(!1));else if("schemewise"===k&&R&&T&&U){J(!0),Y("");let e="category-wise"===T?"Categorywise":"Typewise",t="0"===U?0:U;fetch("".concat(y.QU,"/api/average-aum-schemewise?fyId=").concat(R,"&strType=").concat(e,"&MF_ID=").concat(t)).then(e=>{if(!e.ok)throw Error("Failed to fetch periods");return e.json()}).then(e=>{var t;"periods"===e.type&&(null==(t=e.data)?void 0:t.periods)?q(e.data.periods):q([])}).catch(e=>{Y(e.message||"Failed to fetch periods"),q([])}).finally(()=>J(!1))}else q([])},[k,R,T,U]),(0,i.useEffect)(()=>{el(!1),ee([]),eo(null)},[k,R,W]),(0,i.useEffect)(()=>{I(""),C(""),E(""),z(""),q([]),L([]),X("")...
+[average-aum-schemewise] ...()=>{E(""),z("")},[k,T,U]);let es=async()=>{var e;el(!0),ei(!0),ee([]),eo(null);let t=Q.find(e=>String(e.id)===String(W));X(null!=(e=null==t?void 0:t.period)?e:"");try{let e="";if("fundwise"===k&&R&&W)e="".concat(y.QU,"/api/average-aum-fundwise?fyId=").concat(R,"&periodId=").concat(W);else if("schemewise"===k&&("category-wise"===T||"type-wise"===T)&&R&&W&&U){let t="category-wise"===T?"Categorywise":"Typewise",o="0"===U?0:U;e="".concat(y.QU,"/api/average-aum-schemewise?strType=").concat(t,"&fyId=").concat(R,"&periodId=").concat(W,"&MF_ID=").concat(o)}if(!e)return;let t=await fetch(e);if(!t.ok)throw Error("Failed to fetch table data");let o=await t.json();"schemewise"===k&&("category-wise"===T||"type-wise"===T)?ee(o.data||[]):(ee(Array.isArray(o.data)?o.data:[]),eo(o.grandTotals||null))}catch(e){ee([]),eo(null)}finally{ei(!1)}},ed=async e=>{let t="";if("fundwise"===k&&R&&W)t="".concat(y.QU,"/api/average-aum-fun...
+[tracking-error] ...regular:null==e.Y3_R?"":e.Y3_R,direct:null==e.Y3_D?"":e.Y3_D},fiveYear:{regular:null==e.Y5_R?"":e.Y5_R,direct:null==e.Y5_D?"":e.Y5_D},tenYear:{regular:null==e.Y10_R?"":e.Y10_R,direct:null==e.Y10_D?"":e.Y10_D},sinceLaunch:{regular:null==e.ReturnLaunch_R?"":e.ReturnLaunch_R,direct:null==e.ReturnLaunch_D?"":e.ReturnLaunch_D}}))),Q(!0),Z(!1)):(F([]),Z(!0))}else if("error"===E){let e=G?(0,w.GP)(G,"dd-MMM-yyyy").toLowerCase():"",t="".concat(_.QU,"/api/tracking-error-data?MF_ID=").concat(N,"&strdt=").concat(e),r=await fetch(t).then(e=>e.json());Array.isArray(null==r?void 0:r.data)&&r.data.length>0?(F(r.data.map(e=>({scheme:e.Scheme_Name,benchmark:e.Benchmark,regular:null==e.RegularPercent?"":e.RegularPercent,direct:null==e.DirectPercent?"":e.DirectPercent}))),Q(!0),Z(!1)):(F([]),Z(!0))}}catch(e){console.error(e),F([]),Z(!0)}finally{O(!1)}},et=async()=>{let e=G?(0,w.GP)(G,"dd-MMM-yyyy").toLowerCase():"",t=""....
+[tracking-error] ...cat(N,"&strdt=").concat(e),r=await fetch(t).then(e=>e.json());Array.isArray(null==r?void 0:r.data)&&r.data.length>0?(F(r.data.map(e=>({scheme:e.Scheme_Name,benchmark:e.Benchmark,regular:null==e.RegularPercent?"":e.RegularPercent,direct:null==e.DirectPercent?"":e.DirectPercent}))),Q(!0),Z(!1)):(F([]),Z(!0))}}catch(e){console.error(e),F([]),Z(!0)}finally{O(!1)}},et=async()=>{let e=G?(0,w.GP)(G,"dd-MMM-yyyy").toLowerCase():"",t="".concat(_.QU,"/api/tracking-error-data?MF_ID=").concat(N,"&strdt=").concat(e,"&excel=true");try{let r=await fetch(t);if(!r.ok)throw Error("Failed to download Excel file");let l=await r.blob(),n=window.URL.createObjectURL(l),a=document.createElement("a");a.href=n,a.download="tracking-error-data-".concat(e,".xlsx"),document.body.appendChild(a),a.click(),a.remove(),window.URL.revokeObjectURL(n)}catch(e){alert("Failed to download Excel file.")}},er=async()=>{let e="".concat(_.QU,"/a...
+[tracking-error] ...t?"":e.DirectPercent}))),Q(!0),Z(!1)):(F([]),Z(!0))}}catch(e){console.error(e),F([]),Z(!0)}finally{O(!1)}},et=async()=>{let e=G?(0,w.GP)(G,"dd-MMM-yyyy").toLowerCase():"",t="".concat(_.QU,"/api/tracking-error-data?MF_ID=").concat(N,"&strdt=").concat(e,"&excel=true");try{let r=await fetch(t);if(!r.ok)throw Error("Failed to download Excel file");let l=await r.blob(),n=window.URL.createObjectURL(l),a=document.createElement("a");a.href=n,a.download="tracking-error-data-".concat(e,".xlsx"),document.body.appendChild(a),a.click(),a.remove(),window.URL.revokeObjectURL(n)}catch(e){alert("Failed to download Excel file.")}},er=async()=>{let e="".concat(_.QU,"/api/tracking-difference?MF_ID=").concat(N,"&&date=").concat(P,"&excel=true");try{let t=await fetch(e);if(!t.ok)throw Error("Failed to download Excel file");let r=await t.blob(),l=window.URL.createObjectURL(r),n=document.createElement("a");n.href=l,n.downloa...
+[populate-te-rdata] ...d(e=>e.SchemeCat_Desc===E);return e?e.SchemeCat_Id:""}},em=()=>"-1"===z?"-1":"1"===z?"1":"3"===z?"3":"2"===z?"2":"",eb=async function(){let e=arguments.length>0&&void 0!==arguments[0]?arguments[0]:Y,t=arguments.length>1&&void 0!==arguments[1]?arguments[1]:q;O(!0),W("");try{let a="-1"===D?"All":D,o=v.find(e=>e.MonthYear===k),r=(null==o?void 0:o.MonthNumber)||"",l=eg(),i=em();if(!a||!r||!l||!i)throw Error("Missing required parameters");let c="/api/populate-te-rdata-revised?MF_ID=".concat(a,"&Month=").concat(r,"&strCat=").concat(l,"&strType=").concat(i,"&page=").concat(e+1,"&pageSize=").concat(t),n=await (0,s.A)(c),d=[],p=null;n[0]&&"object"==typeof n[0]&&n[0].data&&"object"==typeof n[0].data&&(d=Array.isArray(n[0].data.data)?n[0].data.data:[],p="meta"in n[0].data?n[0].data.meta:null),L(d),J(p)}catch(e){W(e.message||"Failed to fetch data"),L([]),J(null)}O(!1)};(0,r.useEffect)(()=>{U&&eb(Y,q)},[Y,q]);let ef=...
+[populate-te-rdata] ...of n[0].data&&(d=Array.isArray(n[0].data.data)?n[0].data.data:[],p="meta"in n[0].data?n[0].data.meta:null),L(d),J(p)}catch(e){W(e.message||"Failed to fetch data"),L([]),J(null)}O(!1)};(0,r.useEffect)(()=>{U&&eb(Y,q)},[Y,q]);let ef=async()=>{try{el(!0);let e="-1"===D?"All":D,t=v.find(e=>e.MonthYear===k),a=(null==t?void 0:t.MonthNumber)||"",o=eg(),r=em();if(!e||!a||!o||!r)throw el(!1),Error("Missing required parameters");let l="".concat(b.QU,"/api/populate-te-rdata-revised?MF_ID=").concat(e,"&Month=").concat(a,"&strCat=").concat(o,"&strType=").concat(r,"&excel=true"),i=await fetch(l);if(!i.ok)throw el(!1),Error("Failed to download Excel file");let c=await i.blob(),n=document.createElement("a");n.href=window.URL.createObjectURL(c),n.download="ter-of-mf-schemes.xlsx",document.body.appendChild(n),n.click(),n.remove(),el(!1)}catch(e){el(!1),alert("Failed to download Excel file.")}};return(0,o.jsxs)(i.A,{classN...
+TER default params: 10 rows; other keys ['meta']; first row: {"NSDLSchemeCode": "360O/O/H/BHF/23/07/0007", "Scheme_Name": "360 ONE Balanced Hybrid Fund", "SchemeType_Desc": "Open Ended", "SchemeCat_Desc": "Hybrid Schemes - Balanced Hybrid Fund", "TER_Year": "2026-2027", "TER_Date": "2026-11-01T00:00:00.000Z", "R_BER": "1.7800", "R_BrokerageCost": "0.0300", "R_TransactionCost": "0.0000", "R_StatutoryLevies": "0.3800", "R_TER": "2.1900", "D_BER": "0.4900", "D_BrokerageCost": "0.0300", "D_TransactionCost": "0.0000", "D_StatutoryLevies": "0.1500", "D_TER": "0.6700", "MF_ID": 62, "Month": "11-2026"}
+TER {'MF_ID': 'All'}: HTTP 200, rows 10
+TER {'MF_ID': 'All', 'Month': '11-2026'}: HTTP 200, rows 10
+TER {'MF_ID': 'All', 'Year_Id': '2026-2027', 'Month': '11-2026', 'strCat': 'Equity Scheme'}: HTTP 200, rows 10
+TER {}: HTTP 200, rows 10
+AUM schemewise {'strType': 'Fwise'}: HTTP 400, 65 bytes: {"message":"strType must be either 'Typewise' or 'Categorywise'"}
+AUM schemewise {'strType': 'SchemeWise'}: HTTP 400, 65 bytes: {"message":"strType must be either 'Typewise' or 'Categorywise'"}
+AUM schemewise {'strType': 'schemewise', 'fyId': '2026-2027'}: HTTP 400, 41 bytes: {"message":"fyId must be a valid number"}
+AUM schemewise {'strType': '1', 'fyId': '2026-2027'}: HTTP 400, 41 bytes: {"message":"fyId must be a valid number"}
+AUM schemewise {'fyId': '2026-2027', 'strType': 'Average'}: HTTP 400, 41 bytes: {"message":"fyId must be a valid number"}
+AUM fundwise: HTTP 200: {"type":"financial_years","data":[{"id":1,"financial_year":"April 2026 - March 2027"},{"id":2,"financial_year":"April 2025 - March 2026"},{"id":3,"financial_year":"April 2024 - March 2025"},{"id":4,"financial_year":"April 2023 - March 2024"},{"id":5,"financial_year":"April 2022 - March 2023"},{"id":
+TrackErr {'Date': '30-11-2026'}: HTTP 500, 1649 bytes: <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error</title>
+</head>
+<body>
+<pre>Error: Date is required<br> &nbsp; &nbsp;at getTrackingErrorData (/usr/src/app/src/modules/tracking-error.js:105:13)<br> &nbsp; &nbsp;at /usr/src/app/src/routes/tracking-error.js:32:28<br> &nbsp; &nbsp;at Layer.handle [as handle_request] (/usr/sr
+TrackErr {'Date': '2026-11-30'}: HTTP 500, 1649 bytes: <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error</title>
+</head>
+<body>
+<pre>Error: Date is required<br> &nbsp; &nbsp;at getTrackingErrorData (/usr/src/app/src/modules/tracking-error.js:105:13)<br> &nbsp; &nbsp;at /usr/src/app/src/routes/tracking-error.js:32:28<br> &nbsp; &nbsp;at Layer.handle [as handle_request] (/usr/sr
+TrackErr {'Date': '30-Nov-2026'}: HTTP 500, 1649 bytes: <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error</title>
+</head>
+<body>
+<pre>Error: Date is required<br> &nbsp; &nbsp;at getTrackingErrorData (/usr/src/app/src/modules/tracking-error.js:105:13)<br> &nbsp; &nbsp;at /usr/src/app/src/routes/tracking-error.js:32:28<br> &nbsp; &nbsp;at Layer.handle [as handle_request] (/usr/sr
+TrackErr {'Date': '2026-11-30', 'MF_ID': 'All'}: HTTP 500, 1649 bytes: <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error</title>
+</head>
+<body>
+<pre>Error: Date is required<br> &nbsp; &nbsp;at getTrackingErrorData (/usr/src/app/src/modules/tracking-error.js:105:13)<br> &nbsp; &nbsp;at /usr/src/app/src/routes/tracking-error.js:32:28<br> &nbsp; &nbsp;at Layer.handle [as handle_request] (/usr/sr
+TrackErr {'date': '2026-11-30'}: HTTP 500, 1649 bytes: <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error</title>
+</head>
+<body>
+<pre>Error: Date is required<br> &nbsp; &nbsp;at getTrackingErrorData (/usr/src/app/src/modules/tracking-error.js:105:13)<br> &nbsp; &nbsp;at /usr/src/app/src/routes/tracking-error.js:32:28<br> &nbsp; &nbsp;at Layer.handle [as handle_request] (/usr/sr
