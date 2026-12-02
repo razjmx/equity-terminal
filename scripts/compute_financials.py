@@ -199,7 +199,7 @@ def rr(v, d=2):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    uni = {r["symbol"]: r for r in read_csv("data/universe.csv")}
+    uni = {r["symbol"]: r for r in read_csv(__import__("uni").PATH)}
     ovr = {r["symbol"]: {"roe_pct": num(r.get("roe_pct")), "bvps": num(r.get("bvps"))} for r in read_csv("data/fin_inputs.csv")}
     rows, notes, done = [], [], 0
     try:
