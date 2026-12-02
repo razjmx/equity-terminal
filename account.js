@@ -70,7 +70,7 @@
   // ---- sign up / sign in screens ----
   const ui = { m: 'in', how: 'pw', step: 'form', kind: 'email', email: '', name: '' };
   function outHtml(esc) {
-    const open = GATE ? '' : '<p class="acopen"><b>Open for testing.</b> No login needed: every page is open to you. An account only saves your settings across devices. Suggestions are welcome through <a href="mailto:the.analyst.cave@gmail.com?subject=Analyst%20Cave%20feedback">Contact us</a>.</p>';
+    const open = '';
     const err = '<p class="acerr" id="acerr">' + esc(note) + '</p>';
     if (ui.step === 'code') {
       return open + '<p class="acm" style="font-size:13px">We sent a 6-digit code to <b>' + esc(ui.email) + '</b>. It can take a minute; check spam too.</p>'
@@ -129,7 +129,7 @@
       : outHtml(esc);
     { const bd = box.querySelector('.acbody'), dk = document.documentElement.dataset.theme === 'dark', tp = document.documentElement.dataset.tape === '1';
       const sw = (id, label, on) => '<label class="acsw"><span>' + label + '</span><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '><i class="swi"></i></label>';
-      bd.insertAdjacentHTML('beforeend', '<div class="acset">' + sw('actheme', 'Dark theme', dk) + sw('actape', 'Moving ticker bar', tp) + '<p class="acm">Ticker bar is off by default to save space. Your choices follow you between devices when you are signed in.</p></div>');
+      bd.insertAdjacentHTML('beforeend', '<div class="acset">' + sw('actheme', 'Dark theme', dk) + sw('actape', 'Moving ticker bar', tp) + '</div>');
       const th = bd.querySelector('#actheme'); if (th) th.onchange = () => { if (window.TL_setTheme) window.TL_setTheme(th.checked ? 'dark' : 'light'); else { document.documentElement.dataset.theme = th.checked ? 'dark' : 'light'; try { localStorage.setItem('tl_theme', th.checked ? 'dark' : 'light'); } catch (e) { } } };
       const cb = bd.querySelector('#actape'); if (cb) cb.onchange = () => { try { localStorage.setItem('tl_tape', cb.checked ? '1' : '0'); } catch (e) { } document.documentElement.dataset.tape = cb.checked ? '1' : '0'; window.dispatchEvent(new Event('resize')); }; }
     if (!sess) bindOut();
