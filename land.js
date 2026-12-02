@@ -17,7 +17,7 @@
     '<header class="ld-nav"><a class="ld-brand" data-go="ld-top" href="#"><img src="favicon-192.png" width="26" height="26" alt=""><span>Analyst Cave</span></a>' +
     '<nav><a data-go="ld-edge" href="#">Our approach</a><a data-go="ld-inside" href="#">What\'s inside</a><a data-go="ld-cover" href="#">Coverage</a><a data-go="ld-faq" href="#">FAQ</a></nav>' +
     '<div class="ld-acts"><button class="ld-pri" data-auth="up">Sign in / Sign up</button></div></header>' +
-    '<section class="ld-hero" id="ld-top"><div class="ld-wrap"><p class="ld-eye">Indian equities · Nifty 500 and Microcap 250</p>' +
+    '<section class="ld-hero" id="ld-top"><div class="ld-wrap"><p class="ld-eye">Indian equities · Top 750 stocks</p>' +
     '<h1>Value a stock seven ways. Test your view honestly.</h1>' +
     '<p class="ld-lead">An independent research workspace for Indian equities. Compare valuation models side by side, set your own assumptions, and check the evidence behind every signal, across about 750 companies.</p>' +
     '<div class="ld-cta"><button class="ld-pri big" data-auth="up">Get started free</button></div>' +
@@ -39,7 +39,7 @@
     feat('ld-f5', 'Quant Lab', 'Research methods you can test, including when they show no edge.', dots, ['Factor rankings and back-tests', 'Mean reversion and pairs', 'Kelly sizing, portfolio builder', 'Volatility, VaR and option pricing']) +
     feat('ld-f6', 'Screener and Relative Strength', 'Narrow 750 stocks down to the ones worth opening.', '<div class="ld-chips"><span>ROE</span><span>Growth</span><span>Valuation</span><span>Momentum</span><span>Your formula</span></div>' + '<div class="ld-rowv">' + rows(2) + '</div>', ['Quality, growth and value filters', 'Write your own formula', 'Relative strength vs index']) +
     '</div></div></section>' +
-    '<section class="ld-sec alt" id="ld-cover"><div class="ld-wrap ld-two"><div><h2>Built for Indian cash equities</h2><p class="ld-sub left">The Nifty 500 plus the Nifty Microcap 250, with sector and index views across the NSE index family.</p>' +
+    '<section class="ld-sec alt" id="ld-cover"><div class="ld-wrap ld-two"><div><h2>Built for Indian cash equities</h2><p class="ld-sub left">The top 750 listed stocks, with sector and index views across the NSE index family.</p>' +
     '<ul class="ld-tick"><li>Prices refresh every 5 minutes in market hours, so pages follow the market.</li><li>Fundamentals, ratios and models refresh daily from public data.</li><li>Valuation inputs use Indian defaults and are yours to change.</li><li>A data-health page shows what updated and what did not.</li></ul></div>' +
     '<div class="ld-soon"><h3>More coming</h3><p>This page grows with the site. New research tools and coverage will be added here as they launch.</p><button class="ld-pri" data-auth="up">Get started free</button></div></div></section>' +
     '<section class="ld-sec" id="ld-faq"><div class="ld-wrap narrow"><h2>Questions</h2>' +
