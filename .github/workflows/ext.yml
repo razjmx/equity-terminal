@@ -1,0 +1,51 @@
+name: Fetch extended stocks (standard coverage)
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "full = all data (slow, weekly) | prices = only refresh price history (fast, daily)"
+        default: "full"
+        type: choice
+        options:
+          - full
+          - prices
+      only_new:
+        description: "full mode: skip stocks that already have a file (1 = yes)"
+        default: "1"
+      start:
+        description: "optional: first row of the list (0 = from the start)"
+        default: "0"
+      end:
+        description: "optional: stop before this row (0 = to the end)"
+        default: "0"
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      MODE: ${{ inputs.mode }}
+      ONLY_NEW: ${{ inputs.only_new }}
+      START: ${{ inputs.start }}
+      END: ${{ inputs.end }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python scripts/fetch_ext.py
+      - name: Commit data
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add data/ext data/ext_status.csv data/ext_index.json
+          git commit -m "Update extended stocks" || echo "No changes"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && break
+            sleep $((i*5))
+          done
