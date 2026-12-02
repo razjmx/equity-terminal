@@ -180,6 +180,7 @@ function route(){
   if(p[1]==='contact')return contactPage();
   if(p[1]==='health')return window.HEALTH?HEALTH.page(view):(view.innerHTML='<div class="card"><p class="mut">Data health page is not installed.</p></div>');
   if(p[1]==='data')return marketData();
+  if(p[1]==='mf')return mfPage();
   if(p[1]==='rs')return relStrength();
   if(p[1]==='orderflow')return orderFlowPage();
   if(p[1]==='quant')return quantLab();
@@ -1226,6 +1227,93 @@ async function marketData(){
   const keep=(id,key)=>{const e=document.getElementById(id);if(!e)return;let t;e.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{try{sessionStorage.setItem(key,e.value)}catch(x){}const p=e.selectionStart;marketData().then(()=>{const n=document.getElementById(id);if(n){n.focus();n.setSelectionRange(p,p)}})},300)}};
   keep('dq','dq');keep('iq','iq');keep('fq','fq');
   view.querySelectorAll('.fxb').forEach(b=>b.onclick=()=>{window._fx=b.dataset.k;marketData()});
+}
+
+// ---------- Mutual funds and ETFs (data/mf, written by scripts/fetch_mf.py and fetch_etf.py) ----------
+const MFS={tab:'funds',q:'',cat:'',plan:'D',sort:'y3',n:50};
+const mfPc=v=>v==null?'–':`<span class="${cls(v)}">${v>0?'+':''}${T.fmt(v,2)}%</span>`;
+const mfSpark=(y,up)=>{if(!y||y.length<2)return '';const mn=Math.min(...y),mx=Math.max(...y),W=90,H=26,p=y.map((v,i)=>(i*W/(y.length-1)).toFixed(1)+','+(H-2-(v-mn)/((mx-mn)||1)*(H-4)).toFixed(1)).join(' ');return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline fill="none" stroke="${up?'#16a34a':'#dc2626'}" stroke-width="1.5" points="${p}"/></svg>`};
+async function mfPage(){
+  const parts=location.hash.split('/');
+  if(parts[2]&&/^\d+$/.test(parts[2]))return mfScheme(parts[2]);
+  view.innerHTML=SKEL;
+  const tabs=`<div class="tabs"><a href="#/mf" data-t="funds" class="${MFS.tab==='funds'?'on':''}">Mutual funds</a><a href="#/mf" data-t="etf" class="${MFS.tab==='etf'?'on':''}">ETFs</a></div>`;
+  const wire=()=>{view.querySelectorAll('.tabs a[data-t]').forEach(a=>a.onclick=e=>{e.preventDefault();MFS.tab=a.dataset.t;mfPage()})};
+  const src=(at,x)=>`<p class="mut" style="font-size:12px;margin:10px 0 0">${x||''} Updated ${esc(at||'')} UTC. Past performance does not indicate future returns. For information only, not investment advice.</p>`;
+  if(MFS.tab==='etf'){
+    const E=await get('data/mf/etf.json','json'),R=E&&E.rows||[];
+    if(!R.length){view.innerHTML=tabs+'<div class="card"><p class="mut" style="margin:0">ETF data has not been loaded yet. It updates every night.</p></div>';wire();return}
+    const q=(MFS.eq||'').toUpperCase(),rows=R.filter(r=>!q||r.s.includes(q)||r.n.toUpperCase().includes(q)||(r.u||'').toUpperCase().includes(q));
+    view.innerHTML=tabs+`<div class="card"><h3>ETFs listed on NSE <span class="tag">${R.length}</span></h3><div style="margin-bottom:10px"><input id="eq" placeholder="Search name, symbol or index" value="${esc(MFS.eq||'')}" style="min-width:260px"></div><div class="scroll" style="max-height:640px;overflow:auto"><table class="peer"><thead><tr><th>ETF</th><th>Tracks</th><th class="num">Price</th><th class="num">Day</th><th class="num">1M</th><th class="num">1Y</th><th class="num">3Y CAGR</th><th class="num">Volatility</th><th class="num">Avg traded / day</th><th>Last 120 days</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.s)}</b><div class="k">${esc(r.n)}</div></td><td>${esc(r.u||'')}</td><td class="num">₹${T.fmt(r.px,2)}</td><td class="num">${mfPc(r.chg)}</td><td class="num">${mfPc(r.r1m)}</td><td class="num">${mfPc(r.r1y)}</td><td class="num">${mfPc(r.r3y)}</td><td class="num">${r.vol!=null?T.fmt(r.vol,1)+'%':'–'}</td><td class="num">${r.tv!=null?'₹'+T.fmt(r.tv,2)+' Cr':'–'}</td><td>${mfSpark(r.y,(r.r1m||0)>=0)}</td></tr>`).join('')||'<tr><td colspan="10" class="mut">No ETF matches.</td></tr>'}</tbody></table></div><p class="mut" style="font-size:12px;margin:8px 0 0">Volatility is annualised from daily price moves over one year. Average traded value is over the last three months; low values mean wide spreads and hard exits.</p>${src(E.at,'Source: NSE list and Yahoo Finance prices.')}</div>`;
+    wire();let t;const e=document.getElementById('eq');e.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{MFS.eq=e.value;const p=e.selectionStart;mfPage().then(()=>{const n=document.getElementById('eq');n&&(n.focus(),n.setSelectionRange(p,p))})},250)};
+    return;
+  }
+  const IX=await get('data/mf/index.json','json');
+  if(!IX||!IX.rows||!IX.rows.length){view.innerHTML=tabs+'<div class="card"><p class="mut" style="margin:0">Mutual fund data has not been loaded yet. It updates every night after AMFI publishes NAVs.</p></div>';wire();return}
+  const groups={};IX.cats.forEach(c=>{const g=c.k.split(' - ')[0];(groups[g]=groups[g]||[]).push(c)});
+  const SORTS={y3:['3Y CAGR',(a,b)=>(b.y3??-1e9)-(a.y3??-1e9)],y1:['1Y return',(a,b)=>(b.y1??-1e9)-(a.y1??-1e9)],y5:['5Y CAGR',(a,b)=>(b.y5??-1e9)-(a.y5??-1e9)],r6:['6M return',(a,b)=>(b.r6??-1e9)-(a.r6??-1e9)],r1:['1M return',(a,b)=>(b.r1??-1e9)-(a.r1??-1e9)],vol:['Lowest volatility',(a,b)=>(a.vol??1e9)-(b.vol??1e9)],dd:['Smallest drawdown',(a,b)=>(b.dd??-1e9)-(a.dd??-1e9)],n:['Name',(a,b)=>a.n.localeCompare(b.n)]};
+  const q=MFS.q.toUpperCase();
+  const rows=IX.rows.filter(r=>r.p===MFS.plan&&(!MFS.cat||r.k===MFS.cat)&&(!q||r.n.toUpperCase().includes(q)||r.a.toUpperCase().includes(q))).sort(SORTS[MFS.sort][1]);
+  view.innerHTML=tabs+`<div class="card"><h3>Mutual funds <span class="tag">${IX.rows.filter(r=>r.p===MFS.plan).length} ${MFS.plan==='D'?'direct':'regular'} plans</span></h3>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><input id="mq" placeholder="Search fund or fund house" value="${esc(MFS.q)}" style="min-width:260px">
+   <select id="mc"><option value="">All categories</option>${Object.entries(groups).map(([g,L])=>`<optgroup label="${esc(g)}">${L.map(c=>`<option value="${esc(c.k)}"${c.k===MFS.cat?' selected':''}>${esc(c.k.replace(g+' - ',''))} (${c.n})</option>`).join('')}</optgroup>`).join('')}</select>
+   <select id="mp"><option value="D"${MFS.plan==='D'?' selected':''}>Direct plans</option><option value="R"${MFS.plan==='R'?' selected':''}>Regular plans</option></select>
+   <select id="ms">${Object.entries(SORTS).map(([k,v])=>`<option value="${k}"${k===MFS.sort?' selected':''}>Sort: ${v[0]}</option>`).join('')}</select></div>
+   <div class="scroll"><table class="peer"><thead><tr><th>Fund</th><th>Category</th><th class="num">NAV</th><th class="num">1M</th><th class="num">1Y</th><th class="num">3Y CAGR</th><th class="num">5Y CAGR</th><th class="num">Volatility</th><th class="num">Max drawdown</th><th class="num">3Y rank in category</th></tr></thead><tbody>${rows.slice(0,MFS.n).map(r=>`<tr class="row" onclick="location.hash='#/mf/${r.c}'"><td><b>${esc(r.n.replace(/ - (Direct|Regular) Plan.*$/i,'').replace(/\s*-\s*Growth.*$/i,''))}</b><div class="k">${esc(r.a.replace(/ Mutual Fund$/i,''))}</div></td><td>${esc(r.k.replace(/^.*? - /,''))}</td><td class="num">₹${T.fmt(r.nav,2)}</td><td class="num">${mfPc(r.r1)}</td><td class="num">${mfPc(r.y1)}</td><td class="num">${mfPc(r.y3)}</td><td class="num">${mfPc(r.y5)}</td><td class="num">${r.vol!=null?T.fmt(r.vol,1)+'%':'–'}</td><td class="num">${r.dd!=null?T.fmt(r.dd,1)+'%':'–'}</td><td class="num">${r.y3r?r.y3r+' / '+r.y3n:'–'}</td></tr>`).join('')||'<tr><td colspan="10" class="mut">No fund matches.</td></tr>'}</tbody></table></div>
+   ${rows.length>MFS.n?`<p style="margin:10px 0 0"><button class="btn" id="mmore">Show more (${rows.length-MFS.n} left)</button></p>`:''}
+   <p class="mut" style="font-size:12px;margin:8px 0 0">Returns over one year are annualised. Volatility and drawdown use three years of weekly NAVs. Rank is within the same category and plan type. Only growth options of open-ended schemes are listed.</p>${src(IX.at,'Source: AMFI and mfapi.in.')}</div>`;
+  wire();
+  const set=(id,k)=>{const e=document.getElementById(id);e.onchange=()=>{MFS[k]=e.value;MFS.n=50;mfPage()}};set('mc','cat');set('mp','plan');set('ms','sort');
+  const mq=document.getElementById('mq');let t;mq.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{MFS.q=mq.value;MFS.n=50;const p=mq.selectionStart;mfPage().then(()=>{const n=document.getElementById('mq');n&&(n.focus(),n.setSelectionRange(p,p))})},250)};
+  const mm=document.getElementById('mmore');if(mm)mm.onclick=()=>{MFS.n+=100;mfPage()};
+}
+async function mfScheme(code){
+  view.innerHTML=SKEL;
+  const IX=await get('data/mf/index.json','json'),r=IX&&IX.rows.find(x=>x.c===code);
+  if(!r){view.innerHTML=`<div class="card" style="max-width:720px"><h3 style="margin-top:0">Scheme ${esc(code)} not found</h3><p class="mut">It may be closed, or it is not an open-ended growth scheme.</p><p><a class="link" href="#/mf">Back to mutual funds</a></p></div>`;return}
+  const cf=IX.cats.find(c=>c.k===r.k),CF=cf&&await get(`data/mf/${cf.f}.json`,'json'),S=CF&&CF.s.find(x=>x.c===code);
+  const H=(S&&S.h||[]).map(x=>({d:x[0],c:x[1],v:0})),n=H.length;
+  const chg=n>1?(H[n-1].c/H[n-2].c-1)*100:null;
+  const tile=(k,v)=>`<div class="tile"><div class="k">${k}</div><div class="tv">${v}</div></div>`;
+  const tn=(k,v,u)=>tile(k,v==null?'–':`<span class="${u?'':cls(v)}">${u?T.fmt(v,1)+'%':(v>0?'+':'')+T.fmt(v,2)+'%'}</span>`);
+  const nm=r.n.replace(/\s*-\s*(Direct|Regular) Plan.*$/i,'').replace(/\s*-\s*Growth.*$/i,'');
+  const peers=IX.rows.filter(x=>x.k===r.k&&x.p===r.p&&x.c!==r.c&&x.y3!=null).sort((a,b)=>b.y3-a.y3).slice(0,8);
+  const rk=(k,l)=>r[k+'r']?tile(l+' rank in category',`${r[k+'r']} <span class="mut" style="font-size:13px">of ${r[k+'n']}</span><div class="k">category median ${r[k+'m']>0?'+':''}${T.fmt(r[k+'m'],1)}%</div>`):'';
+  view.innerHTML=`<div class="crumb"><a href="#/mf">Mutual funds</a> › ${esc(nm)}</div>
+   <div class="card"><div class="sh"><div class="logo">MF</div><div><h1>${esc(nm)}</h1><div class="sub">${esc(r.a)}</div><span class="tag">${esc(r.k.replace(/^.*? - /,''))}</span><span class="tag">${r.p==='D'?'Direct plan':'Regular plan'}</span><span class="tag">Growth</span></div></div>
+    <div class="pricerow"><div><span class="bigp">₹${T.fmt(r.nav,4)}</span>${chg!=null?`<span class="chg ${cls(chg)}">${chg>=0?'+':''}${T.fmt(chg,2)}%</span>`:''}<div class="k" style="margin-top:6px">NAV as of ${esc(r.d)} · scheme code ${esc(r.c)}${r.i?' · ISIN '+esc(r.i):''}</div></div></div></div>
+   <div class="ov"><div><div class="card"><h3 style="align-items:flex-start">NAV history<span class="pctl"><span class="range" id="rng">${['1Y','3Y','5Y'].map(x=>`<button data-r="${x}">${x}</button>`).join('')}</span><div class="retline" id="retline"></div></span></h3>${n>5?'<canvas id="pc" style="height:360px;touch-action:pan-y"></canvas>':'<p class="mut">No history saved for this scheme.</p>'}</div>
+    <div class="card" id="sipc"><h3>What if you had invested?</h3><div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px"><label>Monthly SIP (₹)<input id="sipa" type="number" min="500" step="500" value="10000" style="width:120px"></label><label>Lumpsum (₹)<input id="lsa" type="number" min="1000" step="1000" value="100000" style="width:130px"></label><label>Period<select id="sipy"><option value="1">1 year</option><option value="3" selected>3 years</option><option value="5">5 years</option></select></label></div><div class="tiles" id="sipo"></div><p class="mut" style="font-size:12px;margin:8px 0 0">A back-test on this scheme's own NAV history, ignoring exit load, taxes and the date you actually could invest. It shows what happened, not what will happen.</p></div></div>
+    <div><div class="card"><h3>Returns</h3><div class="tiles">${tn('1 month',r.r1)}${tn('3 months',r.r3)}${tn('6 months',r.r6)}${tn('1 year',r.y1)}${tn('3 years (CAGR)',r.y3)}${tn('5 years (CAGR)',r.y5)}</div></div>
+    <div class="card"><h3>Risk <span class="mut" style="font-weight:400;font-size:12px">3 years, weekly NAV</span></h3><div class="tiles">${tn('Volatility',r.vol,1)}${tn('Max drawdown',r.dd,1)}${tile('Return per unit of risk',r.sh!=null?T.fmt(r.sh,2):'–')}</div><p class="mut" style="font-size:12px;margin:8px 0 0">Return per unit of risk is the 3-year return above a 6.5% risk-free rate divided by volatility. Higher is better.</p></div>
+    <div class="card"><h3>Versus its category</h3><div class="tiles">${rk('y1','1Y')}${rk('y3','3Y')}${rk('y5','5Y')}</div></div></div></div>
+   ${peers.length?`<div class="card"><h3>Top funds in this category <span class="mut" style="font-weight:400;font-size:12px">by 3-year return</span></h3><div class="scroll"><table class="peer"><thead><tr><th>Fund</th><th class="num">1Y</th><th class="num">3Y CAGR</th><th class="num">5Y CAGR</th><th class="num">Volatility</th></tr></thead><tbody>${peers.map(x=>`<tr class="row" onclick="location.hash='#/mf/${x.c}'"><td><b>${esc(x.n.replace(/ - (Direct|Regular) Plan.*$/i,'').replace(/\s*-\s*Growth.*$/i,''))}</b></td><td class="num">${mfPc(x.y1)}</td><td class="num">${mfPc(x.y3)}</td><td class="num">${mfPc(x.y5)}</td><td class="num">${x.vol!=null?T.fmt(x.vol,1)+'%':'–'}</td></tr>`).join('')}</tbody></table></div></div>`:''}
+   <div class="card"><p class="mut" style="margin:0;font-size:12px">Source: AMFI and mfapi.in, updated ${esc(IX.at)} UTC. Past performance does not indicate future returns. Expense ratio, assets and portfolio holdings are not shown yet. This is information, not investment advice.</p></div>`;
+  if(n<6)return;
+  const last=new Date(H[n-1].d+'T00:00:00'),ms=d=>new Date(d+'T00:00:00').getTime();
+  const weekly=rows=>{const m=new Map();rows.forEach(x=>{const d=new Date(x.d+'T00:00:00'),k=d.getFullYear()+'-'+Math.floor((d-new Date(d.getFullYear(),0,1))/604800000);m.set(k,x)});return [...m.values()]};
+  let range='3Y';
+  const drawP=()=>{const yrs={'1Y':1,'3Y':3,'5Y':5}[range],cut=new Date(last);cut.setFullYear(cut.getFullYear()-yrs);
+    let rows=H.filter(x=>new Date(x.d+'T00:00:00')>=cut);if(yrs>1)rows=weekly(rows);
+    priceChart(document.getElementById('pc'),rows,{mode:'area',volume:false,smas:[]});
+    const a0=rows[0],a1=H[n-1],ch=a1.c/a0.c-1,cg=yrs>1?` &nbsp;·&nbsp; CAGR <b class="${cls(ch)}">${T.pct(((a1.c/a0.c)**(1/yrs)-1)*100)}</b>`:'';
+    document.getElementById('retline').innerHTML=`<div class="r1"><span class="rb ${cls(ch)}">${T.pct(ch*100)}</span><span class="mut">${range} return</span>${cg}</div><div class="r2 mut">${esc(a0.d)} ₹${T.fmt(a0.c,2)} → ${esc(a1.d)} ₹${T.fmt(a1.c,2)}</div>`;
+    document.querySelectorAll('#rng button').forEach(b=>b.classList.toggle('on',b.dataset.r===range))};
+  document.querySelectorAll('#rng button').forEach(b=>b.onclick=()=>{range=b.dataset.r;drawP()});
+  drawP();
+  // SIP / lumpsum back-test on the saved NAV history
+  const navOn=d=>{let lo=0,hi=n-1,ans=-1;const t=d.getTime();while(lo<=hi){const m=(lo+hi)>>1;if(ms(H[m].d)<=t){ans=m;lo=m+1}else hi=m-1}return ans>=0&&t-ms(H[ans].d)<=10*864e5?H[ans]:null};
+  const xirr=cf=>{const t0=cf[0][0];const f=r=>cf.reduce((s,[t,v])=>s+v/Math.pow(1+r,(t-t0)/(365*864e5)),0);let lo=-0.99,hi=10;if(f(lo)*f(hi)>0)return null;for(let i=0;i<100;i++){const m=(lo+hi)/2;if(f(lo)*f(m)<=0)hi=m;else lo=m}return (lo+hi)/2};
+  const calc=()=>{const amt=+document.getElementById('sipa').value||0,ls=+document.getElementById('lsa').value||0,y=+document.getElementById('sipy').value;
+    const start=new Date(last);start.setFullYear(start.getFullYear()-y);const first=navOn(start);
+    if(!first||ms(H[0].d)>start.getTime()+10*864e5){document.getElementById('sipo').innerHTML='<div class="tile"><div class="k">Not enough history</div><div class="tv">–</div></div>';return}
+    let units=0,inv=0;const cf=[];
+    for(let i=0;i<y*12;i++){const d=new Date(start);d.setMonth(d.getMonth()+i);const p=navOn(d);if(!p)continue;units+=amt/p.c;inv+=amt;cf.push([d.getTime(),-amt])}
+    const val=units*H[n-1].c;cf.push([last.getTime(),val]);const xr=xirr(cf);
+    const lv=ls/first.c*H[n-1].c,lx=(lv/ls)**(1/y)-1;
+    const m=v=>'₹'+T.fmt(v,0);
+    document.getElementById('sipo').innerHTML=tile('SIP invested',m(inv))+tile('SIP value today',m(val))+tile('SIP return (XIRR)',xr==null?'–':`<span class="${cls(xr)}">${T.fmt(xr*100,1)}% a year</span>`)+tile('Lumpsum invested',m(ls))+tile('Lumpsum value today',m(lv))+tile('Lumpsum return',`<span class="${cls(lx)}">${T.fmt(lx*100,1)}% a year</span>`)};
+  ['sipa','lsa','sipy'].forEach(id=>document.getElementById(id).oninput=calc);calc();
 }
 
 async function relStrength(){
