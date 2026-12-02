@@ -152,8 +152,8 @@
   function openPage() {
     if (!pg) {
       pg = document.createElement('div'); pg.id = 'authpg';
-      pg.innerHTML = '<div class="ap-l"><a class="ap-brand" href="#"><img src="favicon-192.png" width="30" height="30" alt=""><span>Analyst Cave</span></a><h2>Value stocks seven ways. Test your view honestly.</h2>'
-        + '<ul><li><b>Seven valuation models</b><span>DCF, P/B-ROE, multiples, DDM, residual income, asset based and NAV on one summary.</span></li>'
+      pg.innerHTML = '<div class="ap-l"><a class="ap-brand" href="#"><img src="favicon-192.png" width="30" height="30" alt=""><span>Analyst Cave</span></a><h2>Value stocks nine ways. Test your view honestly.</h2>'
+        + '<ul><li><b>Nine valuation models</b><span>DCF, multiples, DDM, residual income, asset based and more on one summary.</span></li>'
         + '<li><b>Your assumptions</b><span>Change the rates and inputs and see the result immediately.</span></li>'
         + '<li><b>Honest quant tools</b><span>Methods are tested against random choices, and the page says when there is no edge.</span></li>'
         + '<li><b>Verified order flow</b><span>Delivery data checked against NSE files, with a data-health page.</span></li></ul></div>'
