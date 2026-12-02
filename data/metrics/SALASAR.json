@@ -1,0 +1,81 @@
+{
+ "symbol": "SALASAR",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "equity check mismatch (ratio 0.51); figures NOT changed"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 833.8,
+  "implied_cr": 1627.3,
+  "ratio": 0.51,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 6.1,
+ "snapshot_cr": {
+  "rev": 1452.1,
+  "ni": 17.2,
+  "ebit": 87.7,
+  "ta": 2153.8,
+  "eq": 833.8,
+  "debt": 422.3,
+  "fcf": 85.3,
+  "ni_core": 17.2,
+  "ebit_core": 88.6,
+  "operating_income": 89.9
+ },
+ "ratios": {
+  "roe_pct": 2.1,
+  "roa_pct": 0.8,
+  "net_margin_pct": 1.2,
+  "ebit_margin_pct": 6.0,
+  "roce_pct": 10.0,
+  "fcf_margin_pct": 5.9,
+  "debt_equity": 0.51,
+  "interest_cover": 1.85,
+  "current_ratio": 1.16,
+  "asset_turnover": 0.67
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 1.2,
+  "asset_turnover": 0.67,
+  "equity_multiplier": 2.58
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 14.1,
+  "net_income_cagr_pct": -24.6
+ },
+ "valuation": {
+  "pe_reported": 54.62,
+  "pe_core": 54.62,
+  "pe_used": 54.62,
+  "pb": 1.13,
+  "ev_ebitda": 12.0,
+  "fcf_yield_pct": 9.1,
+  "market_cap_cr": 940.4
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": false,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": -8.12,
+  "zone": "distress"
+ }
+}

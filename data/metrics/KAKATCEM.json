@@ -1,0 +1,87 @@
+{
+ "symbol": "KAKATCEM",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "one-off items removed from profit"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 182.7,
+  "implied_cr": 171.1,
+  "ratio": 1.07,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -39.9,
+ "snapshot_cr": {
+  "rev": 78.9,
+  "ni": -24.1,
+  "ebit": -23.6,
+  "ta": 229.6,
+  "eq": 182.7,
+  "debt": 19.5,
+  "fcf": -22.5,
+  "ni_core": -18.5,
+  "ebit_core": -31.4,
+  "operating_income": -31.4
+ },
+ "ratios": {
+  "roe_pct": -10.1,
+  "roa_pct": -8.1,
+  "net_margin_pct": -23.5,
+  "ebit_margin_pct": -29.9,
+  "roce_pct": -12.4,
+  "fcf_margin_pct": -28.5,
+  "debt_equity": 0.11,
+  "interest_cover": -32.69,
+  "current_ratio": 2.88,
+  "asset_turnover": 0.34
+ },
+ "ratios_reported": {
+  "roe_pct": -13.2,
+  "roa_pct": -10.5,
+  "net_margin_pct": -30.5
+ },
+ "dupont": {
+  "net_margin_pct": -23.5,
+  "asset_turnover": 0.34,
+  "equity_multiplier": 1.26
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -20.0,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 0.42,
+  "ev_ebitda": -2.59,
+  "fcf_yield_pct": -29.2,
+  "market_cap_cr": 77.0
+ },
+ "piotroski": {
+  "score": 3,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": false,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 7.28,
+  "zone": "safe"
+ }
+}

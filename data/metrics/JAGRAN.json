@@ -1,0 +1,81 @@
+{
+ "symbol": "JAGRAN",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "core EBIT 30% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 2015.5,
+  "implied_cr": 1900.3,
+  "ratio": 1.06,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 10.9,
+ "snapshot_cr": {
+  "rev": 1842.3,
+  "ni": 197.0,
+  "ebit": 286.9,
+  "ta": 2709.2,
+  "eq": 2015.5,
+  "debt": 109.9,
+  "fcf": 224.0,
+  "ni_core": 197.0,
+  "ebit_core": 199.9,
+  "operating_income": 199.9
+ },
+ "ratios": {
+  "roe_pct": 9.8,
+  "roa_pct": 7.3,
+  "net_margin_pct": 10.7,
+  "ebit_margin_pct": 15.6,
+  "roce_pct": 12.6,
+  "fcf_margin_pct": 12.2,
+  "debt_equity": 0.05,
+  "interest_cover": 14.49,
+  "current_ratio": 3.56,
+  "asset_turnover": 0.68
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 10.7,
+  "asset_turnover": 0.68,
+  "equity_multiplier": 1.34
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 0.4,
+  "net_income_cagr_pct": -0.5
+ },
+ "valuation": {
+  "pe_reported": 6.95,
+  "pe_core": 6.95,
+  "pe_used": 6.95,
+  "pb": 0.68,
+  "ev_ebitda": 1.63,
+  "fcf_yield_pct": 16.4,
+  "market_cap_cr": 1369.3
+ },
+ "piotroski": {
+  "score": 7,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 8.93,
+  "zone": "safe"
+ }
+}

@@ -1,0 +1,81 @@
+{
+ "symbol": "ALOKINDS",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [],
+ "equity_check": {
+  "balance_sheet_cr": -21527.8,
+  "implied_cr": null,
+  "ratio": null,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -13.9,
+ "snapshot_cr": {
+  "rev": 3644.1,
+  "ni": -744.1,
+  "ebit": -451.2,
+  "ta": 6474.6,
+  "eq": -21527.8,
+  "debt": 22562.0,
+  "fcf": 176.8,
+  "ni_core": -744.1,
+  "ebit_core": -507.1,
+  "operating_income": -224.1
+ },
+ "ratios": {
+  "roe_pct": 3.5,
+  "roa_pct": -11.5,
+  "net_margin_pct": -20.4,
+  "ebit_margin_pct": -12.4,
+  "roce_pct": -10.9,
+  "fcf_margin_pct": 4.9,
+  "debt_equity": -1.05,
+  "interest_cover": -1.53,
+  "current_ratio": 0.61,
+  "asset_turnover": 0.56
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -20.4,
+  "asset_turnover": 0.56,
+  "equity_multiplier": -0.3
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -19.2,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": -0.18,
+  "ev_ebitda": -141.04,
+  "fcf_yield_pct": 4.5,
+  "market_cap_cr": 3967.2
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": -14.78,
+  "zone": "distress"
+ }
+}

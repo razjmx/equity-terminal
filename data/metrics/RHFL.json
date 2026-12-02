@@ -1,0 +1,84 @@
+{
+ "symbol": "RHFL",
+ "latest_fy": "2025-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "discontinued operations excluded from profit"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": -53.0,
+  "implied_cr": null,
+  "ratio": null,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -1852.2,
+ "snapshot_cr": {
+  "rev": 0.2,
+  "ni": 24.2,
+  "ebit": -4.1,
+  "ta": 1.6,
+  "eq": -53.0,
+  "debt": 40.3,
+  "fcf": 9.0,
+  "ni_core": -4.1,
+  "ebit_core": -4.1,
+  "operating_income": -4.1
+ },
+ "ratios": {
+  "roe_pct": 7.7,
+  "roa_pct": -256.5,
+  "net_margin_pct": -1822.6,
+  "ebit_margin_pct": -1852.2,
+  "roce_pct": -260.6,
+  "fcf_margin_pct": 4038.8,
+  "debt_equity": -0.76,
+  "interest_cover": null,
+  "current_ratio": null,
+  "asset_turnover": 0.14
+ },
+ "ratios_reported": {
+  "roe_pct": -45.6,
+  "roa_pct": 1528.1,
+  "net_margin_pct": 10859.6
+ },
+ "dupont": {
+  "net_margin_pct": -1822.6,
+  "asset_turnover": 0.14,
+  "equity_multiplier": -0.03
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -89.6,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": 3.03,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": -1.38,
+  "ev_ebitda": -27.35,
+  "fcf_yield_pct": 12.3,
+  "market_cap_cr": 73.2
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 8,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": null,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": null
+}

@@ -1,0 +1,83 @@
+{
+ "symbol": "GUJAPOLLO",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "core EBIT 267% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 507.0,
+  "implied_cr": 507.0,
+  "ratio": 1.0,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -30.7,
+ "snapshot_cr": {
+  "rev": 53.0,
+  "ni": 5.2,
+  "ebit": 9.8,
+  "ta": 564.4,
+  "eq": 507.0,
+  "debt": 40.9,
+  "fcf": -50.0,
+  "ni_core": 5.2,
+  "ebit_core": -16.3,
+  "operating_income": -16.3
+ },
+ "ratios": {
+  "roe_pct": 1.0,
+  "roa_pct": 0.9,
+  "net_margin_pct": 9.7,
+  "ebit_margin_pct": 18.4,
+  "roce_pct": 1.9,
+  "fcf_margin_pct": -94.3,
+  "debt_equity": 0.08,
+  "interest_cover": 2.8,
+  "current_ratio": 4.64,
+  "asset_turnover": 0.09
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 9.7,
+  "asset_turnover": 0.09,
+  "equity_multiplier": 1.11
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -9.7,
+  "net_income_cagr_pct": -25.5
+ },
+ "valuation": {
+  "pe_reported": 81.01,
+  "pe_core": 81.01,
+  "pe_used": 81.01,
+  "pb": 0.82,
+  "ev_ebitda": 29.73,
+  "fcf_yield_pct": -12.0,
+  "market_cap_cr": 417.7
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": false,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 13.22,
+  "zone": "safe"
+ }
+}

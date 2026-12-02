@@ -1,0 +1,85 @@
+{
+ "symbol": "ORIENTALTL",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "one-off items removed from profit"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 99.8,
+  "implied_cr": 133.2,
+  "ratio": 0.75,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 17.5,
+ "snapshot_cr": {
+  "rev": 21.2,
+  "ni": 1.8,
+  "ebit": 3.0,
+  "ta": 138.0,
+  "eq": 99.8,
+  "debt": 2.9,
+  "fcf": -4.3,
+  "ni_core": 2.4,
+  "ebit_core": 3.7,
+  "operating_income": 3.7
+ },
+ "ratios": {
+  "roe_pct": 2.4,
+  "roa_pct": 1.7,
+  "net_margin_pct": 11.4,
+  "ebit_margin_pct": 14.0,
+  "roce_pct": 3.0,
+  "fcf_margin_pct": -20.2,
+  "debt_equity": 0.03,
+  "interest_cover": 17.63,
+  "current_ratio": 3.05,
+  "asset_turnover": 0.15
+ },
+ "ratios_reported": {
+  "roe_pct": 1.8,
+  "roa_pct": 1.3,
+  "net_margin_pct": 8.5
+ },
+ "dupont": {
+  "net_margin_pct": 11.4,
+  "asset_turnover": 0.15,
+  "equity_multiplier": 1.38
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 34.4,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": 19.55,
+  "pe_core": 14.58,
+  "pe_used": 14.58,
+  "pb": 0.35,
+  "ev_ebitda": 9.12,
+  "fcf_yield_pct": -12.2,
+  "market_cap_cr": 35.1
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 5.98,
+  "zone": "safe"
+ }
+}

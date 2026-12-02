@@ -1,0 +1,81 @@
+{
+ "symbol": "SHIVAMAUTO",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [],
+ "equity_check": {
+  "balance_sheet_cr": -40.7,
+  "implied_cr": null,
+  "ratio": null,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -1.2,
+ "snapshot_cr": {
+  "rev": 391.5,
+  "ni": -81.3,
+  "ebit": -7.1,
+  "ta": 468.9,
+  "eq": -40.7,
+  "debt": 403.0,
+  "fcf": 0.7,
+  "ni_core": -81.3,
+  "ebit_core": -4.6,
+  "operating_income": -4.2
+ },
+ "ratios": {
+  "roe_pct": 199.9,
+  "roa_pct": -17.3,
+  "net_margin_pct": -20.8,
+  "ebit_margin_pct": -1.8,
+  "roce_pct": -2.8,
+  "fcf_margin_pct": 0.2,
+  "debt_equity": -9.91,
+  "interest_cover": -0.11,
+  "current_ratio": 0.76,
+  "asset_turnover": 0.83
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -20.8,
+  "asset_turnover": 0.83,
+  "equity_multiplier": -11.53
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -3.8,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": -4.73,
+  "ev_ebitda": 20.61,
+  "fcf_yield_pct": 0.4,
+  "market_cap_cr": 192.3
+ },
+ "piotroski": {
+  "score": 5,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": -2.2,
+  "zone": "distress"
+ }
+}

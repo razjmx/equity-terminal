@@ -1,0 +1,83 @@
+{
+ "symbol": "DIGIDRIVE",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "core EBIT 129% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 271.9,
+  "implied_cr": 262.9,
+  "ratio": 1.03,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -4.9,
+ "snapshot_cr": {
+  "rev": 46.1,
+  "ni": 5.4,
+  "ebit": 7.7,
+  "ta": 308.8,
+  "eq": 271.9,
+  "debt": 0.9,
+  "fcf": -4.7,
+  "ni_core": 5.4,
+  "ebit_core": -2.2,
+  "operating_income": -2.2
+ },
+ "ratios": {
+  "roe_pct": 2.0,
+  "roa_pct": 1.7,
+  "net_margin_pct": 11.7,
+  "ebit_margin_pct": 16.6,
+  "roce_pct": 2.5,
+  "fcf_margin_pct": -10.3,
+  "debt_equity": 0.0,
+  "interest_cover": 78.72,
+  "current_ratio": 4.68,
+  "asset_turnover": 0.15
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 11.7,
+  "asset_turnover": 0.15,
+  "equity_multiplier": 1.14
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 2.4,
+  "net_income_cagr_pct": 5.0
+ },
+ "valuation": {
+  "pe_reported": 11.76,
+  "pe_core": 11.76,
+  "pe_used": 11.76,
+  "pb": 0.23,
+  "ev_ebitda": 6.05,
+  "fcf_yield_pct": -7.5,
+  "market_cap_cr": 63.2
+ },
+ "piotroski": {
+  "score": 3,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": false,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 8.68,
+  "zone": "safe"
+ }
+}

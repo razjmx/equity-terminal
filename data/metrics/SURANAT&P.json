@@ -1,0 +1,84 @@
+{
+ "symbol": "SURANAT&P",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "recurring unusual items kept in profit",
+  "core EBIT 133% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 182.0,
+  "implied_cr": 186.9,
+  "ratio": 0.97,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -15.7,
+ "snapshot_cr": {
+  "rev": 60.8,
+  "ni": 21.6,
+  "ebit": 28.9,
+  "ta": 271.0,
+  "eq": 182.0,
+  "debt": 66.5,
+  "fcf": -117.9,
+  "ni_core": 21.6,
+  "ebit_core": -9.5,
+  "operating_income": -9.5
+ },
+ "ratios": {
+  "roe_pct": 11.9,
+  "roa_pct": 8.0,
+  "net_margin_pct": 35.6,
+  "ebit_margin_pct": 47.5,
+  "roce_pct": 11.6,
+  "fcf_margin_pct": -194.0,
+  "debt_equity": 0.37,
+  "interest_cover": 14.6,
+  "current_ratio": 2.28,
+  "asset_turnover": 0.22
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 35.6,
+  "asset_turnover": 0.22,
+  "equity_multiplier": 1.49
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 29.6,
+  "net_income_cagr_pct": 60.1
+ },
+ "valuation": {
+  "pe_reported": 8.82,
+  "pe_core": 8.82,
+  "pe_used": 8.82,
+  "pb": 1.05,
+  "ev_ebitda": 7.12,
+  "fcf_yield_pct": -61.8,
+  "market_cap_cr": 190.9
+ },
+ "piotroski": {
+  "score": 3,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": false,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 5.18,
+  "zone": "safe"
+ }
+}

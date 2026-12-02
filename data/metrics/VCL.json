@@ -1,0 +1,81 @@
+{
+ "symbol": "VCL",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "core EBIT 63% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 22.4,
+  "implied_cr": 21.9,
+  "ratio": 1.03,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 16.8,
+ "snapshot_cr": {
+  "rev": 11.2,
+  "ni": 5.5,
+  "ebit": 5.1,
+  "ta": 36.8,
+  "eq": 22.4,
+  "debt": 5.3,
+  "fcf": -2.2,
+  "ni_core": 5.5,
+  "ebit_core": 1.9,
+  "operating_income": 1.9
+ },
+ "ratios": {
+  "roe_pct": 24.6,
+  "roa_pct": 15.0,
+  "net_margin_pct": 49.5,
+  "ebit_margin_pct": 46.0,
+  "roce_pct": 21.1,
+  "fcf_margin_pct": -19.6,
+  "debt_equity": 0.23,
+  "interest_cover": 70.24,
+  "current_ratio": 2.84,
+  "asset_turnover": 0.3
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 49.5,
+  "asset_turnover": 0.3,
+  "equity_multiplier": 1.64
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -45.0,
+  "net_income_cagr_pct": 69.6
+ },
+ "valuation": {
+  "pe_reported": 7.55,
+  "pe_core": 7.55,
+  "pe_used": 7.55,
+  "pb": 1.86,
+  "ev_ebitda": 8.86,
+  "fcf_yield_pct": -5.2,
+  "market_cap_cr": 41.7
+ },
+ "piotroski": {
+  "score": 7,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 5.71,
+  "zone": "safe"
+ }
+}

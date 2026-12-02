@@ -1,0 +1,81 @@
+{
+ "symbol": "HYBRIDFIN",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "core EBIT 66% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 44.2,
+  "implied_cr": 49.7,
+  "ratio": 0.89,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 21.7,
+ "snapshot_cr": {
+  "rev": 4.2,
+  "ni": 2.7,
+  "ebit": 2.7,
+  "ta": 54.3,
+  "eq": 44.2,
+  "debt": 0.0,
+  "fcf": 0.7,
+  "ni_core": 2.7,
+  "ebit_core": 0.9,
+  "operating_income": 0.9
+ },
+ "ratios": {
+  "roe_pct": 6.1,
+  "roa_pct": 5.0,
+  "net_margin_pct": 64.7,
+  "ebit_margin_pct": 64.7,
+  "roce_pct": 5.1,
+  "fcf_margin_pct": 16.0,
+  "debt_equity": 0.0,
+  "interest_cover": 771.89,
+  "current_ratio": 16.19,
+  "asset_turnover": 0.08
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 64.7,
+  "asset_turnover": 0.08,
+  "equity_multiplier": 1.23
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 17.9,
+  "net_income_cagr_pct": 74.7
+ },
+ "valuation": {
+  "pe_reported": 16.09,
+  "pe_core": 16.09,
+  "pe_used": 16.09,
+  "pb": 0.98,
+  "ev_ebitda": 7.85,
+  "fcf_yield_pct": 1.5,
+  "market_cap_cr": 43.4
+ },
+ "piotroski": {
+  "score": 5,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 7.94,
+  "zone": "safe"
+ }
+}

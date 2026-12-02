@@ -1,0 +1,89 @@
+{
+ "symbol": "THEMISMED",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "one-off items removed from profit",
+  "core EBIT 192% below reported EBIT",
+  "P/E 490 not meaningful, shown blank"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 398.6,
+  "implied_cr": 427.4,
+  "ratio": 0.93,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -2.9,
+ "snapshot_cr": {
+  "rev": 339.8,
+  "ni": 1.1,
+  "ebit": 10.8,
+  "ta": 597.9,
+  "eq": 398.6,
+  "debt": 100.1,
+  "fcf": -8.1,
+  "ni_core": 1.8,
+  "ebit_core": -9.9,
+  "operating_income": -9.9
+ },
+ "ratios": {
+  "roe_pct": 0.4,
+  "roa_pct": 0.3,
+  "net_margin_pct": 0.5,
+  "ebit_margin_pct": 3.2,
+  "roce_pct": 2.5,
+  "fcf_margin_pct": -2.4,
+  "debt_equity": 0.25,
+  "interest_cover": 1.22,
+  "current_ratio": 1.84,
+  "asset_turnover": 0.57
+ },
+ "ratios_reported": {
+  "roe_pct": 0.3,
+  "roa_pct": 0.2,
+  "net_margin_pct": 0.3
+ },
+ "dupont": {
+  "net_margin_pct": 0.5,
+  "asset_turnover": 0.57,
+  "equity_multiplier": 1.5
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -0.4,
+  "net_income_cagr_pct": -72.8
+ },
+ "valuation": {
+  "pe_reported": 762.62,
+  "pe_core": 490.49,
+  "pe_used": null,
+  "pb": 2.19,
+  "ev_ebitda": 45.78,
+  "fcf_yield_pct": -0.9,
+  "market_cap_cr": 872.4
+ },
+ "piotroski": {
+  "score": 2,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": false,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 5.13,
+  "zone": "safe"
+ }
+}

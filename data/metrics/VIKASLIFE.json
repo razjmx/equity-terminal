@@ -1,0 +1,80 @@
+{
+ "symbol": "VIKASLIFE",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "core EBIT 497% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 551.5,
+  "implied_cr": 542.1,
+  "ratio": 1.02,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -10.9,
+ "snapshot_cr": {
+  "rev": 499.4,
+  "ni": 18.4,
+  "ebit": 13.7,
+  "ta": 760.1,
+  "eq": 551.5,
+  "debt": 105.4,
+  "fcf": 308.1,
+  "ni_core": 18.4,
+  "ebit_core": -54.3,
+  "operating_income": -54.3
+ },
+ "ratios": {
+  "roe_pct": 3.3,
+  "roa_pct": 2.4,
+  "net_margin_pct": 3.7,
+  "ebit_margin_pct": 2.7,
+  "roce_pct": 2.3,
+  "fcf_margin_pct": 61.7,
+  "debt_equity": 0.19,
+  "interest_cover": 2.09,
+  "current_ratio": 1.65,
+  "asset_turnover": 0.66
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 3.7,
+  "asset_turnover": 0.66,
+  "equity_multiplier": 1.38
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 1.6,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": 11.4,
+  "pe_core": 11.4,
+  "pe_used": 11.4,
+  "pb": 0.38,
+  "ev_ebitda": 12.99,
+  "fcf_yield_pct": 146.8,
+  "market_cap_cr": 209.9
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": null
+}

@@ -1,0 +1,81 @@
+{
+ "symbol": "SHANKESH",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "equity check mismatch (ratio 0.35); figures NOT changed"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 209.4,
+  "implied_cr": 602.9,
+  "ratio": 0.35,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 9.6,
+ "snapshot_cr": {
+  "rev": 1630.8,
+  "ni": 106.7,
+  "ebit": 156.2,
+  "ta": 403.8,
+  "eq": 209.4,
+  "debt": 167.8,
+  "fcf": -12.4,
+  "ni_core": 106.7,
+  "ebit_core": 156.2,
+  "operating_income": 156.6
+ },
+ "ratios": {
+  "roe_pct": 50.9,
+  "roa_pct": 26.4,
+  "net_margin_pct": 6.5,
+  "ebit_margin_pct": 9.6,
+  "roce_pct": 74.4,
+  "fcf_margin_pct": -0.8,
+  "debt_equity": 0.8,
+  "interest_cover": 12.21,
+  "current_ratio": 2.0,
+  "asset_turnover": 4.04
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 6.5,
+  "asset_turnover": 4.04,
+  "equity_multiplier": 1.93
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 21.5,
+  "net_income_cagr_pct": 117.0
+ },
+ "valuation": {
+  "pe_reported": 10.17,
+  "pe_core": 10.17,
+  "pe_used": 10.17,
+  "pb": 5.18,
+  "ev_ebitda": 7.93,
+  "fcf_yield_pct": -1.1,
+  "market_cap_cr": 1084.7
+ },
+ "piotroski": {
+  "score": 7,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 8.08,
+  "zone": "safe"
+ }
+}

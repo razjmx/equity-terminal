@@ -1,0 +1,81 @@
+{
+ "symbol": "VLEGOV",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [],
+ "equity_check": {
+  "balance_sheet_cr": 44.6,
+  "implied_cr": 44.6,
+  "ratio": 1.0,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -9.3,
+ "snapshot_cr": {
+  "rev": 17.2,
+  "ni": -1.1,
+  "ebit": -1.1,
+  "ta": 47.2,
+  "eq": 44.6,
+  "debt": 0.0,
+  "fcf": 0.3,
+  "ni_core": -1.1,
+  "ebit_core": -1.6,
+  "operating_income": -1.6
+ },
+ "ratios": {
+  "roe_pct": -2.5,
+  "roa_pct": -2.4,
+  "net_margin_pct": -6.6,
+  "ebit_margin_pct": -6.4,
+  "roce_pct": -2.5,
+  "fcf_margin_pct": 1.9,
+  "debt_equity": 0.0,
+  "interest_cover": null,
+  "current_ratio": 1.86,
+  "asset_turnover": 0.36
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -6.6,
+  "asset_turnover": 0.36,
+  "equity_multiplier": 1.06
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -71.4,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 1.92,
+  "ev_ebitda": -86.36,
+  "fcf_yield_pct": 0.4,
+  "market_cap_cr": 85.7
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": -40.63,
+  "zone": "distress"
+ }
+}

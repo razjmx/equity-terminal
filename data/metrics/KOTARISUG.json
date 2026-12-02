@@ -1,0 +1,84 @@
+{
+ "symbol": "KOTARISUG",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "recurring unusual items kept in profit",
+  "core EBIT 1952% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 295.6,
+  "implied_cr": 290.1,
+  "ratio": 1.02,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -12.3,
+ "snapshot_cr": {
+  "rev": 246.6,
+  "ni": 6.6,
+  "ebit": 1.6,
+  "ta": 445.7,
+  "eq": 295.6,
+  "debt": 70.3,
+  "fcf": -38.4,
+  "ni_core": 6.6,
+  "ebit_core": -30.3,
+  "operating_income": -30.3
+ },
+ "ratios": {
+  "roe_pct": 2.2,
+  "roa_pct": 1.5,
+  "net_margin_pct": 2.7,
+  "ebit_margin_pct": 0.7,
+  "roce_pct": 0.5,
+  "fcf_margin_pct": -15.6,
+  "debt_equity": 0.24,
+  "interest_cover": 0.38,
+  "current_ratio": 2.13,
+  "asset_turnover": 0.55
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 2.7,
+  "asset_turnover": 0.55,
+  "equity_multiplier": 1.51
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -25.9,
+  "net_income_cagr_pct": -46.0
+ },
+ "valuation": {
+  "pe_reported": 30.32,
+  "pe_core": 30.32,
+  "pe_used": 30.32,
+  "pb": 0.68,
+  "ev_ebitda": 10.23,
+  "fcf_yield_pct": -19.2,
+  "market_cap_cr": 200.4
+ },
+ "piotroski": {
+  "score": 2,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": false,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 5.46,
+  "zone": "safe"
+ }
+}

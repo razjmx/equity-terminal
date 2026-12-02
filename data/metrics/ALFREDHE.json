@@ -1,0 +1,88 @@
+{
+ "symbol": "ALFREDHE",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "one-off items removed from profit",
+  "core EBIT 101% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 573.7,
+  "implied_cr": 584.1,
+  "ratio": 0.98,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -1151.8,
+ "snapshot_cr": {
+  "rev": 0.4,
+  "ni": 455.3,
+  "ebit": 521.2,
+  "ta": 586.6,
+  "eq": 573.7,
+  "debt": 0.0,
+  "fcf": -65.0,
+  "ni_core": 19.2,
+  "ebit_core": -4.3,
+  "operating_income": -4.3
+ },
+ "ratios": {
+  "roe_pct": 3.3,
+  "roa_pct": 3.3,
+  "net_margin_pct": 5170.8,
+  "ebit_margin_pct": 140484.0,
+  "roce_pct": 88.9,
+  "fcf_margin_pct": -17523.6,
+  "debt_equity": 0.0,
+  "interest_cover": 124094.24,
+  "current_ratio": 2127.02,
+  "asset_turnover": 0.0
+ },
+ "ratios_reported": {
+  "roe_pct": 79.4,
+  "roa_pct": 77.6,
+  "net_margin_pct": 122726.7
+ },
+ "dupont": {
+  "net_margin_pct": 5170.8,
+  "asset_turnover": 0.0,
+  "equity_multiplier": 1.02
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 7.1,
+  "net_income_cagr_pct": 505.6
+ },
+ "valuation": {
+  "pe_reported": 0.44,
+  "pe_core": 10.35,
+  "pe_used": 10.35,
+  "pb": 0.35,
+  "ev_ebitda": 0.08,
+  "fcf_yield_pct": -32.7,
+  "market_cap_cr": 198.6
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 8,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": null,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 56.34,
+  "zone": "safe"
+ }
+}

@@ -1,0 +1,78 @@
+{
+ "symbol": "DHARAN",
+ "latest_fy": "2025-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [],
+ "equity_check": {
+  "balance_sheet_cr": 881.5,
+  "implied_cr": 946.4,
+  "ratio": 0.93,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -209.6,
+ "snapshot_cr": {
+  "rev": 18.0,
+  "ni": -38.3,
+  "ebit": -35.0,
+  "ta": 1058.7,
+  "eq": 881.5,
+  "debt": 63.9,
+  "fcf": 16.7,
+  "ni_core": -38.3,
+  "ebit_core": -37.7,
+  "operating_income": -37.7
+ },
+ "ratios": {
+  "roe_pct": -4.3,
+  "roa_pct": -3.6,
+  "net_margin_pct": -213.1,
+  "ebit_margin_pct": -194.6,
+  "roce_pct": -3.5,
+  "fcf_margin_pct": 92.7,
+  "debt_equity": 0.07,
+  "interest_cover": -10.62,
+  "current_ratio": 16.51,
+  "asset_turnover": 0.02
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -213.1,
+  "asset_turnover": 0.02,
+  "equity_multiplier": 1.2
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -43.7,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 0.07,
+  "ev_ebitda": 16.85,
+  "fcf_yield_pct": 26.6,
+  "market_cap_cr": 62.7
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": false,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": null
+}

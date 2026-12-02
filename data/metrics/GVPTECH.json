@@ -1,0 +1,87 @@
+{
+ "symbol": "GVPTECH",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "one-off items removed from profit"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 82.2,
+  "implied_cr": 84.9,
+  "ratio": 0.97,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -14.0,
+ "snapshot_cr": {
+  "rev": 6.5,
+  "ni": -91.3,
+  "ebit": -90.6,
+  "ta": 120.9,
+  "eq": 82.2,
+  "debt": 15.6,
+  "fcf": -21.2,
+  "ni_core": -23.7,
+  "ebit_core": -0.9,
+  "operating_income": -0.9
+ },
+ "ratios": {
+  "roe_pct": -28.8,
+  "roa_pct": -19.6,
+  "net_margin_pct": -365.0,
+  "ebit_margin_pct": -1397.3,
+  "roce_pct": -102.5,
+  "fcf_margin_pct": -326.6,
+  "debt_equity": 0.19,
+  "interest_cover": -122.75,
+  "current_ratio": 1.93,
+  "asset_turnover": 0.05
+ },
+ "ratios_reported": {
+  "roe_pct": -111.0,
+  "roa_pct": -75.5,
+  "net_margin_pct": -1407.8
+ },
+ "dupont": {
+  "net_margin_pct": -365.0,
+  "asset_turnover": 0.05,
+  "equity_multiplier": 1.47
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -28.4,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 1.39,
+  "ev_ebitda": -1.13,
+  "fcf_yield_pct": -18.6,
+  "market_cap_cr": 114.1
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": false,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": true,
+   "no_dilution": false,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": -0.7,
+  "zone": "distress"
+ }
+}

@@ -1,0 +1,83 @@
+{
+ "symbol": "JAICORPLTD",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "equity check mismatch (ratio 1.19); figures NOT changed",
+  "recurring unusual items kept in profit",
+  "core EBIT 77% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 1491.5,
+  "implied_cr": 1255.8,
+  "ratio": 1.19,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 8.8,
+ "snapshot_cr": {
+  "rev": 514.3,
+  "ni": 169.3,
+  "ebit": 193.3,
+  "ta": 1558.9,
+  "eq": 1491.5,
+  "debt": 0.5,
+  "fcf": 2.6,
+  "ni_core": 169.5,
+  "ebit_core": 45.2,
+  "operating_income": 45.2
+ },
+ "ratios": {
+  "roe_pct": 11.3,
+  "roa_pct": 10.9,
+  "net_margin_pct": 32.9,
+  "ebit_margin_pct": 37.6,
+  "roce_pct": 12.7,
+  "fcf_margin_pct": 0.5,
+  "debt_equity": 0.0,
+  "interest_cover": 1029.48,
+  "current_ratio": 25.89,
+  "asset_turnover": 0.33
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 32.9,
+  "asset_turnover": 0.33,
+  "equity_multiplier": 1.05
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -4.7,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": 9.09,
+  "pe_core": 9.07,
+  "pe_used": 9.09,
+  "pb": 1.03,
+  "ev_ebitda": 5.12,
+  "fcf_yield_pct": 0.2,
+  "market_cap_cr": 1538.0
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 8,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": null,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 37.92,
+  "zone": "safe"
+ }
+}

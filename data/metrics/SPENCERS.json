@@ -1,0 +1,81 @@
+{
+ "symbol": "SPENCERS",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [],
+ "equity_check": {
+  "balance_sheet_cr": -912.9,
+  "implied_cr": null,
+  "ratio": null,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -6.2,
+ "snapshot_cr": {
+  "rev": 1726.3,
+  "ni": -249.3,
+  "ebit": -92.1,
+  "ta": 1395.9,
+  "eq": -912.9,
+  "debt": 1918.7,
+  "fcf": -69.3,
+  "ni_core": -249.3,
+  "ebit_core": -107.7,
+  "operating_income": -103.7
+ },
+ "ratios": {
+  "roe_pct": 27.3,
+  "roa_pct": -17.9,
+  "net_margin_pct": -14.4,
+  "ebit_margin_pct": -5.3,
+  "roce_pct": -50.1,
+  "fcf_margin_pct": -4.0,
+  "debt_equity": -2.1,
+  "interest_cover": -0.59,
+  "current_ratio": 0.26,
+  "asset_turnover": 1.24
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -14.4,
+  "asset_turnover": 1.24,
+  "equity_multiplier": -1.53
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -10.0,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": -0.19,
+  "ev_ebitda": 574.76,
+  "fcf_yield_pct": -39.4,
+  "market_cap_cr": 175.9
+ },
+ "piotroski": {
+  "score": 5,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": -8.78,
+  "zone": "distress"
+ }
+}

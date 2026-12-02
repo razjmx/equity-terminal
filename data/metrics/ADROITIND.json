@@ -1,0 +1,81 @@
+{
+ "symbol": "ADROITIND",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "equity check mismatch (ratio 0.48); figures NOT changed"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 128.6,
+  "implied_cr": 268.1,
+  "ratio": 0.48,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 26.6,
+ "snapshot_cr": {
+  "rev": 134.6,
+  "ni": 26.1,
+  "ebit": 37.5,
+  "ta": 212.7,
+  "eq": 128.6,
+  "debt": 52.7,
+  "fcf": 21.7,
+  "ni_core": 26.1,
+  "ebit_core": 35.7,
+  "operating_income": 35.7
+ },
+ "ratios": {
+  "roe_pct": 20.3,
+  "roa_pct": 12.3,
+  "net_margin_pct": 19.4,
+  "ebit_margin_pct": 27.8,
+  "roce_pct": 27.9,
+  "fcf_margin_pct": 16.1,
+  "debt_equity": 0.41,
+  "interest_cover": 8.23,
+  "current_ratio": 1.53,
+  "asset_turnover": 0.63
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 19.4,
+  "asset_turnover": 0.63,
+  "equity_multiplier": 1.65
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 11.4,
+  "net_income_cagr_pct": 59.7
+ },
+ "valuation": {
+  "pe_reported": 29.91,
+  "pe_core": 29.91,
+  "pe_used": 29.91,
+  "pb": 6.08,
+  "ev_ebitda": 19.96,
+  "fcf_yield_pct": 2.8,
+  "market_cap_cr": 781.4
+ },
+ "piotroski": {
+  "score": 8,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 5.65,
+  "zone": "safe"
+ }
+}

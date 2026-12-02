@@ -1,0 +1,81 @@
+{
+ "symbol": "SGL",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [],
+ "equity_check": {
+  "balance_sheet_cr": 26.0,
+  "implied_cr": 24.6,
+  "ratio": 1.06,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -0.1,
+ "snapshot_cr": {
+  "rev": 101.5,
+  "ni": -0.2,
+  "ebit": -0.1,
+  "ta": 54.8,
+  "eq": 26.0,
+  "debt": 12.6,
+  "fcf": 2.0,
+  "ni_core": -0.2,
+  "ebit_core": -0.1,
+  "operating_income": -0.1
+ },
+ "ratios": {
+  "roe_pct": -0.8,
+  "roa_pct": -0.4,
+  "net_margin_pct": -0.2,
+  "ebit_margin_pct": -0.1,
+  "roce_pct": -0.3,
+  "fcf_margin_pct": 1.9,
+  "debt_equity": 0.48,
+  "interest_cover": null,
+  "current_ratio": 2.31,
+  "asset_turnover": 1.85
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -0.2,
+  "asset_turnover": 1.85,
+  "equity_multiplier": 2.11
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 0.3,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 1.0,
+  "ev_ebitda": 46.65,
+  "fcf_yield_pct": 7.5,
+  "market_cap_cr": 26.0
+ },
+ "piotroski": {
+  "score": 8,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 0.08,
+  "zone": "distress"
+ }
+}

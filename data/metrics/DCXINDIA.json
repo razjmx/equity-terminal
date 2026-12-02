@@ -1,0 +1,84 @@
+{
+ "symbol": "DCXINDIA",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "equity check mismatch (ratio 1.14); figures NOT changed",
+  "core EBIT 256% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 1513.0,
+  "implied_cr": 1323.9,
+  "ratio": 1.14,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -2.0,
+ "snapshot_cr": {
+  "rev": 743.3,
+  "ni": -7.7,
+  "ebit": 9.5,
+  "ta": 2103.5,
+  "eq": 1513.0,
+  "debt": 2.9,
+  "fcf": -150.6,
+  "ni_core": -7.7,
+  "ebit_core": -14.9,
+  "operating_income": -14.9
+ },
+ "ratios": {
+  "roe_pct": -0.5,
+  "roa_pct": -0.4,
+  "net_margin_pct": -1.0,
+  "ebit_margin_pct": 1.3,
+  "roce_pct": 0.6,
+  "fcf_margin_pct": -20.3,
+  "debt_equity": 0.0,
+  "interest_cover": 44.4,
+  "current_ratio": 2.75,
+  "asset_turnover": 0.35
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -1.0,
+  "asset_turnover": 0.35,
+  "equity_multiplier": 1.39
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -16.0,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 1.11,
+  "ev_ebitda": 36.99,
+  "fcf_yield_pct": -9.0,
+  "market_cap_cr": 1682.4
+ },
+ "piotroski": {
+  "score": 5,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 6.56,
+  "zone": "safe"
+ }
+}

@@ -1,0 +1,81 @@
+{
+ "symbol": "KANOHAR",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "equity check mismatch (ratio 0.48); figures NOT changed"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 372.8,
+  "implied_cr": 775.5,
+  "ratio": 0.48,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 27.3,
+ "snapshot_cr": {
+  "rev": 653.0,
+  "ni": 129.7,
+  "ebit": 180.4,
+  "ta": 613.9,
+  "eq": 372.8,
+  "debt": 39.0,
+  "fcf": 11.0,
+  "ni_core": 129.7,
+  "ebit_core": 178.5,
+  "operating_income": 178.5
+ },
+ "ratios": {
+  "roe_pct": 34.8,
+  "roa_pct": 21.1,
+  "net_margin_pct": 19.9,
+  "ebit_margin_pct": 27.6,
+  "roce_pct": 45.2,
+  "fcf_margin_pct": 1.7,
+  "debt_equity": 0.1,
+  "interest_cover": 26.28,
+  "current_ratio": 2.5,
+  "asset_turnover": 1.06
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 19.9,
+  "asset_turnover": 1.06,
+  "equity_multiplier": 1.65
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 29.1,
+  "net_income_cagr_pct": 97.6
+ },
+ "valuation": {
+  "pe_reported": 64.66,
+  "pe_core": 64.66,
+  "pe_used": 64.66,
+  "pb": 22.5,
+  "ev_ebitda": 45.69,
+  "fcf_yield_pct": 0.1,
+  "market_cap_cr": 8388.3
+ },
+ "piotroski": {
+  "score": 8,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 8.95,
+  "zone": "safe"
+ }
+}

@@ -1,0 +1,81 @@
+{
+ "symbol": "ROSSTECH",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "P/E 274 not meaningful, shown blank"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 154.9,
+  "implied_cr": 169.8,
+  "ratio": 0.91,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 10.1,
+ "snapshot_cr": {
+  "rev": 483.8,
+  "ni": 21.9,
+  "ebit": 52.9,
+  "ta": 631.0,
+  "eq": 154.9,
+  "debt": 409.4,
+  "fcf": -105.4,
+  "ni_core": 21.9,
+  "ebit_core": 49.0,
+  "operating_income": 49.0
+ },
+ "ratios": {
+  "roe_pct": 14.1,
+  "roa_pct": 3.5,
+  "net_margin_pct": 4.5,
+  "ebit_margin_pct": 10.9,
+  "roce_pct": 32.7,
+  "fcf_margin_pct": -21.8,
+  "debt_equity": 2.64,
+  "interest_cover": 2.18,
+  "current_ratio": 1.08,
+  "asset_turnover": 0.77
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 4.5,
+  "asset_turnover": 0.77,
+  "equity_multiplier": 4.07
+ },
+ "growth": {
+  "years_used": 2,
+  "revenue_cagr_pct": 50.6,
+  "net_income_cagr_pct": 39.8
+ },
+ "valuation": {
+  "pe_reported": 274.1,
+  "pe_core": 274.1,
+  "pe_used": null,
+  "pb": 38.75,
+  "ev_ebitda": 95.41,
+  "fcf_yield_pct": -1.8,
+  "market_cap_cr": 6000.7
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 1.48,
+  "zone": "grey"
+ }
+}

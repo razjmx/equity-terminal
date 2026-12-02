@@ -1,0 +1,85 @@
+{
+ "symbol": "ALICON",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "one-off items removed from profit"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 628.3,
+  "implied_cr": 642.3,
+  "ratio": 0.98,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 5.5,
+ "snapshot_cr": {
+  "rev": 1706.8,
+  "ni": 34.4,
+  "ebit": 88.2,
+  "ta": 1441.6,
+  "eq": 628.3,
+  "debt": 354.4,
+  "fcf": 91.5,
+  "ni_core": 44.3,
+  "ebit_core": 94.6,
+  "operating_income": 94.6
+ },
+ "ratios": {
+  "roe_pct": 7.0,
+  "roa_pct": 3.1,
+  "net_margin_pct": 2.6,
+  "ebit_margin_pct": 5.2,
+  "roce_pct": 11.5,
+  "fcf_margin_pct": 5.4,
+  "debt_equity": 0.56,
+  "interest_cover": 2.15,
+  "current_ratio": 1.11,
+  "asset_turnover": 1.18
+ },
+ "ratios_reported": {
+  "roe_pct": 5.5,
+  "roa_pct": 2.4,
+  "net_margin_pct": 2.0
+ },
+ "dupont": {
+  "net_margin_pct": 2.6,
+  "asset_turnover": 1.18,
+  "equity_multiplier": 2.29
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 8.5,
+  "net_income_cagr_pct": -12.5
+ },
+ "valuation": {
+  "pe_reported": 46.84,
+  "pe_core": 36.42,
+  "pe_used": 36.42,
+  "pb": 2.57,
+  "ev_ebitda": 10.04,
+  "fcf_yield_pct": 5.7,
+  "market_cap_cr": 1613.2
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 2.38,
+  "zone": "grey"
+ }
+}

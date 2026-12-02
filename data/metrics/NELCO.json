@@ -1,0 +1,86 @@
+{
+ "symbol": "NELCO",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "one-off items removed from profit",
+  "P/E 331 not meaningful, shown blank"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 128.8,
+  "implied_cr": 131.4,
+  "ratio": 0.98,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 3.6,
+ "snapshot_cr": {
+  "rev": 306.6,
+  "ni": 3.3,
+  "ebit": 9.5,
+  "ta": 347.4,
+  "eq": 128.8,
+  "debt": 72.8,
+  "fcf": -8.0,
+  "ni_core": 5.1,
+  "ebit_core": 11.1,
+  "operating_income": 11.1
+ },
+ "ratios": {
+  "roe_pct": 3.9,
+  "roa_pct": 1.5,
+  "net_margin_pct": 1.7,
+  "ebit_margin_pct": 3.1,
+  "roce_pct": 6.8,
+  "fcf_margin_pct": -2.6,
+  "debt_equity": 0.57,
+  "interest_cover": 1.94,
+  "current_ratio": 0.88,
+  "asset_turnover": 0.88
+ },
+ "ratios_reported": {
+  "roe_pct": 2.6,
+  "roa_pct": 1.0,
+  "net_margin_pct": 1.1
+ },
+ "dupont": {
+  "net_margin_pct": 1.7,
+  "asset_turnover": 0.88,
+  "equity_multiplier": 2.7
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -0.7,
+  "net_income_cagr_pct": -44.9
+ },
+ "valuation": {
+  "pe_reported": 504.99,
+  "pe_core": 330.66,
+  "pe_used": null,
+  "pb": 13.01,
+  "ev_ebitda": 58.81,
+  "fcf_yield_pct": -0.5,
+  "market_cap_cr": 1676.6
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 1.29,
+  "zone": "grey"
+ }
+}

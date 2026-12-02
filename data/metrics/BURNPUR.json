@@ -1,0 +1,81 @@
+{
+ "symbol": "BURNPUR",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [],
+ "equity_check": {
+  "balance_sheet_cr": -573.6,
+  "implied_cr": null,
+  "ratio": null,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": null,
+ "snapshot_cr": {
+  "rev": 0.0,
+  "ni": -79.2,
+  "ebit": -2.2,
+  "ta": 2.1,
+  "eq": -573.6,
+  "debt": 563.0,
+  "fcf": -2.2,
+  "ni_core": -79.2,
+  "ebit_core": -2.2,
+  "operating_income": -2.2
+ },
+ "ratios": {
+  "roe_pct": 13.8,
+  "roa_pct": -3810.0,
+  "net_margin_pct": null,
+  "ebit_margin_pct": null,
+  "roce_pct": 0.4,
+  "fcf_margin_pct": null,
+  "debt_equity": -0.98,
+  "interest_cover": -0.03,
+  "current_ratio": 0.0,
+  "asset_turnover": 0.0
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": null,
+  "asset_turnover": 0.0,
+  "equity_multiplier": -0.0
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": null,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": -0.03,
+  "ev_ebitda": -267.01,
+  "fcf_yield_pct": -12.3,
+  "market_cap_cr": 18.0
+ },
+ "piotroski": {
+  "score": 2,
+  "tested": 8,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": false,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": null,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": -2771.04,
+  "zone": "distress"
+ }
+}

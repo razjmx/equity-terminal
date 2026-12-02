@@ -1,0 +1,88 @@
+{
+ "symbol": "FCSSOFT",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "one-off items removed from profit",
+  "core EBIT 187% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 416.3,
+  "implied_cr": 381.6,
+  "ratio": 1.09,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -16.0,
+ "snapshot_cr": {
+  "rev": 49.3,
+  "ni": 2.6,
+  "ebit": 9.1,
+  "ta": 459.0,
+  "eq": 416.3,
+  "debt": null,
+  "fcf": 25.0,
+  "ni_core": 3.6,
+  "ebit_core": -7.9,
+  "operating_income": -7.9
+ },
+ "ratios": {
+  "roe_pct": 0.9,
+  "roa_pct": 0.8,
+  "net_margin_pct": 7.4,
+  "ebit_margin_pct": 18.5,
+  "roce_pct": 2.1,
+  "fcf_margin_pct": 50.7,
+  "debt_equity": null,
+  "interest_cover": 1.8,
+  "current_ratio": 3.09,
+  "asset_turnover": 0.11
+ },
+ "ratios_reported": {
+  "roe_pct": 0.6,
+  "roa_pct": 0.6,
+  "net_margin_pct": 5.3
+ },
+ "dupont": {
+  "net_margin_pct": 7.4,
+  "asset_turnover": 0.11,
+  "equity_multiplier": 1.1
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 22.6,
+  "net_income_cagr_pct": 21.5
+ },
+ "valuation": {
+  "pe_reported": 90.83,
+  "pe_core": 65.23,
+  "pe_used": 65.23,
+  "pb": 0.57,
+  "ev_ebitda": null,
+  "fcf_yield_pct": 10.5,
+  "market_cap_cr": 237.6
+ },
+ "piotroski": {
+  "score": 7,
+  "tested": 8,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": null,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 13.2,
+  "zone": "safe"
+ }
+}

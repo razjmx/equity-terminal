@@ -1,0 +1,86 @@
+{
+ "symbol": "SUNDRMBRAK",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "one-off items removed from profit",
+  "core EBIT 48% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 102.0,
+  "implied_cr": 103.0,
+  "ratio": 0.99,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 1.0,
+ "snapshot_cr": {
+  "rev": 342.3,
+  "ni": 2.6,
+  "ebit": 6.6,
+  "ta": 209.1,
+  "eq": 102.0,
+  "debt": 45.8,
+  "fcf": 13.9,
+  "ni_core": 2.9,
+  "ebit_core": 3.4,
+  "operating_income": 3.4
+ },
+ "ratios": {
+  "roe_pct": 2.8,
+  "roa_pct": 1.4,
+  "net_margin_pct": 0.8,
+  "ebit_margin_pct": 1.9,
+  "roce_pct": 5.8,
+  "fcf_margin_pct": 4.1,
+  "debt_equity": 0.45,
+  "interest_cover": 2.04,
+  "current_ratio": 1.39,
+  "asset_turnover": 1.64
+ },
+ "ratios_reported": {
+  "roe_pct": 2.5,
+  "roa_pct": 1.2,
+  "net_margin_pct": 0.8
+ },
+ "dupont": {
+  "net_margin_pct": 0.8,
+  "asset_turnover": 1.64,
+  "equity_multiplier": 2.05
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -1.0,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": 88.24,
+  "pe_core": 78.87,
+  "pe_used": 78.87,
+  "pb": 2.22,
+  "ev_ebitda": 21.12,
+  "fcf_yield_pct": 6.1,
+  "market_cap_cr": 226.5
+ },
+ "piotroski": {
+  "score": 7,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 2.88,
+  "zone": "safe"
+ }
+}

@@ -1,0 +1,82 @@
+{
+ "symbol": "BAJAJINDEF",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "recurring unusual items kept in profit",
+  "core EBIT 30% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 269.8,
+  "implied_cr": 271.7,
+  "ratio": 0.99,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 8.3,
+ "snapshot_cr": {
+  "rev": 205.6,
+  "ni": 23.6,
+  "ebit": 24.4,
+  "ta": 332.2,
+  "eq": 269.8,
+  "debt": 4.9,
+  "fcf": 18.1,
+  "ni_core": 23.6,
+  "ebit_core": 17.0,
+  "operating_income": 17.0
+ },
+ "ratios": {
+  "roe_pct": 8.8,
+  "roa_pct": 7.1,
+  "net_margin_pct": 11.5,
+  "ebit_margin_pct": 11.9,
+  "roce_pct": 8.8,
+  "fcf_margin_pct": 8.8,
+  "debt_equity": 0.02,
+  "interest_cover": 64.21,
+  "current_ratio": 1.34,
+  "asset_turnover": 0.62
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 11.5,
+  "asset_turnover": 0.62,
+  "equity_multiplier": 1.23
+ },
+ "growth": {
+  "years_used": 2,
+  "revenue_cagr_pct": null,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": 28.29,
+  "pe_core": 28.29,
+  "pe_used": 28.29,
+  "pb": 2.48,
+  "ev_ebitda": 21.66,
+  "fcf_yield_pct": 2.7,
+  "market_cap_cr": 668.4
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 6.29,
+  "zone": "safe"
+ }
+}

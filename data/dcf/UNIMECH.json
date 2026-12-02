@@ -3,25 +3,25 @@
  "latest_fy": "2026-03-31",
  "status": "ok",
  "reliability": "low confidence",
- "price": 1854.2,
- "fair_value": 158.5,
- "fair_low": 154.3,
- "fair_high": 163.5,
- "upside_pct": -91.4,
+ "price": 1914.2,
+ "fair_value": 158.4,
+ "fair_low": 154.2,
+ "fair_high": 163.3,
+ "upside_pct": -91.7,
  "flags": [
   "margin swing: latest core EBIT margin 20.8% vs 3-year average 30.3% (possible peak or trough)",
   "growth gap: 2-year growth differs from 3-year CAGR (37.1%) by over 10 points",
   "low return: ROIC 14.3% below WACC 16.6%",
-  "far from price: model value is 9% of the market price"
+  "far from price: model value is 8% of the market price"
  ],
  "assumptions": {
   "rf_pct": 7.2,
   "erp_pct": 6.0,
-  "beta_raw": 1.87,
-  "beta_used": 1.58,
+  "beta_raw": 1.88,
+  "beta_used": 1.59,
   "beta_weeks": 100,
-  "cost_of_equity_pct": 16.7,
-  "wacc_pct": 16.56,
+  "cost_of_equity_pct": 16.73,
+  "wacc_pct": 16.6,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -122,25 +122,25 @@
  "terminal": {
   "roic_pct": 16.6,
   "fcff_cr": 48.0,
-  "pv_share_of_ev_pct": 43.9
+  "pv_share_of_ev_pct": 43.8
  },
  "bridge_cr": {
-  "enterprise_value": 251.0,
+  "enterprise_value": 250.0,
   "debt": 127.0,
   "cash": 591.0,
   "investments": 11.0,
   "minority": 0.0,
-  "equity_value": 727.0,
+  "equity_value": 726.0,
   "shares_cr": 5.09,
-  "market_cap": 9438.0
+  "market_cap": 9744.0
  },
  "sensitivity": {
   "wacc_pct": [
-   14.56,
-   15.56,
-   16.56,
-   17.56,
-   18.56
+   14.6,
+   15.6,
+   16.6,
+   17.6,
+   18.6
   ],
   "terminal_growth_pct": [
    5.5,
@@ -151,39 +151,39 @@
   ],
   "fair_value": [
    [
+    168.5,
     168.7,
-    168.9,
-    169.2,
-    169.5,
-    169.8
+    169.0,
+    169.3,
+    169.6
    ],
    [
+    162.9,
     163.1,
     163.3,
     163.5,
-    163.7,
-    163.9
+    163.7
    ],
    [
+    158.1,
     158.3,
     158.4,
-    158.5,
-    158.7,
-    158.8
+    158.6,
+    158.7
    ],
    [
+    154.0,
     154.1,
     154.2,
     154.3,
-    154.4,
-    154.5
+    154.4
    ],
    [
+    150.4,
+    150.4,
     150.5,
     150.5,
-    150.6,
-    150.6,
-    150.7
+    150.6
    ]
   ]
  },
@@ -200,7 +200,7 @@
   "tax": 0.25,
   "s2c": 0.9155533733636585,
   "g1": 0.0732230704443968,
-  "wacc": 0.16563936203137805,
+  "wacc": 0.16600528987392998,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -209,8 +209,8 @@
   "cash": 591.0555,
   "invest": 11.145,
   "minority": 0.0,
-  "shares_cr": 5.090199505427951,
-  "roll": 1.1106074464485949,
+  "shares_cr": 5.09019950542795,
+  "roll": 1.1108204302401492,
   "mid_year": true
  }
 }

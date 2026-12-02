@@ -1,0 +1,83 @@
+{
+ "symbol": "PRAENG",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "recurring unusual items kept in profit"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 478.0,
+  "implied_cr": 482.5,
+  "ratio": 0.99,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -41.7,
+ "snapshot_cr": {
+  "rev": 38.4,
+  "ni": -18.6,
+  "ebit": -17.4,
+  "ta": 804.2,
+  "eq": 478.0,
+  "debt": 163.9,
+  "fcf": 7.4,
+  "ni_core": -18.6,
+  "ebit_core": -16.0,
+  "operating_income": -16.0
+ },
+ "ratios": {
+  "roe_pct": -3.9,
+  "roa_pct": -2.3,
+  "net_margin_pct": -48.5,
+  "ebit_margin_pct": -45.2,
+  "roce_pct": -2.8,
+  "fcf_margin_pct": 19.2,
+  "debt_equity": 0.34,
+  "interest_cover": -108.52,
+  "current_ratio": 2.57,
+  "asset_turnover": 0.05
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -48.5,
+  "asset_turnover": 0.05,
+  "equity_multiplier": 1.68
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 8.8,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 0.24,
+  "ev_ebitda": -17.08,
+  "fcf_yield_pct": 6.3,
+  "market_cap_cr": 116.2
+ },
+ "piotroski": {
+  "score": 7,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 3.42,
+  "zone": "safe"
+ }
+}

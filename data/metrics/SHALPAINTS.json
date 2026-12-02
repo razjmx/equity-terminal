@@ -1,0 +1,81 @@
+{
+ "symbol": "SHALPAINTS",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [],
+ "equity_check": {
+  "balance_sheet_cr": 251.2,
+  "implied_cr": 323.8,
+  "ratio": 0.78,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -7.4,
+ "snapshot_cr": {
+  "rev": 572.8,
+  "ni": -65.0,
+  "ebit": -47.2,
+  "ta": 640.6,
+  "eq": 251.2,
+  "debt": 164.8,
+  "fcf": 13.2,
+  "ni_core": -65.0,
+  "ebit_core": -42.6,
+  "operating_income": -42.0
+ },
+ "ratios": {
+  "roe_pct": -25.9,
+  "roa_pct": -10.1,
+  "net_margin_pct": -11.3,
+  "ebit_margin_pct": -8.2,
+  "roce_pct": -17.8,
+  "fcf_margin_pct": 2.3,
+  "debt_equity": 0.66,
+  "interest_cover": -2.59,
+  "current_ratio": 0.88,
+  "asset_turnover": 0.89
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -11.3,
+  "asset_turnover": 0.89,
+  "equity_multiplier": 2.55
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 5.9,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 6.26,
+  "ev_ebitda": -62.88,
+  "fcf_yield_pct": 0.8,
+  "market_cap_cr": 1573.4
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": -2.96,
+  "zone": "distress"
+ }
+}

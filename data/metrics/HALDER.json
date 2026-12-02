@@ -1,0 +1,87 @@
+{
+ "symbol": "HALDER",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "equity check mismatch (ratio 0.47); figures NOT changed",
+  "one-off items removed from profit",
+  "core EBIT 60% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 178.5,
+  "implied_cr": 377.8,
+  "ratio": 0.47,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 4.0,
+ "snapshot_cr": {
+  "rev": 644.9,
+  "ni": 28.7,
+  "ebit": 64.5,
+  "ta": 607.5,
+  "eq": 178.5,
+  "debt": 362.1,
+  "fcf": -26.9,
+  "ni_core": 34.4,
+  "ebit_core": 25.7,
+  "operating_income": 25.7
+ },
+ "ratios": {
+  "roe_pct": 19.3,
+  "roa_pct": 5.7,
+  "net_margin_pct": 5.3,
+  "ebit_margin_pct": 10.0,
+  "roce_pct": 27.0,
+  "fcf_margin_pct": -4.2,
+  "debt_equity": 2.03,
+  "interest_cover": 2.68,
+  "current_ratio": 1.2,
+  "asset_turnover": 1.06
+ },
+ "ratios_reported": {
+  "roe_pct": 16.1,
+  "roa_pct": 4.7,
+  "net_margin_pct": 4.5
+ },
+ "dupont": {
+  "net_margin_pct": 5.3,
+  "asset_turnover": 1.06,
+  "equity_multiplier": 3.4
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 21.6,
+  "net_income_cagr_pct": 69.3
+ },
+ "valuation": {
+  "pe_reported": 15.34,
+  "pe_core": 12.82,
+  "pe_used": 12.82,
+  "pb": 2.47,
+  "ev_ebitda": 11.07,
+  "fcf_yield_pct": -6.1,
+  "market_cap_cr": 440.9
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": true,
+   "no_dilution": false,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 2.7,
+  "zone": "safe"
+ }
+}

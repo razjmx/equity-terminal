@@ -1,0 +1,85 @@
+{
+ "symbol": "SOLARA",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "one-off items removed from profit"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 1252.9,
+  "implied_cr": 1436.6,
+  "ratio": 0.87,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 5.7,
+ "snapshot_cr": {
+  "rev": 1330.2,
+  "ni": -7.4,
+  "ebit": 69.5,
+  "ta": 2332.6,
+  "eq": 1252.9,
+  "debt": 686.6,
+  "fcf": 100.1,
+  "ni_core": -2.7,
+  "ebit_core": 75.7,
+  "operating_income": 87.9
+ },
+ "ratios": {
+  "roe_pct": -0.2,
+  "roa_pct": -0.1,
+  "net_margin_pct": -0.2,
+  "ebit_margin_pct": 5.2,
+  "roce_pct": 4.8,
+  "fcf_margin_pct": 7.5,
+  "debt_equity": 0.55,
+  "interest_cover": 0.9,
+  "current_ratio": 0.96,
+  "asset_turnover": 0.57
+ },
+ "ratios_reported": {
+  "roe_pct": -0.6,
+  "roa_pct": -0.3,
+  "net_margin_pct": -0.6
+ },
+ "dupont": {
+  "net_margin_pct": -0.2,
+  "asset_turnover": 0.57,
+  "equity_multiplier": 1.86
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -1.2,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 2.47,
+  "ev_ebitda": 22.03,
+  "fcf_yield_pct": 3.2,
+  "market_cap_cr": 3091.9
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 0.87,
+  "zone": "distress"
+ }
+}

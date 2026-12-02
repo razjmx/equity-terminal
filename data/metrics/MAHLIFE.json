@@ -1,0 +1,84 @@
+{
+ "symbol": "MAHLIFE",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "recurring unusual items kept in profit",
+  "core EBIT 146% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 3626.9,
+  "implied_cr": 3687.0,
+  "ratio": 0.98,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -12.3,
+ "snapshot_cr": {
+  "rev": 1178.3,
+  "ni": 298.1,
+  "ebit": 316.9,
+  "ta": 8294.8,
+  "eq": 3626.9,
+  "debt": 662.3,
+  "fcf": -563.1,
+  "ni_core": 298.1,
+  "ebit_core": -145.2,
+  "operating_income": -145.2
+ },
+ "ratios": {
+  "roe_pct": 8.2,
+  "roa_pct": 3.6,
+  "net_margin_pct": 25.3,
+  "ebit_margin_pct": 26.9,
+  "roce_pct": 8.7,
+  "fcf_margin_pct": -47.8,
+  "debt_equity": 0.18,
+  "interest_cover": 29.05,
+  "current_ratio": 1.43,
+  "asset_turnover": 0.14
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 25.3,
+  "asset_turnover": 0.14,
+  "equity_multiplier": 2.29
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 24.8,
+  "net_income_cagr_pct": 43.3
+ },
+ "valuation": {
+  "pe_reported": 21.78,
+  "pe_core": 21.78,
+  "pe_used": 21.78,
+  "pb": 1.79,
+  "ev_ebitda": 19.28,
+  "fcf_yield_pct": -8.7,
+  "market_cap_cr": 6493.6
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": false,
+   "no_dilution": false,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 3.0,
+  "zone": "safe"
+ }
+}

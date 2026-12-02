@@ -1,0 +1,81 @@
+{
+ "symbol": "VIJIFIN",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "equity check mismatch (ratio 0.46); figures NOT changed"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 23.4,
+  "implied_cr": 50.8,
+  "ratio": 0.46,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 51.1,
+ "snapshot_cr": {
+  "rev": 5.1,
+  "ni": 2.0,
+  "ebit": 2.7,
+  "ta": 33.7,
+  "eq": 23.4,
+  "debt": 7.2,
+  "fcf": 2.2,
+  "ni_core": 2.0,
+  "ebit_core": 2.6,
+  "operating_income": 2.6
+ },
+ "ratios": {
+  "roe_pct": 8.5,
+  "roa_pct": 5.9,
+  "net_margin_pct": 38.9,
+  "ebit_margin_pct": 54.1,
+  "roce_pct": 10.9,
+  "fcf_margin_pct": 43.1,
+  "debt_equity": 0.31,
+  "interest_cover": 25.45,
+  "current_ratio": 0.05,
+  "asset_turnover": 0.15
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 38.9,
+  "asset_turnover": 0.15,
+  "equity_multiplier": 1.44
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 34.6,
+  "net_income_cagr_pct": 65.8
+ },
+ "valuation": {
+  "pe_reported": 134.65,
+  "pe_core": 134.65,
+  "pe_used": 134.65,
+  "pb": 11.38,
+  "ev_ebitda": 88.66,
+  "fcf_yield_pct": 0.8,
+  "market_cap_cr": 265.9
+ },
+ "piotroski": {
+  "score": 8,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 1.81,
+  "zone": "grey"
+ }
+}

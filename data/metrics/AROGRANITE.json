@@ -1,0 +1,83 @@
+{
+ "symbol": "AROGRANITE",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "core EBIT 337% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 173.9,
+  "implied_cr": 160.5,
+  "ratio": 1.08,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -11.3,
+ "snapshot_cr": {
+  "rev": 73.5,
+  "ni": -11.8,
+  "ebit": 3.5,
+  "ta": 394.3,
+  "eq": 173.9,
+  "debt": 151.6,
+  "fcf": 16.6,
+  "ni_core": -11.8,
+  "ebit_core": -8.3,
+  "operating_income": -8.3
+ },
+ "ratios": {
+  "roe_pct": -6.8,
+  "roa_pct": -3.0,
+  "net_margin_pct": -16.1,
+  "ebit_margin_pct": 4.7,
+  "roce_pct": 1.6,
+  "fcf_margin_pct": 22.6,
+  "debt_equity": 0.87,
+  "interest_cover": 0.23,
+  "current_ratio": 1.47,
+  "asset_turnover": 0.19
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -16.1,
+  "asset_turnover": 0.19,
+  "equity_multiplier": 2.27
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -23.5,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 0.19,
+  "ev_ebitda": 13.18,
+  "fcf_yield_pct": 49.5,
+  "market_cap_cr": 33.5
+ },
+ "piotroski": {
+  "score": 5,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 3.29,
+  "zone": "safe"
+ }
+}

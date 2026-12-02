@@ -1,0 +1,84 @@
+{
+ "symbol": "SRIKPRIND",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "no market cap"
+ ],
+ "flags": [
+  "recurring unusual items kept in profit",
+  "core EBIT 40% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 128.5,
+  "implied_cr": null,
+  "ratio": null,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 19.8,
+ "snapshot_cr": {
+  "rev": 13.4,
+  "ni": 6.4,
+  "ebit": 4.4,
+  "ta": 142.2,
+  "eq": 128.5,
+  "debt": 1.2,
+  "fcf": -3.3,
+  "ni_core": 6.5,
+  "ebit_core": 2.7,
+  "operating_income": 4.4
+ },
+ "ratios": {
+  "roe_pct": 5.0,
+  "roa_pct": 4.5,
+  "net_margin_pct": 47.6,
+  "ebit_margin_pct": 32.7,
+  "roce_pct": 3.2,
+  "fcf_margin_pct": -24.8,
+  "debt_equity": 0.01,
+  "interest_cover": null,
+  "current_ratio": 12.86,
+  "asset_turnover": 0.09
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 47.6,
+  "asset_turnover": 0.09,
+  "equity_multiplier": 1.11
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -1.0,
+  "net_income_cagr_pct": 24.8
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": null,
+  "ev_ebitda": null,
+  "fcf_yield_pct": null,
+  "market_cap_cr": null
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 13.3,
+  "zone": "safe"
+ }
+}

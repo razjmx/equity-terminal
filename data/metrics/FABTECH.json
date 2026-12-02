@@ -1,0 +1,81 @@
+{
+ "symbol": "FABTECH",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "core EBIT 40% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 419.8,
+  "implied_cr": 486.4,
+  "ratio": 0.86,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 7.7,
+ "snapshot_cr": {
+  "rev": 409.0,
+  "ni": 38.4,
+  "ebit": 52.9,
+  "ta": 690.9,
+  "eq": 419.8,
+  "debt": 69.6,
+  "fcf": -4.2,
+  "ni_core": 38.4,
+  "ebit_core": 31.5,
+  "operating_income": 31.5
+ },
+ "ratios": {
+  "roe_pct": 9.1,
+  "roa_pct": 5.6,
+  "net_margin_pct": 9.4,
+  "ebit_margin_pct": 12.9,
+  "roce_pct": 11.8,
+  "fcf_margin_pct": -1.0,
+  "debt_equity": 0.17,
+  "interest_cover": 11.42,
+  "current_ratio": 2.29,
+  "asset_turnover": 0.59
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 9.4,
+  "asset_turnover": 0.59,
+  "equity_multiplier": 1.65
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 28.3,
+  "net_income_cagr_pct": 20.8
+ },
+ "valuation": {
+  "pe_reported": 15.8,
+  "pe_core": 15.8,
+  "pe_used": 15.8,
+  "pb": 1.44,
+  "ev_ebitda": 7.76,
+  "fcf_yield_pct": -0.7,
+  "market_cap_cr": 605.9
+ },
+ "piotroski": {
+  "score": 5,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 5.98,
+  "zone": "safe"
+ }
+}

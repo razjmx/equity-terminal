@@ -1,0 +1,81 @@
+{
+ "symbol": "BLSPOLY",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "equity check mismatch (ratio 0.60); figures NOT changed"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 94.9,
+  "implied_cr": 159.4,
+  "ratio": 0.6,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 11.5,
+ "snapshot_cr": {
+  "rev": 349.4,
+  "ni": 27.0,
+  "ebit": 43.7,
+  "ta": 206.1,
+  "eq": 94.9,
+  "debt": 53.1,
+  "fcf": 31.6,
+  "ni_core": 27.0,
+  "ebit_core": 40.2,
+  "operating_income": 40.2
+ },
+ "ratios": {
+  "roe_pct": 28.5,
+  "roa_pct": 13.1,
+  "net_margin_pct": 7.7,
+  "ebit_margin_pct": 12.5,
+  "roce_pct": 44.0,
+  "fcf_margin_pct": 9.0,
+  "debt_equity": 0.56,
+  "interest_cover": 5.65,
+  "current_ratio": 1.66,
+  "asset_turnover": 1.7
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 7.7,
+  "asset_turnover": 1.7,
+  "equity_multiplier": 2.17
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 3.6,
+  "net_income_cagr_pct": 62.9
+ },
+ "valuation": {
+  "pe_reported": 63.92,
+  "pe_core": 63.92,
+  "pe_used": 63.92,
+  "pb": 18.18,
+  "ev_ebitda": 38.17,
+  "fcf_yield_pct": 1.8,
+  "market_cap_cr": 1726.3
+ },
+ "piotroski": {
+  "score": 8,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 5.13,
+  "zone": "safe"
+ }
+}

@@ -1,0 +1,81 @@
+{
+ "symbol": "LYKALABS",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [],
+ "equity_check": {
+  "balance_sheet_cr": 92.4,
+  "implied_cr": 93.6,
+  "ratio": 0.99,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -10.1,
+ "snapshot_cr": {
+  "rev": 124.3,
+  "ni": -10.0,
+  "ebit": -9.6,
+  "ta": 174.5,
+  "eq": 92.4,
+  "debt": 48.9,
+  "fcf": -5.9,
+  "ni_core": -10.0,
+  "ebit_core": -12.6,
+  "operating_income": -12.6
+ },
+ "ratios": {
+  "roe_pct": -10.9,
+  "roa_pct": -5.7,
+  "net_margin_pct": -8.1,
+  "ebit_margin_pct": -7.7,
+  "roce_pct": -7.9,
+  "fcf_margin_pct": -4.7,
+  "debt_equity": 0.53,
+  "interest_cover": -4.29,
+  "current_ratio": 1.17,
+  "asset_turnover": 0.71
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -8.1,
+  "asset_turnover": 0.71,
+  "equity_multiplier": 1.89
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 12.1,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 3.01,
+  "ev_ebitda": -294.74,
+  "fcf_yield_pct": -2.1,
+  "market_cap_cr": 278.4
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": -1.46,
+  "zone": "distress"
+ }
+}

@@ -1,0 +1,83 @@
+{
+ "symbol": "ZOTA",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "equity check mismatch (ratio 1.11); figures NOT changed"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 693.5,
+  "implied_cr": 625.6,
+  "ratio": 1.11,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -11.9,
+ "snapshot_cr": {
+  "rev": 538.7,
+  "ni": -73.9,
+  "ebit": -65.4,
+  "ta": 1131.1,
+  "eq": 693.5,
+  "debt": 270.4,
+  "fcf": -197.4,
+  "ni_core": -73.9,
+  "ebit_core": -64.1,
+  "operating_income": -64.1
+ },
+ "ratios": {
+  "roe_pct": -10.7,
+  "roa_pct": -6.5,
+  "net_margin_pct": -13.7,
+  "ebit_margin_pct": -12.1,
+  "roce_pct": -7.3,
+  "fcf_margin_pct": -36.6,
+  "debt_equity": 0.39,
+  "interest_cover": -4.52,
+  "current_ratio": 1.93,
+  "asset_turnover": 0.48
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -13.7,
+  "asset_turnover": 0.48,
+  "equity_multiplier": 1.63
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 56.7,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 6.56,
+  "ev_ebitda": 276.84,
+  "fcf_yield_pct": -4.3,
+  "market_cap_cr": 4550.7
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": false,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 2.15,
+  "zone": "grey"
+ }
+}

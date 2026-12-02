@@ -1,0 +1,83 @@
+{
+ "symbol": "SCILAL",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "core EBIT 144% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 3004.7,
+  "implied_cr": 3003.4,
+  "ratio": 1.0,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -73.7,
+ "snapshot_cr": {
+  "rev": 23.3,
+  "ni": 28.8,
+  "ebit": 39.4,
+  "ta": 3549.9,
+  "eq": 3004.7,
+  "debt": 0.1,
+  "fcf": -62.0,
+  "ni_core": 28.8,
+  "ebit_core": -17.2,
+  "operating_income": -17.2
+ },
+ "ratios": {
+  "roe_pct": 1.0,
+  "roa_pct": 0.8,
+  "net_margin_pct": 123.7,
+  "ebit_margin_pct": 168.9,
+  "roce_pct": 1.2,
+  "fcf_margin_pct": -266.1,
+  "debt_equity": 0.0,
+  "interest_cover": 3935.0,
+  "current_ratio": 3.77,
+  "asset_turnover": 0.01
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 123.7,
+  "asset_turnover": 0.01,
+  "equity_multiplier": 1.18
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 23.1,
+  "net_income_cagr_pct": -6.8
+ },
+ "valuation": {
+  "pe_reported": 58.81,
+  "pe_core": 58.81,
+  "pe_used": 58.81,
+  "pb": 0.56,
+  "ev_ebitda": 14.36,
+  "fcf_yield_pct": -3.7,
+  "market_cap_cr": 1695.0
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 9.49,
+  "zone": "safe"
+ }
+}

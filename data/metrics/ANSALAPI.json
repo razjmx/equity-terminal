@@ -1,0 +1,81 @@
+{
+ "symbol": "ANSALAPI",
+ "latest_fy": "2024-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [],
+ "equity_check": {
+  "balance_sheet_cr": -652.2,
+  "implied_cr": null,
+  "ratio": null,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -5.2,
+ "snapshot_cr": {
+  "rev": 524.1,
+  "ni": -43.9,
+  "ebit": -25.6,
+  "ta": 5914.3,
+  "eq": -652.2,
+  "debt": 556.2,
+  "fcf": 83.4,
+  "ni_core": -43.9,
+  "ebit_core": -27.1,
+  "operating_income": -27.1
+ },
+ "ratios": {
+  "roe_pct": 6.7,
+  "roa_pct": -0.7,
+  "net_margin_pct": -8.4,
+  "ebit_margin_pct": -4.9,
+  "roce_pct": 6.6,
+  "fcf_margin_pct": 15.9,
+  "debt_equity": -0.85,
+  "interest_cover": -1.37,
+  "current_ratio": 0.76,
+  "asset_turnover": 0.09
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -8.4,
+  "asset_turnover": 0.09,
+  "equity_multiplier": -9.07
+ },
+ "growth": {
+  "years_used": 2,
+  "revenue_cagr_pct": -12.1,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": -0.08,
+  "ev_ebitda": 78.96,
+  "fcf_yield_pct": 169.7,
+  "market_cap_cr": 49.1
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": -2.99,
+  "zone": "distress"
+ }
+}

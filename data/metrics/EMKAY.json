@@ -1,0 +1,83 @@
+{
+ "symbol": "EMKAY",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "core EBIT 118% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 380.7,
+  "implied_cr": 457.6,
+  "ratio": 0.83,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -1.6,
+ "snapshot_cr": {
+  "rev": 349.8,
+  "ni": 15.2,
+  "ebit": 31.2,
+  "ta": 1740.2,
+  "eq": 380.7,
+  "debt": 100.3,
+  "fcf": -80.5,
+  "ni_core": 15.2,
+  "ebit_core": -5.6,
+  "operating_income": -5.6
+ },
+ "ratios": {
+  "roe_pct": 4.0,
+  "roa_pct": 0.9,
+  "net_margin_pct": 4.3,
+  "ebit_margin_pct": 8.9,
+  "roce_pct": 7.1,
+  "fcf_margin_pct": -23.0,
+  "debt_equity": 0.26,
+  "interest_cover": 3.12,
+  "current_ratio": 1.24,
+  "asset_turnover": 0.2
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 4.3,
+  "asset_turnover": 0.2,
+  "equity_multiplier": 4.57
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 21.4,
+  "net_income_cagr_pct": 2.6
+ },
+ "valuation": {
+  "pe_reported": 48.01,
+  "pe_core": 48.01,
+  "pe_used": 48.01,
+  "pb": 1.92,
+  "ev_ebitda": -12.64,
+  "fcf_yield_pct": -11.0,
+  "market_cap_cr": 729.8
+ },
+ "piotroski": {
+  "score": 1,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": false,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": false,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 1.89,
+  "zone": "grey"
+ }
+}

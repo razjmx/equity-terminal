@@ -1,0 +1,86 @@
+{
+ "symbol": "SAGCEM",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "one-off items removed from profit",
+  "core EBIT 33% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 1692.9,
+  "implied_cr": 1913.1,
+  "ratio": 0.88,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 1.1,
+ "snapshot_cr": {
+  "rev": 2573.3,
+  "ni": -11.1,
+  "ebit": 43.2,
+  "ta": 4505.3,
+  "eq": 1692.9,
+  "debt": 1708.3,
+  "fcf": -207.8,
+  "ni_core": -21.8,
+  "ebit_core": 29.0,
+  "operating_income": 48.5
+ },
+ "ratios": {
+  "roe_pct": -1.3,
+  "roa_pct": -0.5,
+  "net_margin_pct": -0.8,
+  "ebit_margin_pct": 1.7,
+  "roce_pct": 1.3,
+  "fcf_margin_pct": -8.1,
+  "debt_equity": 1.01,
+  "interest_cover": 0.26,
+  "current_ratio": 0.63,
+  "asset_turnover": 0.57
+ },
+ "ratios_reported": {
+  "roe_pct": -0.7,
+  "roa_pct": -0.2,
+  "net_margin_pct": -0.4
+ },
+ "dupont": {
+  "net_margin_pct": -0.8,
+  "asset_turnover": 0.57,
+  "equity_multiplier": 2.66
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 5.0,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 1.1,
+  "ev_ebitda": 12.59,
+  "fcf_yield_pct": -11.2,
+  "market_cap_cr": 1856.2
+ },
+ "piotroski": {
+  "score": 7,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 0.37,
+  "zone": "distress"
+ }
+}

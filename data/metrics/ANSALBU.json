@@ -1,0 +1,82 @@
+{
+ "symbol": "ANSALBU",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "equity check mismatch (ratio 1.73); figures NOT changed",
+  "core EBIT 39% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 129.9,
+  "implied_cr": 74.9,
+  "ratio": 1.73,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 15.2,
+ "snapshot_cr": {
+  "rev": 37.3,
+  "ni": 3.3,
+  "ebit": 9.3,
+  "ta": 552.5,
+  "eq": 129.9,
+  "debt": 49.3,
+  "fcf": 1.0,
+  "ni_core": 3.3,
+  "ebit_core": 5.7,
+  "operating_income": 5.7
+ },
+ "ratios": {
+  "roe_pct": 2.6,
+  "roa_pct": 0.6,
+  "net_margin_pct": 8.9,
+  "ebit_margin_pct": 24.9,
+  "roce_pct": 5.7,
+  "fcf_margin_pct": 2.6,
+  "debt_equity": 0.38,
+  "interest_cover": 2.02,
+  "current_ratio": 1.25,
+  "asset_turnover": 0.07
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 8.9,
+  "asset_turnover": 0.07,
+  "equity_multiplier": 4.25
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 4.5,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": 16.48,
+  "pe_core": 16.48,
+  "pe_used": 16.48,
+  "pb": 0.42,
+  "ev_ebitda": 8.56,
+  "fcf_yield_pct": 1.8,
+  "market_cap_cr": 54.8
+ },
+ "piotroski": {
+  "score": 3,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 1.8,
+  "zone": "grey"
+ }
+}

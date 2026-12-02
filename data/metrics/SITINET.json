@@ -1,0 +1,78 @@
+{
+ "symbol": "SITINET",
+ "latest_fy": "2025-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [],
+ "equity_check": {
+  "balance_sheet_cr": -1168.6,
+  "implied_cr": null,
+  "ratio": null,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -12.0,
+ "snapshot_cr": {
+  "rev": 1178.5,
+  "ni": -209.5,
+  "ebit": -108.6,
+  "ta": 1315.1,
+  "eq": -1168.6,
+  "debt": 771.8,
+  "fcf": 34.8,
+  "ni_core": -209.5,
+  "ebit_core": -141.6,
+  "operating_income": -141.6
+ },
+ "ratios": {
+  "roe_pct": 17.9,
+  "roa_pct": -15.9,
+  "net_margin_pct": -17.8,
+  "ebit_margin_pct": -9.2,
+  "roce_pct": 10.3,
+  "fcf_margin_pct": 3.0,
+  "debt_equity": -0.66,
+  "interest_cover": -1.13,
+  "current_ratio": 0.3,
+  "asset_turnover": 0.9
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -17.8,
+  "asset_turnover": 0.9,
+  "equity_multiplier": -1.13
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -6.1,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": -0.02,
+  "ev_ebitda": 25.46,
+  "fcf_yield_pct": 131.1,
+  "market_cap_cr": 26.6
+ },
+ "piotroski": {
+  "score": 3,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": null
+}

@@ -1,0 +1,83 @@
+{
+ "symbol": "VETO",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "core EBIT 123% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 289.7,
+  "implied_cr": 303.7,
+  "ratio": 0.95,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -2.1,
+ "snapshot_cr": {
+  "rev": 386.1,
+  "ni": 25.1,
+  "ebit": 35.3,
+  "ta": 397.8,
+  "eq": 289.7,
+  "debt": 21.4,
+  "fcf": 5.2,
+  "ni_core": 25.1,
+  "ebit_core": -8.0,
+  "operating_income": -8.0
+ },
+ "ratios": {
+  "roe_pct": 8.7,
+  "roa_pct": 6.3,
+  "net_margin_pct": 6.5,
+  "ebit_margin_pct": 9.1,
+  "roce_pct": 11.9,
+  "fcf_margin_pct": 1.3,
+  "debt_equity": 0.07,
+  "interest_cover": 18.4,
+  "current_ratio": 3.19,
+  "asset_turnover": 0.97
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 6.5,
+  "asset_turnover": 0.97,
+  "equity_multiplier": 1.37
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 10.0,
+  "net_income_cagr_pct": 7.5
+ },
+ "valuation": {
+  "pe_reported": 9.64,
+  "pe_core": 9.64,
+  "pe_used": 9.64,
+  "pb": 0.84,
+  "ev_ebitda": 6.6,
+  "fcf_yield_pct": 2.1,
+  "market_cap_cr": 242.1
+ },
+ "piotroski": {
+  "score": 5,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 8.93,
+  "zone": "safe"
+ }
+}

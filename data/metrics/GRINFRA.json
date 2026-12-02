@@ -1,0 +1,81 @@
+{
+ "symbol": "GRINFRA",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "core EBIT 65% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 9379.6,
+  "implied_cr": 10030.0,
+  "ratio": 0.94,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 8.2,
+ "snapshot_cr": {
+  "rev": 7485.2,
+  "ni": 902.8,
+  "ebit": 1747.1,
+  "ta": 16048.1,
+  "eq": 9379.6,
+  "debt": 4871.8,
+  "fcf": -3044.9,
+  "ni_core": 902.8,
+  "ebit_core": 610.2,
+  "operating_income": 610.2
+ },
+ "ratios": {
+  "roe_pct": 9.6,
+  "roa_pct": 5.6,
+  "net_margin_pct": 12.1,
+  "ebit_margin_pct": 23.3,
+  "roce_pct": 12.4,
+  "fcf_margin_pct": -40.7,
+  "debt_equity": 0.52,
+  "interest_cover": 3.57,
+  "current_ratio": 3.54,
+  "asset_turnover": 0.47
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 12.1,
+  "asset_turnover": 0.47,
+  "equity_multiplier": 1.71
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -2.9,
+  "net_income_cagr_pct": -14.7
+ },
+ "valuation": {
+  "pe_reported": 7.93,
+  "pe_core": 7.93,
+  "pe_used": 7.93,
+  "pb": 0.76,
+  "ev_ebitda": 5.49,
+  "fcf_yield_pct": -42.5,
+  "market_cap_cr": 7158.3
+ },
+ "piotroski": {
+  "score": 5,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": false,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 6.07,
+  "zone": "safe"
+ }
+}

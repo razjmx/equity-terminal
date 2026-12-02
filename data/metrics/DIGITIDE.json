@@ -1,0 +1,88 @@
+{
+ "symbol": "DIGITIDE",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "short history"
+ ],
+ "flags": [
+  "short history",
+  "one-off items removed from profit"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 838.1,
+  "implied_cr": 822.4,
+  "ratio": 1.02,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 4.4,
+ "snapshot_cr": {
+  "rev": 3080.2,
+  "ni": -16.4,
+  "ebit": 80.2,
+  "ta": 2035.9,
+  "eq": 838.1,
+  "debt": 530.8,
+  "fcf": 157.2,
+  "ni_core": 30.6,
+  "ebit_core": 135.7,
+  "operating_income": 135.7
+ },
+ "ratios": {
+  "roe_pct": 3.6,
+  "roa_pct": 1.5,
+  "net_margin_pct": 1.0,
+  "ebit_margin_pct": 2.6,
+  "roce_pct": 5.9,
+  "fcf_margin_pct": 5.1,
+  "debt_equity": 0.63,
+  "interest_cover": 1.65,
+  "current_ratio": 1.47,
+  "asset_turnover": 1.51
+ },
+ "ratios_reported": {
+  "roe_pct": -2.0,
+  "roa_pct": -0.8,
+  "net_margin_pct": -0.5
+ },
+ "dupont": {
+  "net_margin_pct": 1.0,
+  "asset_turnover": 1.51,
+  "equity_multiplier": 2.43
+ },
+ "growth": {
+  "years_used": 1,
+  "revenue_cagr_pct": -5.8,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": 28.47,
+  "pe_used": 28.47,
+  "pb": 1.04,
+  "ev_ebitda": 3.9,
+  "fcf_yield_pct": 18.0,
+  "market_cap_cr": 870.9
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 2.11,
+  "zone": "grey"
+ }
+}

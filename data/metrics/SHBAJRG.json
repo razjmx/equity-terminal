@@ -1,0 +1,81 @@
+{
+ "symbol": "SHBAJRG",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "core EBIT 84% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 383.7,
+  "implied_cr": 406.5,
+  "ratio": 0.94,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 0.3,
+ "snapshot_cr": {
+  "rev": 269.7,
+  "ni": 44.3,
+  "ebit": 4.5,
+  "ta": 530.6,
+  "eq": 383.7,
+  "debt": 104.0,
+  "fcf": -26.6,
+  "ni_core": 44.3,
+  "ebit_core": 0.7,
+  "operating_income": 0.7
+ },
+ "ratios": {
+  "roe_pct": 11.5,
+  "roa_pct": 8.3,
+  "net_margin_pct": 16.4,
+  "ebit_margin_pct": 1.7,
+  "roce_pct": 1.1,
+  "fcf_margin_pct": -9.9,
+  "debt_equity": 0.27,
+  "interest_cover": 6.23,
+  "current_ratio": 1.16,
+  "asset_turnover": 0.51
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 16.4,
+  "asset_turnover": 0.51,
+  "equity_multiplier": 1.38
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -19.8,
+  "net_income_cagr_pct": 9.0
+ },
+ "valuation": {
+  "pe_reported": 3.42,
+  "pe_core": 3.42,
+  "pe_used": 3.42,
+  "pb": 0.39,
+  "ev_ebitda": 31.94,
+  "fcf_yield_pct": -17.6,
+  "market_cap_cr": 151.4
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 5.07,
+  "zone": "safe"
+ }
+}

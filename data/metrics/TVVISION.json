@@ -1,0 +1,81 @@
+{
+ "symbol": "TVVISION",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [],
+ "equity_check": {
+  "balance_sheet_cr": -178.3,
+  "implied_cr": null,
+  "ratio": null,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -242.6,
+ "snapshot_cr": {
+  "rev": 14.2,
+  "ni": -34.5,
+  "ebit": -34.3,
+  "ta": 18.1,
+  "eq": -178.3,
+  "debt": 109.9,
+  "fcf": 3.6,
+  "ni_core": -34.5,
+  "ebit_core": -34.3,
+  "operating_income": -34.1
+ },
+ "ratios": {
+  "roe_pct": 19.3,
+  "roa_pct": -190.9,
+  "net_margin_pct": -243.7,
+  "ebit_margin_pct": -242.6,
+  "roce_pct": 19.3,
+  "fcf_margin_pct": 25.7,
+  "debt_equity": -0.62,
+  "interest_cover": -223.53,
+  "current_ratio": 0.01,
+  "asset_turnover": 0.78
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -243.7,
+  "asset_turnover": 0.78,
+  "equity_multiplier": -0.1
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -41.7,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": -0.04,
+  "ev_ebitda": -6.0,
+  "fcf_yield_pct": 47.2,
+  "market_cap_cr": 7.7
+ },
+ "piotroski": {
+  "score": 3,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": -142.32,
+  "zone": "distress"
+ }
+}

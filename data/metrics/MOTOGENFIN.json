@@ -1,0 +1,83 @@
+{
+ "symbol": "MOTOGENFIN",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "core EBIT 101% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 222.3,
+  "implied_cr": 222.3,
+  "ratio": 1.0,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -34.2,
+ "snapshot_cr": {
+  "rev": 6.8,
+  "ni": 146.8,
+  "ebit": 160.6,
+  "ta": 306.7,
+  "eq": 222.3,
+  "debt": 0.0,
+  "fcf": -44.7,
+  "ni_core": 146.8,
+  "ebit_core": -2.3,
+  "operating_income": -2.3
+ },
+ "ratios": {
+  "roe_pct": 66.0,
+  "roa_pct": 47.9,
+  "net_margin_pct": 2145.3,
+  "ebit_margin_pct": 2347.0,
+  "roce_pct": 71.0,
+  "fcf_margin_pct": -653.7,
+  "debt_equity": 0.0,
+  "interest_cover": 668.26,
+  "current_ratio": 3.38,
+  "asset_turnover": 0.02
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 2145.3,
+  "asset_turnover": 0.02,
+  "equity_multiplier": 1.38
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 8.0,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": 0.65,
+  "pe_core": 0.65,
+  "pe_used": 0.65,
+  "pb": 0.43,
+  "ev_ebitda": -0.38,
+  "fcf_yield_pct": -46.9,
+  "market_cap_cr": 95.4
+ },
+ "piotroski": {
+  "score": 5,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 11.65,
+  "zone": "safe"
+ }
+}

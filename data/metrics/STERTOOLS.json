@@ -1,0 +1,86 @@
+{
+ "symbol": "STERTOOLS",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "one-off items removed from profit",
+  "core EBIT 32% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 526.3,
+  "implied_cr": 529.3,
+  "ratio": 0.99,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 4.8,
+ "snapshot_cr": {
+  "rev": 810.8,
+  "ni": 29.3,
+  "ebit": 57.5,
+  "ta": 821.1,
+  "eq": 526.3,
+  "debt": 146.7,
+  "fcf": 1.3,
+  "ni_core": 22.1,
+  "ebit_core": 39.0,
+  "operating_income": 39.0
+ },
+ "ratios": {
+  "roe_pct": 4.2,
+  "roa_pct": 2.7,
+  "net_margin_pct": 2.7,
+  "ebit_margin_pct": 7.1,
+  "roce_pct": 9.7,
+  "fcf_margin_pct": 0.2,
+  "debt_equity": 0.28,
+  "interest_cover": 5.85,
+  "current_ratio": 1.97,
+  "asset_turnover": 0.99
+ },
+ "ratios_reported": {
+  "roe_pct": 5.6,
+  "roa_pct": 3.6,
+  "net_margin_pct": 3.6
+ },
+ "dupont": {
+  "net_margin_pct": 2.7,
+  "asset_turnover": 0.99,
+  "equity_multiplier": 1.56
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 2.1,
+  "net_income_cagr_pct": -15.1
+ },
+ "valuation": {
+  "pe_reported": 26.45,
+  "pe_core": 35.1,
+  "pe_used": 35.1,
+  "pb": 1.47,
+  "ev_ebitda": 7.88,
+  "fcf_yield_pct": 0.2,
+  "market_cap_cr": 775.7
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 5.83,
+  "zone": "safe"
+ }
+}

@@ -1,0 +1,81 @@
+{
+ "symbol": "RAMKY",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "core EBIT 39% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 2162.4,
+  "implied_cr": 2285.9,
+  "ratio": 0.95,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 13.9,
+ "snapshot_cr": {
+  "rev": 1846.5,
+  "ni": 271.1,
+  "ebit": 422.4,
+  "ta": 4123.9,
+  "eq": 2162.4,
+  "debt": 591.2,
+  "fcf": -298.6,
+  "ni_core": 271.1,
+  "ebit_core": 256.2,
+  "operating_income": 256.2
+ },
+ "ratios": {
+  "roe_pct": 12.5,
+  "roa_pct": 6.6,
+  "net_margin_pct": 14.7,
+  "ebit_margin_pct": 22.9,
+  "roce_pct": 15.4,
+  "fcf_margin_pct": -16.2,
+  "debt_equity": 0.27,
+  "interest_cover": 6.18,
+  "current_ratio": 1.57,
+  "asset_turnover": 0.45
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 14.7,
+  "asset_turnover": 0.45,
+  "equity_multiplier": 1.91
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 2.7,
+  "net_income_cagr_pct": -38.1
+ },
+ "valuation": {
+  "pe_reported": 9.54,
+  "pe_core": 9.54,
+  "pe_used": 9.54,
+  "pb": 1.2,
+  "ev_ebitda": 6.31,
+  "fcf_yield_pct": -11.5,
+  "market_cap_cr": 2585.9
+ },
+ "piotroski": {
+  "score": 5,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 4.31,
+  "zone": "safe"
+ }
+}

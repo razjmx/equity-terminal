@@ -1,0 +1,86 @@
+{
+ "symbol": "MAHLOG",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "one-off items removed from profit",
+  "P/E 165 not meaningful, shown blank"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 1174.8,
+  "implied_cr": 1203.0,
+  "ratio": 0.98,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 1.7,
+ "snapshot_cr": {
+  "rev": 6999.3,
+  "ni": 2.3,
+  "ebit": 108.2,
+  "ta": 3108.0,
+  "eq": 1174.8,
+  "debt": 649.8,
+  "fcf": 114.6,
+  "ni_core": 22.3,
+  "ebit_core": 122.2,
+  "operating_income": 122.2
+ },
+ "ratios": {
+  "roe_pct": 1.9,
+  "roa_pct": 0.7,
+  "net_margin_pct": 0.3,
+  "ebit_margin_pct": 1.5,
+  "roce_pct": 6.4,
+  "fcf_margin_pct": 1.6,
+  "debt_equity": 0.55,
+  "interest_cover": 1.44,
+  "current_ratio": 1.16,
+  "asset_turnover": 2.25
+ },
+ "ratios_reported": {
+  "roe_pct": 0.2,
+  "roa_pct": 0.1,
+  "net_margin_pct": 0.0
+ },
+ "dupont": {
+  "net_margin_pct": 0.3,
+  "asset_turnover": 2.25,
+  "equity_multiplier": 2.65
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 11.0,
+  "net_income_cagr_pct": -55.7
+ },
+ "valuation": {
+  "pe_reported": 1600.58,
+  "pe_core": 164.64,
+  "pe_used": null,
+  "pb": 3.12,
+  "ev_ebitda": 10.34,
+  "fcf_yield_pct": 3.1,
+  "market_cap_cr": 3665.3
+ },
+ "piotroski": {
+  "score": 7,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": false,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 1.6,
+  "zone": "grey"
+ }
+}

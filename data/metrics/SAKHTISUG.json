@@ -1,0 +1,82 @@
+{
+ "symbol": "SAKHTISUG",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "recurring unusual items kept in profit",
+  "core EBIT 58% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 228.2,
+  "implied_cr": 256.7,
+  "ratio": 0.89,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 6.9,
+ "snapshot_cr": {
+  "rev": 841.4,
+  "ni": 28.1,
+  "ebit": 136.5,
+  "ta": 1438.0,
+  "eq": 228.2,
+  "debt": 720.3,
+  "fcf": -22.7,
+  "ni_core": 28.1,
+  "ebit_core": 57.8,
+  "operating_income": 57.8
+ },
+ "ratios": {
+  "roe_pct": 12.3,
+  "roa_pct": 2.0,
+  "net_margin_pct": 3.3,
+  "ebit_margin_pct": 16.2,
+  "roce_pct": 15.5,
+  "fcf_margin_pct": -2.7,
+  "debt_equity": 3.16,
+  "interest_cover": 1.39,
+  "current_ratio": 0.7,
+  "asset_turnover": 0.59
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 3.3,
+  "asset_turnover": 0.59,
+  "equity_multiplier": 6.3
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -7.1,
+  "net_income_cagr_pct": -59.3
+ },
+ "valuation": {
+  "pe_reported": 8.69,
+  "pe_core": 8.69,
+  "pe_used": 8.69,
+  "pb": 1.07,
+  "ev_ebitda": 5.49,
+  "fcf_yield_pct": -9.3,
+  "market_cap_cr": 244.6
+ },
+ "piotroski": {
+  "score": 3,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": false,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": -0.35,
+  "zone": "distress"
+ }
+}

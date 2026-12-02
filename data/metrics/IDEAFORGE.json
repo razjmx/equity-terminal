@@ -1,0 +1,88 @@
+{
+ "symbol": "IDEAFORGE",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "equity check mismatch (ratio 0.54); figures NOT changed",
+  "one-off items removed from profit"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 599.0,
+  "implied_cr": 1104.9,
+  "ratio": 0.54,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -16.5,
+ "snapshot_cr": {
+  "rev": 226.1,
+  "ni": -17.0,
+  "ebit": -16.1,
+  "ta": 798.7,
+  "eq": 599.0,
+  "debt": 83.7,
+  "fcf": -151.8,
+  "ni_core": -27.9,
+  "ebit_core": -37.2,
+  "operating_income": -37.2
+ },
+ "ratios": {
+  "roe_pct": -4.6,
+  "roa_pct": -3.5,
+  "net_margin_pct": -12.3,
+  "ebit_margin_pct": -7.1,
+  "roce_pct": -2.6,
+  "fcf_margin_pct": -67.1,
+  "debt_equity": 0.14,
+  "interest_cover": -4.16,
+  "current_ratio": 2.62,
+  "asset_turnover": 0.28
+ },
+ "ratios_reported": {
+  "roe_pct": -2.8,
+  "roa_pct": -2.1,
+  "net_margin_pct": -7.5
+ },
+ "dupont": {
+  "net_margin_pct": -12.3,
+  "asset_turnover": 0.28,
+  "equity_multiplier": 1.33
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 10.3,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 6.99,
+  "ev_ebitda": 154.25,
+  "fcf_yield_pct": -3.6,
+  "market_cap_cr": 4185.3
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 5.48,
+  "zone": "safe"
+ }
+}

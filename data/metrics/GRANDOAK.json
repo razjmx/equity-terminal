@@ -1,0 +1,88 @@
+{
+ "symbol": "GRANDOAK",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "equity check mismatch (ratio 0.29); figures NOT changed",
+  "one-off items removed from profit",
+  "core EBIT 76% below reported EBIT",
+  "P/E 24875 not meaningful, shown blank"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 849.4,
+  "implied_cr": 2928.0,
+  "ratio": 0.29,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 3.0,
+ "snapshot_cr": {
+  "rev": 0.3,
+  "ni": 0.1,
+  "ebit": 0.0,
+  "ta": 3499.5,
+  "eq": 849.4,
+  "debt": 2650.0,
+  "fcf": -43.5,
+  "ni_core": 0.1,
+  "ebit_core": 0.0,
+  "operating_income": 0.0
+ },
+ "ratios": {
+  "roe_pct": 0.0,
+  "roa_pct": 0.0,
+  "net_margin_pct": 25.2,
+  "ebit_margin_pct": 12.1,
+  "roce_pct": 0.0,
+  "fcf_margin_pct": -17328.0,
+  "debt_equity": 3.12,
+  "interest_cover": null,
+  "current_ratio": 2018.99,
+  "asset_turnover": 0.0
+ },
+ "ratios_reported": {
+  "roe_pct": 0.0,
+  "roa_pct": 0.0,
+  "net_margin_pct": 32.1
+ },
+ "dupont": {
+  "net_margin_pct": 25.2,
+  "asset_turnover": 0.0,
+  "equity_multiplier": 4.12
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": null,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": 19561.39,
+  "pe_core": 24875.22,
+  "pe_used": null,
+  "pb": 1.85,
+  "ev_ebitda": 139362.42,
+  "fcf_yield_pct": -2.8,
+  "market_cap_cr": 1572.7
+ },
+ "piotroski": {
+  "score": 7,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 0.41,
+  "zone": "distress"
+ }
+}

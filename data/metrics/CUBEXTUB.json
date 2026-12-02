@@ -1,0 +1,81 @@
+{
+ "symbol": "CUBEXTUB",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "core EBIT 61% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 83.3,
+  "implied_cr": 83.3,
+  "ratio": 1.0,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 1.9,
+ "snapshot_cr": {
+  "rev": 288.0,
+  "ni": 7.5,
+  "ebit": 13.6,
+  "ta": 207.6,
+  "eq": 83.3,
+  "debt": 43.4,
+  "fcf": 4.3,
+  "ni_core": 7.5,
+  "ebit_core": 5.3,
+  "operating_income": 5.3
+ },
+ "ratios": {
+  "roe_pct": 8.9,
+  "roa_pct": 3.6,
+  "net_margin_pct": 2.6,
+  "ebit_margin_pct": 4.7,
+  "roce_pct": 15.2,
+  "fcf_margin_pct": 1.5,
+  "debt_equity": 0.52,
+  "interest_cover": 3.45,
+  "current_ratio": 1.46,
+  "asset_turnover": 1.39
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 2.6,
+  "asset_turnover": 1.39,
+  "equity_multiplier": 2.49
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 14.7,
+  "net_income_cagr_pct": 41.2
+ },
+ "valuation": {
+  "pe_reported": 46.02,
+  "pe_core": 46.02,
+  "pe_used": 46.02,
+  "pb": 4.12,
+  "ev_ebitda": 25.76,
+  "fcf_yield_pct": 1.3,
+  "market_cap_cr": 343.1
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 3.54,
+  "zone": "safe"
+ }
+}

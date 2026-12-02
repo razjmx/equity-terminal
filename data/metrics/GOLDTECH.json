@@ -1,0 +1,85 @@
+{
+ "symbol": "GOLDTECH",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "equity check mismatch (ratio 0.65); figures NOT changed",
+  "recurring unusual items kept in profit",
+  "core EBIT 200% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 305.7,
+  "implied_cr": 468.1,
+  "ratio": 0.65,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -6.5,
+ "snapshot_cr": {
+  "rev": 135.0,
+  "ni": 8.0,
+  "ebit": 8.8,
+  "ta": 447.0,
+  "eq": 305.7,
+  "debt": 96.1,
+  "fcf": -23.0,
+  "ni_core": 8.0,
+  "ebit_core": -8.8,
+  "operating_income": -8.8
+ },
+ "ratios": {
+  "roe_pct": 2.6,
+  "roa_pct": 1.8,
+  "net_margin_pct": 5.9,
+  "ebit_margin_pct": 6.5,
+  "roce_pct": 2.5,
+  "fcf_margin_pct": -17.0,
+  "debt_equity": 0.31,
+  "interest_cover": 1.42,
+  "current_ratio": 1.18,
+  "asset_turnover": 0.3
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 5.9,
+  "asset_turnover": 0.3,
+  "equity_multiplier": 1.46
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 13.3,
+  "net_income_cagr_pct": 160.0
+ },
+ "valuation": {
+  "pe_reported": 25.27,
+  "pe_core": 25.27,
+  "pe_used": 25.27,
+  "pb": 0.66,
+  "ev_ebitda": 10.16,
+  "fcf_yield_pct": -11.3,
+  "market_cap_cr": 202.5
+ },
+ "piotroski": {
+  "score": 2,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": false,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": false,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 2.96,
+  "zone": "safe"
+ }
+}

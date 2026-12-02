@@ -1,0 +1,81 @@
+{
+ "symbol": "BGRENERGY",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [],
+ "equity_check": {
+  "balance_sheet_cr": -2860.7,
+  "implied_cr": null,
+  "ratio": null,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -179.7,
+ "snapshot_cr": {
+  "rev": 292.7,
+  "ni": -1288.1,
+  "ebit": -472.2,
+  "ta": 4310.8,
+  "eq": -2860.7,
+  "debt": 4534.6,
+  "fcf": -23.7,
+  "ni_core": -1288.1,
+  "ebit_core": -526.0,
+  "operating_income": -526.0
+ },
+ "ratios": {
+  "roe_pct": 45.0,
+  "roa_pct": -29.9,
+  "net_margin_pct": -440.1,
+  "ebit_margin_pct": -161.3,
+  "roce_pct": -27.6,
+  "fcf_margin_pct": -8.1,
+  "debt_equity": -1.59,
+  "interest_cover": -0.58,
+  "current_ratio": 1.43,
+  "asset_turnover": 0.07
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -440.1,
+  "asset_turnover": 0.07,
+  "equity_multiplier": -1.51
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -28.2,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": -0.73,
+  "ev_ebitda": -14.34,
+  "fcf_yield_pct": -1.1,
+  "market_cap_cr": 2099.9
+ },
+ "piotroski": {
+  "score": 3,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": false,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": -2.04,
+  "zone": "distress"
+ }
+}

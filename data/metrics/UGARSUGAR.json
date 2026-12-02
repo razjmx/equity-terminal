@@ -1,0 +1,81 @@
+{
+ "symbol": "UGARSUGAR",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "equity check mismatch (ratio 1.16); figures NOT changed"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 233.7,
+  "implied_cr": 201.5,
+  "ratio": 1.16,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 4.9,
+ "snapshot_cr": {
+  "rev": 1484.3,
+  "ni": 13.6,
+  "ebit": 74.5,
+  "ta": 1320.3,
+  "eq": 233.7,
+  "debt": 725.8,
+  "fcf": 19.8,
+  "ni_core": 13.6,
+  "ebit_core": 73.3,
+  "operating_income": 73.3
+ },
+ "ratios": {
+  "roe_pct": 5.8,
+  "roa_pct": 1.0,
+  "net_margin_pct": 0.9,
+  "ebit_margin_pct": 5.0,
+  "roce_pct": 24.2,
+  "fcf_margin_pct": 1.3,
+  "debt_equity": 3.11,
+  "interest_cover": 1.29,
+  "current_ratio": 0.91,
+  "asset_turnover": 1.12
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 0.9,
+  "asset_turnover": 1.12,
+  "equity_multiplier": 5.65
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -6.1,
+  "net_income_cagr_pct": -49.1
+ },
+ "valuation": {
+  "pe_reported": 32.84,
+  "pe_core": 32.84,
+  "pe_used": 32.84,
+  "pb": 1.91,
+  "ev_ebitda": 10.74,
+  "fcf_yield_pct": 4.4,
+  "market_cap_cr": 447.1
+ },
+ "piotroski": {
+  "score": 8,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 0.58,
+  "zone": "distress"
+ }
+}

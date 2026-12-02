@@ -1,0 +1,81 @@
+{
+ "symbol": "TAINWALCHM",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "core EBIT 88% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 172.2,
+  "implied_cr": 173.3,
+  "ratio": 0.99,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 8.9,
+ "snapshot_cr": {
+  "rev": 17.8,
+  "ni": 10.8,
+  "ebit": 13.3,
+  "ta": 187.5,
+  "eq": 172.2,
+  "debt": 0.0,
+  "fcf": -2.0,
+  "ni_core": 10.8,
+  "ebit_core": 1.6,
+  "operating_income": 1.6
+ },
+ "ratios": {
+  "roe_pct": 6.3,
+  "roa_pct": 5.8,
+  "net_margin_pct": 60.5,
+  "ebit_margin_pct": 74.8,
+  "roce_pct": 7.1,
+  "fcf_margin_pct": -11.3,
+  "debt_equity": 0.0,
+  "interest_cover": 7845.82,
+  "current_ratio": 8.12,
+  "asset_turnover": 0.1
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 60.5,
+  "asset_turnover": 0.1,
+  "equity_multiplier": 1.09
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 11.6,
+  "net_income_cagr_pct": 48.7
+ },
+ "valuation": {
+  "pe_reported": 17.71,
+  "pe_core": 17.71,
+  "pe_used": 17.71,
+  "pb": 1.11,
+  "ev_ebitda": 13.91,
+  "fcf_yield_pct": -1.1,
+  "market_cap_cr": 191.0
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 13.23,
+  "zone": "safe"
+ }
+}

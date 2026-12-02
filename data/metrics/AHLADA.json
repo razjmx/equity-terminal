@@ -1,0 +1,86 @@
+{
+ "symbol": "AHLADA",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "one-off items removed from profit",
+  "P/E 230 not meaningful, shown blank"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 137.3,
+  "implied_cr": 132.9,
+  "ratio": 1.03,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 3.8,
+ "snapshot_cr": {
+  "rev": 100.4,
+  "ni": 0.2,
+  "ebit": 3.7,
+  "ta": 226.5,
+  "eq": 137.3,
+  "debt": 38.4,
+  "fcf": 4.3,
+  "ni_core": 0.2,
+  "ebit_core": 3.8,
+  "operating_income": 4.5
+ },
+ "ratios": {
+  "roe_pct": 0.2,
+  "roa_pct": 0.1,
+  "net_margin_pct": 0.2,
+  "ebit_margin_pct": 3.7,
+  "roce_pct": 2.6,
+  "fcf_margin_pct": 4.3,
+  "debt_equity": 0.28,
+  "interest_cover": 1.11,
+  "current_ratio": 1.94,
+  "asset_turnover": 0.44
+ },
+ "ratios_reported": {
+  "roe_pct": 0.1,
+  "roa_pct": 0.1,
+  "net_margin_pct": 0.2
+ },
+ "dupont": {
+  "net_margin_pct": 0.2,
+  "asset_turnover": 0.44,
+  "equity_multiplier": 1.65
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -14.9,
+  "net_income_cagr_pct": -67.3
+ },
+ "valuation": {
+  "pe_reported": 279.07,
+  "pe_core": 230.26,
+  "pe_used": null,
+  "pb": 0.36,
+  "ev_ebitda": 6.5,
+  "fcf_yield_pct": 8.6,
+  "market_cap_cr": 49.8
+ },
+ "piotroski": {
+  "score": 5,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 4.8,
+  "zone": "safe"
+ }
+}

@@ -1,0 +1,81 @@
+{
+ "symbol": "PROZONER",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "equity check mismatch (ratio 0.42); figures NOT changed"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 456.4,
+  "implied_cr": 1077.6,
+  "ratio": 0.42,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 29.8,
+ "snapshot_cr": {
+  "rev": 195.2,
+  "ni": 10.7,
+  "ebit": 65.3,
+  "ta": 1418.3,
+  "eq": 456.4,
+  "debt": 657.5,
+  "fcf": 68.8,
+  "ni_core": 10.7,
+  "ebit_core": 58.1,
+  "operating_income": 58.1
+ },
+ "ratios": {
+  "roe_pct": 2.3,
+  "roa_pct": 0.8,
+  "net_margin_pct": 5.5,
+  "ebit_margin_pct": 33.5,
+  "roce_pct": 5.7,
+  "fcf_margin_pct": 35.2,
+  "debt_equity": 1.44,
+  "interest_cover": 1.73,
+  "current_ratio": 1.97,
+  "asset_turnover": 0.14
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 5.5,
+  "asset_turnover": 0.14,
+  "equity_multiplier": 3.11
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 4.1,
+  "net_income_cagr_pct": -25.0
+ },
+ "valuation": {
+  "pe_reported": 82.64,
+  "pe_core": 82.64,
+  "pe_used": 82.64,
+  "pb": 1.94,
+  "ev_ebitda": 16.62,
+  "fcf_yield_pct": 7.8,
+  "market_cap_cr": 883.3
+ },
+ "piotroski": {
+  "score": 8,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 1.84,
+  "zone": "grey"
+ }
+}

@@ -1,0 +1,84 @@
+{
+ "symbol": "RELINFRA",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "no market cap"
+ ],
+ "flags": [
+  "recurring unusual items kept in profit",
+  "core EBIT 75% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 17872.5,
+  "implied_cr": null,
+  "ratio": null,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 7.4,
+ "snapshot_cr": {
+  "rev": 20126.6,
+  "ni": 2900.2,
+  "ebit": 5890.5,
+  "ta": 71160.2,
+  "eq": 17872.5,
+  "debt": 4936.7,
+  "fcf": 856.9,
+  "ni_core": 2900.2,
+  "ebit_core": 1494.5,
+  "operating_income": 1494.5
+ },
+ "ratios": {
+  "roe_pct": 16.2,
+  "roa_pct": 4.1,
+  "net_margin_pct": 14.4,
+  "ebit_margin_pct": 29.3,
+  "roce_pct": 15.1,
+  "fcf_margin_pct": 4.3,
+  "debt_equity": 0.28,
+  "interest_cover": 3.69,
+  "current_ratio": 0.21,
+  "asset_turnover": 0.28
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 14.4,
+  "asset_turnover": 0.28,
+  "equity_multiplier": 3.98
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -0.7,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": null,
+  "ev_ebitda": null,
+  "fcf_yield_pct": null,
+  "market_cap_cr": null
+ },
+ "piotroski": {
+  "score": 3,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": false,
+   "no_dilution": false,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": -1.13,
+  "zone": "distress"
+ }
+}

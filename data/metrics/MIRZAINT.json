@@ -1,0 +1,88 @@
+{
+ "symbol": "MIRZAINT",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "one-off items removed from profit",
+  "core EBIT 183% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 562.8,
+  "implied_cr": 556.8,
+  "ratio": 1.01,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -1.3,
+ "snapshot_cr": {
+  "rev": 499.8,
+  "ni": -0.6,
+  "ebit": 7.7,
+  "ta": 691.6,
+  "eq": 562.8,
+  "debt": 20.9,
+  "fcf": 27.2,
+  "ni_core": -9.7,
+  "ebit_core": -6.3,
+  "operating_income": -6.3
+ },
+ "ratios": {
+  "roe_pct": -1.7,
+  "roa_pct": -1.4,
+  "net_margin_pct": -1.9,
+  "ebit_margin_pct": 1.5,
+  "roce_pct": 1.3,
+  "fcf_margin_pct": 5.4,
+  "debt_equity": 0.04,
+  "interest_cover": 0.99,
+  "current_ratio": 3.67,
+  "asset_turnover": 0.72
+ },
+ "ratios_reported": {
+  "roe_pct": -0.1,
+  "roa_pct": -0.1,
+  "net_margin_pct": -0.1
+ },
+ "dupont": {
+  "net_margin_pct": -1.9,
+  "asset_turnover": 0.72,
+  "equity_multiplier": 1.23
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -6.0,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 0.65,
+  "ev_ebitda": 9.68,
+  "fcf_yield_pct": 7.5,
+  "market_cap_cr": 364.4
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 8.91,
+  "zone": "safe"
+ }
+}

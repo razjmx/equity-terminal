@@ -1,0 +1,88 @@
+{
+ "symbol": "TEXINFRA",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "one-off items removed from profit",
+  "core EBIT 140% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 1066.7,
+  "implied_cr": 1515.0,
+  "ratio": 0.7,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -40.3,
+ "snapshot_cr": {
+  "rev": 17.5,
+  "ni": 10.9,
+  "ebit": 17.8,
+  "ta": 1330.9,
+  "eq": 1066.7,
+  "debt": 28.0,
+  "fcf": -24.1,
+  "ni_core": -0.0,
+  "ebit_core": -7.0,
+  "operating_income": -7.0
+ },
+ "ratios": {
+  "roe_pct": -0.0,
+  "roa_pct": -0.0,
+  "net_margin_pct": -0.3,
+  "ebit_margin_pct": 101.8,
+  "roce_pct": 1.6,
+  "fcf_margin_pct": -138.3,
+  "debt_equity": 0.03,
+  "interest_cover": 7.54,
+  "current_ratio": 1.76,
+  "asset_turnover": 0.01
+ },
+ "ratios_reported": {
+  "roe_pct": 1.0,
+  "roa_pct": 0.8,
+  "net_margin_pct": 62.6
+ },
+ "dupont": {
+  "net_margin_pct": -0.3,
+  "asset_turnover": 0.01,
+  "equity_multiplier": 1.25
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 1.8,
+  "net_income_cagr_pct": 52.2
+ },
+ "valuation": {
+  "pe_reported": 142.56,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 1.46,
+  "ev_ebitda": 65.85,
+  "fcf_yield_pct": -1.5,
+  "market_cap_cr": 1558.2
+ },
+ "piotroski": {
+  "score": 7,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 5.52,
+  "zone": "safe"
+ }
+}

@@ -1,0 +1,88 @@
+{
+ "symbol": "PREMCO",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "no market cap"
+ ],
+ "flags": [
+  "one-off items removed from profit",
+  "core EBIT 61% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 100.5,
+  "implied_cr": null,
+  "ratio": null,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 4.0,
+ "snapshot_cr": {
+  "rev": 93.0,
+  "ni": 6.0,
+  "ebit": 9.5,
+  "ta": 129.9,
+  "eq": 100.5,
+  "debt": 17.9,
+  "fcf": 15.9,
+  "ni_core": 2.3,
+  "ebit_core": 3.7,
+  "operating_income": 3.7
+ },
+ "ratios": {
+  "roe_pct": 2.3,
+  "roa_pct": 1.8,
+  "net_margin_pct": 2.5,
+  "ebit_margin_pct": 10.2,
+  "roce_pct": 8.2,
+  "fcf_margin_pct": 17.1,
+  "debt_equity": 0.18,
+  "interest_cover": 4.27,
+  "current_ratio": 4.93,
+  "asset_turnover": 0.72
+ },
+ "ratios_reported": {
+  "roe_pct": 6.0,
+  "roa_pct": 4.6,
+  "net_margin_pct": 6.4
+ },
+ "dupont": {
+  "net_margin_pct": 2.5,
+  "asset_turnover": 0.72,
+  "equity_multiplier": 1.29
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 0.4,
+  "net_income_cagr_pct": -14.1
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": null,
+  "ev_ebitda": null,
+  "fcf_yield_pct": null,
+  "market_cap_cr": null
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 8.51,
+  "zone": "safe"
+ }
+}

@@ -1,0 +1,218 @@
+{
+ "symbol": "CENTRUM",
+ "latest_fy": "2026-03-31",
+ "status": "not meaningful",
+ "reliability": "not meaningful",
+ "price": 20.21,
+ "fair_value": null,
+ "fair_low": null,
+ "fair_high": null,
+ "upside_pct": null,
+ "flags": [
+  "margin swing: latest core EBIT margin 15.2% vs 3-year average 23.9% (possible peak or trough)",
+  "investments large: Rs 2,769 cr is 282% of market cap, verify",
+  "growth gap: 2-year growth differs from 3-year CAGR (37.3%) by over 10 points",
+  "wacc clamped: 7.2% to 9.0%",
+  "low return: ROIC 2.8% below WACC 9.0%",
+  "not meaningful: negative equity value"
+ ],
+ "assumptions": {
+  "rf_pct": 7.2,
+  "erp_pct": 6.0,
+  "beta_raw": 1.14,
+  "beta_used": 1.09,
+  "beta_weeks": 156,
+  "cost_of_equity_pct": 13.74,
+  "wacc_pct": 9.0,
+  "terminal_growth_pct": 6.5,
+  "tax_pct": 25.0,
+  "forecast_years": 10,
+  "hold_years": 3,
+  "growth_years": 2,
+  "historic_growth_pct": 24.2,
+  "first_year_growth_pct": 24.2,
+  "ebit_margin_pct": 15.2,
+  "margin_basis": "latest",
+  "sales_to_capital": 0.5,
+  "roic_now_pct": 2.8,
+  "mid_year": true,
+  "roll_forward_years": 0.68,
+  "roll_factor": 1.091
+ },
+ "projection_cr": [
+  {
+   "year": 1,
+   "growth_pct": 24.2,
+   "revenue": 3905.0,
+   "nopat": 445.0,
+   "reinvestment": 1524.0,
+   "fcff": -1079.0
+  },
+  {
+   "year": 2,
+   "growth_pct": 24.2,
+   "revenue": 4852.0,
+   "nopat": 553.0,
+   "reinvestment": 1894.0,
+   "fcff": -1341.0
+  },
+  {
+   "year": 3,
+   "growth_pct": 24.2,
+   "revenue": 6028.0,
+   "nopat": 687.0,
+   "reinvestment": 2353.0,
+   "fcff": -1666.0
+  },
+  {
+   "year": 4,
+   "growth_pct": 21.7,
+   "revenue": 7337.0,
+   "nopat": 836.0,
+   "reinvestment": 2618.0,
+   "fcff": -1781.0
+  },
+  {
+   "year": 5,
+   "growth_pct": 19.2,
+   "revenue": 8744.0,
+   "nopat": 997.0,
+   "reinvestment": 2814.0,
+   "fcff": -1817.0
+  },
+  {
+   "year": 6,
+   "growth_pct": 16.6,
+   "revenue": 10199.0,
+   "nopat": 1163.0,
+   "reinvestment": 2911.0,
+   "fcff": -1748.0
+  },
+  {
+   "year": 7,
+   "growth_pct": 14.1,
+   "revenue": 11638.0,
+   "nopat": 1327.0,
+   "reinvestment": 2878.0,
+   "fcff": -1551.0
+  },
+  {
+   "year": 8,
+   "growth_pct": 11.6,
+   "revenue": 12985.0,
+   "nopat": 1480.0,
+   "reinvestment": 2693.0,
+   "fcff": -1213.0
+  },
+  {
+   "year": 9,
+   "growth_pct": 9.0,
+   "revenue": 14158.0,
+   "nopat": 1614.0,
+   "reinvestment": 2347.0,
+   "fcff": -733.0
+  },
+  {
+   "year": 10,
+   "growth_pct": 6.5,
+   "revenue": 15078.0,
+   "nopat": 1719.0,
+   "reinvestment": 1841.0,
+   "fcff": -122.0
+  }
+ ],
+ "terminal": {
+  "roic_pct": 9.0,
+  "fcff_cr": 509.0,
+  "pv_share_of_ev_pct": -5979.8
+ },
+ "bridge_cr": {
+  "enterprise_value": -150.0,
+  "debt": 16058.0,
+  "cash": 1926.0,
+  "investments": 2769.0,
+  "minority": 1006.0,
+  "equity_value": -12518.0,
+  "shares_cr": 48.657,
+  "market_cap": 983.0
+ },
+ "sensitivity": {
+  "wacc_pct": [
+   7.0,
+   8.0,
+   9.0,
+   10.0,
+   11.0
+  ],
+  "terminal_growth_pct": [
+   5.5,
+   6.0,
+   6.5,
+   7.0,
+   7.5
+  ],
+  "fair_value": [
+   [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    -242.3,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    -279.3,
+    -280.0,
+    -280.8,
+    null,
+    null
+   ],
+   [
+    -306.4,
+    -307.6,
+    -308.8,
+    -310.0,
+    -311.2
+   ],
+   [
+    -326.6,
+    -328.1,
+    -329.6,
+    -331.1,
+    -332.6
+   ]
+  ]
+ },
+ "reverse_dcf": {
+  "implied_first_year_growth_pct": null,
+  "implied_ebit_margin_pct": 25.7,
+  "implied_discount_rate_pct": null,
+  "implied_rate_note": "not meaningful",
+  "note": "growth outside -10% to 60%"
+ },
+ "model": {
+  "rev": 3142.6,
+  "margin": 0.152,
+  "tax": 0.25,
+  "s2c": 0.5,
+  "g1": 0.24249776634424447,
+  "wacc": 0.09,
+  "terminal_g": 0.065,
+  "n": 10,
+  "hold_years": 3,
+  "roic_cap": 0.2,
+  "debt": 16057.7027,
+  "cash": 1926.2316,
+  "invest": 2769.4917,
+  "minority": 1005.9767,
+  "shares_cr": 48.65681163780307,
+  "roll": 1.09143687635791,
+  "mid_year": true
+ }
+}

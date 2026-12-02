@@ -1,0 +1,89 @@
+{
+ "symbol": "COCKERILL",
+ "latest_fy": "2025-12-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "currency mismatch"
+ ],
+ "flags": [
+  "currency or units mismatch (equity ratio -2.20); market-cap multiples blanked",
+  "one-off items removed from profit",
+  "P/E 209 not meaningful, shown blank"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 210.1,
+  "implied_cr": -95.7,
+  "ratio": -2.2,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 5.6,
+ "snapshot_cr": {
+  "rev": 355.3,
+  "ni": 10.3,
+  "ebit": 12.1,
+  "ta": 685.3,
+  "eq": 210.1,
+  "debt": 5.3,
+  "fcf": 152.8,
+  "ni_core": 17.5,
+  "ebit_core": 19.9,
+  "operating_income": 19.9
+ },
+ "ratios": {
+  "roe_pct": 8.3,
+  "roa_pct": 2.5,
+  "net_margin_pct": 4.9,
+  "ebit_margin_pct": 3.4,
+  "roce_pct": 5.2,
+  "fcf_margin_pct": 43.0,
+  "debt_equity": 0.03,
+  "interest_cover": 15.81,
+  "current_ratio": 1.33,
+  "asset_turnover": 0.52
+ },
+ "ratios_reported": {
+  "roe_pct": 4.9,
+  "roa_pct": 1.5,
+  "net_margin_pct": 2.9
+ },
+ "dupont": {
+  "net_margin_pct": 4.9,
+  "asset_turnover": 0.52,
+  "equity_multiplier": 3.26
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -1.6,
+  "net_income_cagr_pct": 30.5
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": null,
+  "ev_ebitda": null,
+  "fcf_yield_pct": null,
+  "market_cap_cr": 3651.8
+ },
+ "piotroski": {
+  "score": 8,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 2.48,
+  "zone": "grey"
+ }
+}

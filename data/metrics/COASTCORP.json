@@ -1,0 +1,81 @@
+{
+ "symbol": "COASTCORP",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "core EBIT 31% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 283.7,
+  "implied_cr": 283.7,
+  "ratio": 1.0,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 5.1,
+ "snapshot_cr": {
+  "rev": 904.9,
+  "ni": 26.7,
+  "ebit": 66.3,
+  "ta": 841.0,
+  "eq": 283.7,
+  "debt": 480.9,
+  "fcf": -166.7,
+  "ni_core": 26.7,
+  "ebit_core": 46.0,
+  "operating_income": 46.0
+ },
+ "ratios": {
+  "roe_pct": 9.4,
+  "roa_pct": 3.2,
+  "net_margin_pct": 2.9,
+  "ebit_margin_pct": 7.3,
+  "roce_pct": 15.9,
+  "fcf_margin_pct": -18.4,
+  "debt_equity": 1.7,
+  "interest_cover": 2.11,
+  "current_ratio": 1.13,
+  "asset_turnover": 1.08
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 2.9,
+  "asset_turnover": 1.08,
+  "equity_multiplier": 2.96
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 39.0,
+  "net_income_cagr_pct": 58.5
+ },
+ "valuation": {
+  "pe_reported": 8.58,
+  "pe_core": 8.58,
+  "pe_used": 8.58,
+  "pb": 0.81,
+  "ev_ebitda": 7.81,
+  "fcf_yield_pct": -72.9,
+  "market_cap_cr": 228.8
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 2.25,
+  "zone": "grey"
+ }
+}

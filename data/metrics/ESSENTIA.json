@@ -1,0 +1,87 @@
+{
+ "symbol": "ESSENTIA",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "equity check mismatch (ratio 0.61); figures NOT changed",
+  "one-off items removed from profit",
+  "core EBIT 86% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 169.9,
+  "implied_cr": 279.3,
+  "ratio": 0.61,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 0.1,
+ "snapshot_cr": {
+  "rev": 473.6,
+  "ni": 0.3,
+  "ebit": 3.8,
+  "ta": 250.0,
+  "eq": 169.9,
+  "debt": 43.6,
+  "fcf": -61.7,
+  "ni_core": 2.6,
+  "ebit_core": 0.5,
+  "operating_income": 0.5
+ },
+ "ratios": {
+  "roe_pct": 1.5,
+  "roa_pct": 1.0,
+  "net_margin_pct": 0.6,
+  "ebit_margin_pct": 0.8,
+  "roce_pct": 2.1,
+  "fcf_margin_pct": -13.0,
+  "debt_equity": 0.26,
+  "interest_cover": 1.18,
+  "current_ratio": 2.99,
+  "asset_turnover": 1.89
+ },
+ "ratios_reported": {
+  "roe_pct": 0.2,
+  "roa_pct": 0.1,
+  "net_margin_pct": 0.1
+ },
+ "dupont": {
+  "net_margin_pct": 0.6,
+  "asset_turnover": 1.89,
+  "equity_multiplier": 1.47
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 25.2,
+  "net_income_cagr_pct": -63.5
+ },
+ "valuation": {
+  "pe_reported": 475.72,
+  "pe_core": 58.91,
+  "pe_used": 58.91,
+  "pb": 0.91,
+  "ev_ebitda": 32.05,
+  "fcf_yield_pct": -39.9,
+  "market_cap_cr": 154.5
+ },
+ "piotroski": {
+  "score": 3,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": false,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 5.99,
+  "zone": "safe"
+ }
+}

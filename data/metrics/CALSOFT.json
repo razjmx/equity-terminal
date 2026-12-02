@@ -1,0 +1,81 @@
+{
+ "symbol": "CALSOFT",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "equity check mismatch (ratio 2.11); figures NOT changed"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 41.3,
+  "implied_cr": 19.6,
+  "ratio": 2.11,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 72.9,
+ "snapshot_cr": {
+  "rev": 19.7,
+  "ni": 10.6,
+  "ebit": 14.3,
+  "ta": 49.6,
+  "eq": 41.3,
+  "debt": 1.6,
+  "fcf": -3.0,
+  "ni_core": 10.6,
+  "ebit_core": 14.3,
+  "operating_income": 14.3
+ },
+ "ratios": {
+  "roe_pct": 25.7,
+  "roa_pct": 21.4,
+  "net_margin_pct": 54.1,
+  "ebit_margin_pct": 72.9,
+  "roce_pct": 34.7,
+  "fcf_margin_pct": -15.1,
+  "debt_equity": 0.04,
+  "interest_cover": null,
+  "current_ratio": 5.71,
+  "asset_turnover": 0.4
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 54.1,
+  "asset_turnover": 0.4,
+  "equity_multiplier": 1.2
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 92.3,
+  "net_income_cagr_pct": 263.5
+ },
+ "valuation": {
+  "pe_reported": 14.16,
+  "pe_core": 14.16,
+  "pe_used": 14.16,
+  "pb": 3.65,
+  "ev_ebitda": 10.21,
+  "fcf_yield_pct": -2.0,
+  "market_cap_cr": 150.5
+ },
+ "piotroski": {
+  "score": 5,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 6.38,
+  "zone": "safe"
+ }
+}

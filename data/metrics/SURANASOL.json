@@ -1,0 +1,88 @@
+{
+ "symbol": "SURANASOL",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "one-off items removed from profit",
+  "core EBIT 393% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 57.5,
+  "implied_cr": 62.4,
+  "ratio": 0.92,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -23.1,
+ "snapshot_cr": {
+  "rev": 20.8,
+  "ni": 1.2,
+  "ebit": 1.6,
+  "ta": 67.4,
+  "eq": 57.5,
+  "debt": null,
+  "fcf": -10.5,
+  "ni_core": -0.4,
+  "ebit_core": -4.8,
+  "operating_income": -4.8
+ },
+ "ratios": {
+  "roe_pct": -0.6,
+  "roa_pct": -0.5,
+  "net_margin_pct": -1.7,
+  "ebit_margin_pct": 7.9,
+  "roce_pct": 2.9,
+  "fcf_margin_pct": -50.4,
+  "debt_equity": null,
+  "interest_cover": 19.55,
+  "current_ratio": 3.2,
+  "asset_turnover": 0.31
+ },
+ "ratios_reported": {
+  "roe_pct": 2.2,
+  "roa_pct": 1.8,
+  "net_margin_pct": 6.0
+ },
+ "dupont": {
+  "net_margin_pct": -1.7,
+  "asset_turnover": 0.31,
+  "equity_multiplier": 1.17
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -21.0,
+  "net_income_cagr_pct": -18.4
+ },
+ "valuation": {
+  "pe_reported": 87.8,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 1.89,
+  "ev_ebitda": null,
+  "fcf_yield_pct": -9.6,
+  "market_cap_cr": 108.8
+ },
+ "piotroski": {
+  "score": 5,
+  "tested": 8,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": null,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 9.07,
+  "zone": "safe"
+ }
+}

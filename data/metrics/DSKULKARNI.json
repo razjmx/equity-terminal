@@ -1,0 +1,84 @@
+{
+ "symbol": "DSKULKARNI",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "recurring unusual items kept in profit",
+  "core EBIT 101% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": -128.8,
+  "implied_cr": null,
+  "ratio": null,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": null,
+ "snapshot_cr": {
+  "rev": 0.0,
+  "ni": -0.4,
+  "ebit": 55.8,
+  "ta": 926.0,
+  "eq": -128.8,
+  "debt": 543.1,
+  "fcf": 32.7,
+  "ni_core": -0.4,
+  "ebit_core": -0.4,
+  "operating_income": -0.4
+ },
+ "ratios": {
+  "roe_pct": 0.3,
+  "roa_pct": -0.0,
+  "net_margin_pct": null,
+  "ebit_margin_pct": null,
+  "roce_pct": 11.3,
+  "fcf_margin_pct": null,
+  "debt_equity": -4.22,
+  "interest_cover": 0.99,
+  "current_ratio": 2.05,
+  "asset_turnover": 0.0
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": null,
+  "asset_turnover": 0.0,
+  "equity_multiplier": -7.19
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": null,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": -0.44,
+  "ev_ebitda": 10.69,
+  "fcf_yield_pct": 58.2,
+  "market_cap_cr": 56.2
+ },
+ "piotroski": {
+  "score": 3,
+  "tested": 8,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": null,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 1.84,
+  "zone": "grey"
+ }
+}

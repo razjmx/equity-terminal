@@ -1,0 +1,89 @@
+{
+ "symbol": "MORARJEE",
+ "latest_fy": "2023-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive",
+  "short history"
+ ],
+ "flags": [
+  "short history",
+  "one-off items removed from profit"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": -278.3,
+  "implied_cr": null,
+  "ratio": null,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -38.1,
+ "snapshot_cr": {
+  "rev": 199.9,
+  "ni": -185.3,
+  "ebit": -108.9,
+  "ta": 503.8,
+  "eq": -278.3,
+  "debt": 512.2,
+  "fcf": 7.4,
+  "ni_core": -162.4,
+  "ebit_core": -76.2,
+  "operating_income": -73.3
+ },
+ "ratios": {
+  "roe_pct": 58.3,
+  "roa_pct": -32.2,
+  "net_margin_pct": -81.2,
+  "ebit_margin_pct": -54.5,
+  "roce_pct": 55.1,
+  "fcf_margin_pct": 3.7,
+  "debt_equity": -1.84,
+  "interest_cover": -1.43,
+  "current_ratio": 0.12,
+  "asset_turnover": 0.4
+ },
+ "ratios_reported": {
+  "roe_pct": 66.6,
+  "roa_pct": -36.8,
+  "net_margin_pct": -92.7
+ },
+ "dupont": {
+  "net_margin_pct": -81.2,
+  "asset_turnover": 0.4,
+  "equity_multiplier": -1.81
+ },
+ "growth": {
+  "years_used": 1,
+  "revenue_cagr_pct": -24.0,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": -0.08,
+  "ev_ebitda": -6.12,
+  "fcf_yield_pct": 33.6,
+  "market_cap_cr": 22.1
+ },
+ "piotroski": {
+  "score": 3,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": -12.21,
+  "zone": "distress"
+ }
+}

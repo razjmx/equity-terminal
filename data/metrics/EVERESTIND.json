@@ -1,0 +1,87 @@
+{
+ "symbol": "EVERESTIND",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "one-off items removed from profit"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 494.5,
+  "implied_cr": 600.8,
+  "ratio": 0.82,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -4.6,
+ "snapshot_cr": {
+  "rev": 1392.3,
+  "ni": -101.7,
+  "ebit": -81.3,
+  "ta": 1210.6,
+  "eq": 494.5,
+  "debt": 226.9,
+  "fcf": 77.8,
+  "ni_core": -84.9,
+  "ebit_core": -64.1,
+  "operating_income": -64.1
+ },
+ "ratios": {
+  "roe_pct": -17.2,
+  "roa_pct": -7.0,
+  "net_margin_pct": -6.1,
+  "ebit_margin_pct": -5.8,
+  "roce_pct": -11.7,
+  "fcf_margin_pct": 5.6,
+  "debt_equity": 0.46,
+  "interest_cover": -2.69,
+  "current_ratio": 1.18,
+  "asset_turnover": 1.15
+ },
+ "ratios_reported": {
+  "roe_pct": -20.6,
+  "roa_pct": -8.4,
+  "net_margin_pct": -7.3
+ },
+ "dupont": {
+  "net_margin_pct": -6.1,
+  "asset_turnover": 1.15,
+  "equity_multiplier": 2.45
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -5.1,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 1.22,
+  "ev_ebitda": -19.47,
+  "fcf_yield_pct": 12.9,
+  "market_cap_cr": 601.6
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 1.69,
+  "zone": "grey"
+ }
+}

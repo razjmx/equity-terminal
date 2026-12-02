@@ -1,0 +1,86 @@
+{
+ "symbol": "OSWALAGRO",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "one-off items removed from profit",
+  "core EBIT 97% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 897.0,
+  "implied_cr": 917.9,
+  "ratio": 0.98,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 1.9,
+ "snapshot_cr": {
+  "rev": 19.1,
+  "ni": -22.0,
+  "ebit": 13.0,
+  "ta": 901.6,
+  "eq": 897.0,
+  "debt": 0.0,
+  "fcf": 51.4,
+  "ni_core": -18.5,
+  "ebit_core": 0.4,
+  "operating_income": 0.4
+ },
+ "ratios": {
+  "roe_pct": -2.1,
+  "roa_pct": -2.1,
+  "net_margin_pct": -97.0,
+  "ebit_margin_pct": 68.3,
+  "roce_pct": 1.5,
+  "fcf_margin_pct": 270.0,
+  "debt_equity": 0.0,
+  "interest_cover": 129.22,
+  "current_ratio": 52.82,
+  "asset_turnover": 0.02
+ },
+ "ratios_reported": {
+  "roe_pct": -2.5,
+  "roa_pct": -2.4,
+  "net_margin_pct": -115.6
+ },
+ "dupont": {
+  "net_margin_pct": -97.0,
+  "asset_turnover": 0.02,
+  "equity_multiplier": 1.01
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -12.0,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 0.44,
+  "ev_ebitda": 17.32,
+  "fcf_yield_pct": 12.9,
+  "market_cap_cr": 397.5
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 207.99,
+  "zone": "safe"
+ }
+}

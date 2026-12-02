@@ -1,0 +1,85 @@
+{
+ "symbol": "SHANKARA",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "one-off items removed from profit"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 447.3,
+  "implied_cr": 453.9,
+  "ratio": 0.99,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 1.3,
+ "snapshot_cr": {
+  "rev": 1352.6,
+  "ni": 3.8,
+  "ebit": 21.4,
+  "ta": 756.8,
+  "eq": 447.3,
+  "debt": 192.0,
+  "fcf": -166.0,
+  "ni_core": 6.3,
+  "ebit_core": 18.2,
+  "operating_income": 18.2
+ },
+ "ratios": {
+  "roe_pct": 1.4,
+  "roa_pct": 0.8,
+  "net_margin_pct": 0.5,
+  "ebit_margin_pct": 1.6,
+  "roce_pct": 4.6,
+  "fcf_margin_pct": -12.3,
+  "debt_equity": 0.43,
+  "interest_cover": 1.57,
+  "current_ratio": 1.47,
+  "asset_turnover": 1.79
+ },
+ "ratios_reported": {
+  "roe_pct": 0.9,
+  "roa_pct": 0.5,
+  "net_margin_pct": 0.3
+ },
+ "dupont": {
+  "net_margin_pct": 0.5,
+  "asset_turnover": 1.79,
+  "equity_multiplier": 1.69
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -30.5,
+  "net_income_cagr_pct": -60.7
+ },
+ "valuation": {
+  "pe_reported": 66.13,
+  "pe_core": 40.21,
+  "pe_used": 40.21,
+  "pb": 0.57,
+  "ev_ebitda": 15.0,
+  "fcf_yield_pct": -65.4,
+  "market_cap_cr": 253.9
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 3.79,
+  "zone": "safe"
+ }
+}

@@ -1,0 +1,85 @@
+{
+ "symbol": "JITFINFRA",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "one-off items removed from profit"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": -513.3,
+  "implied_cr": null,
+  "ratio": null,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 16.8,
+ "snapshot_cr": {
+  "rev": 2793.6,
+  "ni": -48.1,
+  "ebit": 435.9,
+  "ta": 5033.0,
+  "eq": -513.3,
+  "debt": 3946.0,
+  "fcf": -45.7,
+  "ni_core": -15.4,
+  "ebit_core": 468.4,
+  "operating_income": 468.4
+ },
+ "ratios": {
+  "roe_pct": 3.0,
+  "roa_pct": -0.3,
+  "net_margin_pct": -0.6,
+  "ebit_margin_pct": 15.6,
+  "roce_pct": 13.1,
+  "fcf_margin_pct": -1.6,
+  "debt_equity": -7.69,
+  "interest_cover": 1.15,
+  "current_ratio": 1.48,
+  "asset_turnover": 0.56
+ },
+ "ratios_reported": {
+  "roe_pct": 9.4,
+  "roa_pct": -1.0,
+  "net_margin_pct": -1.7
+ },
+ "dupont": {
+  "net_margin_pct": -0.6,
+  "asset_turnover": 0.56,
+  "equity_multiplier": -9.81
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 20.9,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": -1.19,
+  "ev_ebitda": 7.67,
+  "fcf_yield_pct": -7.5,
+  "market_cap_cr": 613.3
+ },
+ "piotroski": {
+  "score": 7,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 0.97,
+  "zone": "distress"
+ }
+}

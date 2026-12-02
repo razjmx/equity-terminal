@@ -1,0 +1,83 @@
+{
+ "symbol": "MVELECTRO",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "equity check mismatch (ratio 0.20); figures NOT changed"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 62.6,
+  "implied_cr": 311.3,
+  "ratio": 0.2,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -26.3,
+ "snapshot_cr": {
+  "rev": 49.4,
+  "ni": -12.6,
+  "ebit": -13.0,
+  "ta": 145.7,
+  "eq": 62.6,
+  "debt": 56.2,
+  "fcf": -75.7,
+  "ni_core": -12.6,
+  "ebit_core": -13.0,
+  "operating_income": -13.0
+ },
+ "ratios": {
+  "roe_pct": -20.2,
+  "roa_pct": -8.7,
+  "net_margin_pct": -25.6,
+  "ebit_margin_pct": -26.4,
+  "roce_pct": -16.6,
+  "fcf_margin_pct": -153.3,
+  "debt_equity": 0.9,
+  "interest_cover": -3.48,
+  "current_ratio": 1.47,
+  "asset_turnover": 0.34
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -25.6,
+  "asset_turnover": 0.34,
+  "equity_multiplier": 2.33
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -10.1,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 32.53,
+  "ev_ebitda": -216.01,
+  "fcf_yield_pct": -3.7,
+  "market_cap_cr": 2035.4
+ },
+ "piotroski": {
+  "score": 3,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": false,
+   "roa_improved": false,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 1.42,
+  "zone": "grey"
+ }
+}

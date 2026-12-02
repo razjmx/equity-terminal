@@ -1,0 +1,85 @@
+{
+ "symbol": "SAURASHCEM",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "one-off items removed from profit"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 961.6,
+  "implied_cr": 962.4,
+  "ratio": 1.0,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 0.9,
+ "snapshot_cr": {
+  "rev": 1667.5,
+  "ni": 14.4,
+  "ebit": 15.0,
+  "ta": 1587.9,
+  "eq": 961.6,
+  "debt": 106.9,
+  "fcf": 7.1,
+  "ni_core": 20.6,
+  "ebit_core": 15.8,
+  "operating_income": 15.8
+ },
+ "ratios": {
+  "roe_pct": 2.1,
+  "roa_pct": 1.3,
+  "net_margin_pct": 1.2,
+  "ebit_margin_pct": 0.9,
+  "roce_pct": 1.4,
+  "fcf_margin_pct": 0.4,
+  "debt_equity": 0.11,
+  "interest_cover": 1.78,
+  "current_ratio": 1.2,
+  "asset_turnover": 1.05
+ },
+ "ratios_reported": {
+  "roe_pct": 1.5,
+  "roa_pct": 0.9,
+  "net_margin_pct": 0.9
+ },
+ "dupont": {
+  "net_margin_pct": 1.2,
+  "asset_turnover": 1.05,
+  "equity_multiplier": 1.65
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 0.7,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": 36.81,
+  "pe_core": 25.78,
+  "pe_used": 25.78,
+  "pb": 0.55,
+  "ev_ebitda": 8.97,
+  "fcf_yield_pct": 1.3,
+  "market_cap_cr": 530.8
+ },
+ "piotroski": {
+  "score": 8,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 3.36,
+  "zone": "safe"
+ }
+}

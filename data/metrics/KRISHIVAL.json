@@ -1,0 +1,81 @@
+{
+ "symbol": "KRISHIVAL",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "core EBIT 35% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 192.6,
+  "implied_cr": 272.0,
+  "ratio": 0.71,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 6.9,
+ "snapshot_cr": {
+  "rev": 292.7,
+  "ni": 21.5,
+  "ebit": 31.0,
+  "ta": 250.2,
+  "eq": 192.6,
+  "debt": 36.2,
+  "fcf": -52.0,
+  "ni_core": 21.5,
+  "ebit_core": 20.2,
+  "operating_income": 20.2
+ },
+ "ratios": {
+  "roe_pct": 11.2,
+  "roa_pct": 8.6,
+  "net_margin_pct": 7.3,
+  "ebit_margin_pct": 10.6,
+  "roce_pct": 14.2,
+  "fcf_margin_pct": -17.8,
+  "debt_equity": 0.19,
+  "interest_cover": 12.63,
+  "current_ratio": 5.19,
+  "asset_turnover": 1.17
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 7.3,
+  "asset_turnover": 1.17,
+  "equity_multiplier": 1.3
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 61.1,
+  "net_income_cagr_pct": 47.7
+ },
+ "valuation": {
+  "pe_reported": 40.96,
+  "pe_core": 40.96,
+  "pe_used": 40.96,
+  "pb": 4.57,
+  "ev_ebitda": 23.03,
+  "fcf_yield_pct": -5.9,
+  "market_cap_cr": 879.7
+ },
+ "piotroski": {
+  "score": 3,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": false,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 8.87,
+  "zone": "safe"
+ }
+}

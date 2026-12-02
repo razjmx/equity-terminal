@@ -1,0 +1,213 @@
+{
+ "symbol": "JENBURPH",
+ "latest_fy": "2026-03-31",
+ "status": "ok",
+ "reliability": "indicative",
+ "price": 886.5,
+ "fair_value": 1114.7,
+ "fair_low": 989.2,
+ "fair_high": 1284.4,
+ "upside_pct": 25.7,
+ "flags": [
+  "beta: defaulted to 1.0 (short price history)"
+ ],
+ "assumptions": {
+  "rf_pct": 7.2,
+  "erp_pct": 6.0,
+  "beta_raw": null,
+  "beta_used": 1.0,
+  "beta_weeks": 15,
+  "cost_of_equity_pct": 13.2,
+  "wacc_pct": 13.16,
+  "terminal_growth_pct": 6.5,
+  "tax_pct": 25.0,
+  "forecast_years": 10,
+  "hold_years": 3,
+  "growth_years": 2,
+  "historic_growth_pct": 9.0,
+  "first_year_growth_pct": 9.0,
+  "ebit_margin_pct": 24.1,
+  "margin_basis": "latest",
+  "sales_to_capital": 1.24,
+  "roic_now_pct": 22.4,
+  "mid_year": true,
+  "roll_forward_years": 0.68,
+  "roll_factor": 1.088
+ },
+ "projection_cr": [
+  {
+   "year": 1,
+   "growth_pct": 9.0,
+   "revenue": 183.0,
+   "nopat": 33.0,
+   "reinvestment": 12.0,
+   "fcff": 21.0
+  },
+  {
+   "year": 2,
+   "growth_pct": 9.0,
+   "revenue": 200.0,
+   "nopat": 36.0,
+   "reinvestment": 13.0,
+   "fcff": 23.0
+  },
+  {
+   "year": 3,
+   "growth_pct": 9.0,
+   "revenue": 218.0,
+   "nopat": 39.0,
+   "reinvestment": 15.0,
+   "fcff": 25.0
+  },
+  {
+   "year": 4,
+   "growth_pct": 8.7,
+   "revenue": 237.0,
+   "nopat": 43.0,
+   "reinvestment": 15.0,
+   "fcff": 28.0
+  },
+  {
+   "year": 5,
+   "growth_pct": 8.3,
+   "revenue": 257.0,
+   "nopat": 46.0,
+   "reinvestment": 16.0,
+   "fcff": 31.0
+  },
+  {
+   "year": 6,
+   "growth_pct": 7.9,
+   "revenue": 277.0,
+   "nopat": 50.0,
+   "reinvestment": 16.0,
+   "fcff": 34.0
+  },
+  {
+   "year": 7,
+   "growth_pct": 7.6,
+   "revenue": 298.0,
+   "nopat": 54.0,
+   "reinvestment": 17.0,
+   "fcff": 37.0
+  },
+  {
+   "year": 8,
+   "growth_pct": 7.2,
+   "revenue": 319.0,
+   "nopat": 58.0,
+   "reinvestment": 17.0,
+   "fcff": 40.0
+  },
+  {
+   "year": 9,
+   "growth_pct": 6.9,
+   "revenue": 341.0,
+   "nopat": 62.0,
+   "reinvestment": 18.0,
+   "fcff": 44.0
+  },
+  {
+   "year": 10,
+   "growth_pct": 6.5,
+   "revenue": 363.0,
+   "nopat": 66.0,
+   "reinvestment": 18.0,
+   "fcff": 48.0
+  }
+ ],
+ "terminal": {
+  "roic_pct": 20.0,
+  "fcff_cr": 47.0,
+  "pv_share_of_ev_pct": 56.0
+ },
+ "bridge_cr": {
+  "enterprise_value": 391.0,
+  "debt": 2.0,
+  "cash": 47.0,
+  "investments": 16.0,
+  "minority": 0.0,
+  "equity_value": 452.0,
+  "shares_cr": 0.441,
+  "market_cap": 391.0
+ },
+ "sensitivity": {
+  "wacc_pct": [
+   11.16,
+   12.16,
+   13.16,
+   14.16,
+   15.16
+  ],
+  "terminal_growth_pct": [
+   5.5,
+   6.0,
+   6.5,
+   7.0,
+   7.5
+  ],
+  "fair_value": [
+   [
+    1389.2,
+    1451.8,
+    1527.2,
+    1619.9,
+    1737.1
+   ],
+   [
+    1199.9,
+    1238.9,
+    1284.4,
+    1338.2,
+    1402.9
+   ],
+   [
+    1060.2,
+    1085.7,
+    1114.7,
+    1147.9,
+    1186.5
+   ],
+   [
+    953.0,
+    970.1,
+    989.2,
+    1010.7,
+    1035.0
+   ],
+   [
+    868.1,
+    879.9,
+    892.8,
+    907.0,
+    922.8
+   ]
+  ]
+ },
+ "reverse_dcf": {
+  "implied_first_year_growth_pct": -0.1,
+  "implied_ebit_margin_pct": 19.8,
+  "implied_discount_rate_pct": 15.2,
+  "implied_rate_note": "",
+  "note": ""
+ },
+ "model": {
+  "rev": 168.3,
+  "margin": 0.24100000000000002,
+  "tax": 0.25,
+  "s2c": 1.2384397572275434,
+  "g1": 0.09012616628786807,
+  "wacc": 0.13159238558144973,
+  "terminal_g": 0.065,
+  "n": 10,
+  "hold_years": 3,
+  "roic_cap": 0.2,
+  "debt": 2.4882,
+  "cash": 47.3162,
+  "invest": 16.3154,
+  "minority": 0.0,
+  "shares_cr": 0.44132999435984205,
+  "roll": 1.0878927070507278,
+  "mid_year": true
+ }
+}

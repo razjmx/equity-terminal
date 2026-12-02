@@ -1,0 +1,81 @@
+{
+ "symbol": "IMPEXFERRO",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [],
+ "equity_check": {
+  "balance_sheet_cr": -321.6,
+  "implied_cr": null,
+  "ratio": null,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": null,
+ "snapshot_cr": {
+  "rev": 0.0,
+  "ni": -6.4,
+  "ebit": -6.4,
+  "ta": 159.9,
+  "eq": -321.6,
+  "debt": 267.6,
+  "fcf": 0.8,
+  "ni_core": -6.4,
+  "ebit_core": -7.4,
+  "operating_income": -7.4
+ },
+ "ratios": {
+  "roe_pct": 2.0,
+  "roa_pct": -4.0,
+  "net_margin_pct": null,
+  "ebit_margin_pct": null,
+  "roce_pct": 12.3,
+  "fcf_margin_pct": null,
+  "debt_equity": -0.83,
+  "interest_cover": -3385.32,
+  "current_ratio": 0.04,
+  "asset_turnover": 0.0
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": null,
+  "asset_turnover": 0.0,
+  "equity_multiplier": -0.5
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": null,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": -0.15,
+  "ev_ebitda": 943.91,
+  "fcf_yield_pct": 1.6,
+  "market_cap_cr": 47.8
+ },
+ "piotroski": {
+  "score": 5,
+  "tested": 8,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": null,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": -18.81,
+  "zone": "distress"
+ }
+}

@@ -1,0 +1,81 @@
+{
+ "symbol": "PANCHMAHQ",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "core EBIT 40% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 150.7,
+  "implied_cr": 159.1,
+  "ratio": 0.95,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 0.8,
+ "snapshot_cr": {
+  "rev": 383.4,
+  "ni": -2.3,
+  "ebit": 5.3,
+  "ta": 224.4,
+  "eq": 150.7,
+  "debt": 35.2,
+  "fcf": 25.4,
+  "ni_core": -2.3,
+  "ebit_core": 3.2,
+  "operating_income": 3.2
+ },
+ "ratios": {
+  "roe_pct": -1.5,
+  "roa_pct": -1.0,
+  "net_margin_pct": -0.6,
+  "ebit_margin_pct": 1.4,
+  "roce_pct": 3.3,
+  "fcf_margin_pct": 6.6,
+  "debt_equity": 0.23,
+  "interest_cover": 1.16,
+  "current_ratio": 2.56,
+  "asset_turnover": 1.71
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -0.6,
+  "asset_turnover": 1.71,
+  "equity_multiplier": 1.49
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -7.7,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 3.25,
+  "ev_ebitda": 39.62,
+  "fcf_yield_pct": 5.2,
+  "market_cap_cr": 490.3
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 6.07,
+  "zone": "safe"
+ }
+}

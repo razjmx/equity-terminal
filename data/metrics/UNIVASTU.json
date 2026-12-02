@@ -1,0 +1,81 @@
+{
+ "symbol": "UNIVASTU",
+ "latest_fy": "2025-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "equity check mismatch (ratio 0.59); figures NOT changed"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 80.0,
+  "implied_cr": 135.7,
+  "ratio": 0.59,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 15.8,
+ "snapshot_cr": {
+  "rev": 171.2,
+  "ni": 10.5,
+  "ebit": 27.8,
+  "ta": 187.6,
+  "eq": 80.0,
+  "debt": 35.2,
+  "fcf": -10.8,
+  "ni_core": 10.5,
+  "ebit_core": 27.0,
+  "operating_income": 27.0
+ },
+ "ratios": {
+  "roe_pct": 13.1,
+  "roa_pct": 5.6,
+  "net_margin_pct": 6.1,
+  "ebit_margin_pct": 16.2,
+  "roce_pct": 26.4,
+  "fcf_margin_pct": -6.3,
+  "debt_equity": 0.44,
+  "interest_cover": 6.49,
+  "current_ratio": 1.73,
+  "asset_turnover": 0.91
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 6.1,
+  "asset_turnover": 0.91,
+  "equity_multiplier": 2.35
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 42.8,
+  "net_income_cagr_pct": 26.0
+ },
+ "valuation": {
+  "pe_reported": 47.01,
+  "pe_core": 47.01,
+  "pe_used": 47.01,
+  "pb": 6.15,
+  "ev_ebitda": 18.05,
+  "fcf_yield_pct": -2.2,
+  "market_cap_cr": 492.1
+ },
+ "piotroski": {
+  "score": 5,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": false,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 4.74,
+  "zone": "safe"
+ }
+}

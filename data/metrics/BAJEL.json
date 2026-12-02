@@ -1,0 +1,85 @@
+{
+ "symbol": "BAJEL",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "one-off items removed from profit"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 747.6,
+  "implied_cr": 713.3,
+  "ratio": 1.05,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 3.2,
+ "snapshot_cr": {
+  "rev": 2758.6,
+  "ni": 20.3,
+  "ebit": 90.6,
+  "ta": 2538.5,
+  "eq": 747.6,
+  "debt": 366.8,
+  "fcf": -12.7,
+  "ni_core": 26.1,
+  "ebit_core": 89.3,
+  "operating_income": 89.3
+ },
+ "ratios": {
+  "roe_pct": 3.5,
+  "roa_pct": 1.0,
+  "net_margin_pct": 0.9,
+  "ebit_margin_pct": 3.3,
+  "roce_pct": 11.7,
+  "fcf_margin_pct": -0.5,
+  "debt_equity": 0.49,
+  "interest_cover": 1.43,
+  "current_ratio": 1.2,
+  "asset_turnover": 1.09
+ },
+ "ratios_reported": {
+  "roe_pct": 2.7,
+  "roa_pct": 0.8,
+  "net_margin_pct": 0.7
+ },
+ "dupont": {
+  "net_margin_pct": 0.9,
+  "asset_turnover": 1.09,
+  "equity_multiplier": 3.4
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 67.5,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": 85.04,
+  "pe_core": 66.13,
+  "pe_used": 66.13,
+  "pb": 2.31,
+  "ev_ebitda": 18.74,
+  "fcf_yield_pct": -0.7,
+  "market_cap_cr": 1724.3
+ },
+ "piotroski": {
+  "score": 8,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 1.66,
+  "zone": "grey"
+ }
+}

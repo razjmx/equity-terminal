@@ -1,0 +1,79 @@
+{
+ "symbol": "WELSPLSOL",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [],
+ "equity_check": {
+  "balance_sheet_cr": 456.5,
+  "implied_cr": 470.5,
+  "ratio": 0.97,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 4.4,
+ "snapshot_cr": {
+  "rev": 870.5,
+  "ni": 22.7,
+  "ebit": 46.6,
+  "ta": 870.9,
+  "eq": 456.5,
+  "debt": 35.1,
+  "fcf": 67.2,
+  "ni_core": 22.7,
+  "ebit_core": 38.2,
+  "operating_income": 38.2
+ },
+ "ratios": {
+  "roe_pct": 5.0,
+  "roa_pct": 2.6,
+  "net_margin_pct": 2.6,
+  "ebit_margin_pct": 5.4,
+  "roce_pct": 10.1,
+  "fcf_margin_pct": 7.7,
+  "debt_equity": 0.08,
+  "interest_cover": 1.92,
+  "current_ratio": 1.42,
+  "asset_turnover": 1.0
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 2.6,
+  "asset_turnover": 1.0,
+  "equity_multiplier": 1.91
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 28.3,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": 128.34,
+  "pe_core": 128.34,
+  "pe_used": 128.34,
+  "pb": 6.37,
+  "ev_ebitda": 44.05,
+  "fcf_yield_pct": 2.3,
+  "market_cap_cr": 2909.5
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 0.8,
+  "zone": "distress"
+ }
+}

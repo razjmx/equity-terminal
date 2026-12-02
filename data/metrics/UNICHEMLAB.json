@@ -1,0 +1,86 @@
+{
+ "symbol": "UNICHEMLAB",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "one-off items removed from profit",
+  "core EBIT 80% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 2717.4,
+  "implied_cr": 2785.0,
+  "ratio": 0.98,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 2.9,
+ "snapshot_cr": {
+  "rev": 2159.4,
+  "ni": 252.8,
+  "ebit": 323.9,
+  "ta": 3737.4,
+  "eq": 2717.4,
+  "debt": 500.1,
+  "fcf": -119.4,
+  "ni_core": 75.0,
+  "ebit_core": 63.6,
+  "operating_income": 63.6
+ },
+ "ratios": {
+  "roe_pct": 2.8,
+  "roa_pct": 2.0,
+  "net_margin_pct": 3.5,
+  "ebit_margin_pct": 15.0,
+  "roce_pct": 11.4,
+  "fcf_margin_pct": -5.5,
+  "debt_equity": 0.18,
+  "interest_cover": 10.29,
+  "current_ratio": 2.48,
+  "asset_turnover": 0.58
+ },
+ "ratios_reported": {
+  "roe_pct": 9.3,
+  "roa_pct": 6.8,
+  "net_margin_pct": 11.7
+ },
+ "dupont": {
+  "net_margin_pct": 3.5,
+  "asset_turnover": 0.58,
+  "equity_multiplier": 1.38
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 18.4,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": 13.34,
+  "pe_core": 44.99,
+  "pe_used": 44.99,
+  "pb": 1.24,
+  "ev_ebitda": 7.98,
+  "fcf_yield_pct": -3.5,
+  "market_cap_cr": 3372.8
+ },
+ "piotroski": {
+  "score": 5,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 8.04,
+  "zone": "safe"
+ }
+}

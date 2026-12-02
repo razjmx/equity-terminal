@@ -1,0 +1,86 @@
+{
+ "symbol": "VALIANTLAB",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "one-off items removed from profit",
+  "core EBIT 80% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 310.9,
+  "implied_cr": 349.3,
+  "ratio": 0.89,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 0.2,
+ "snapshot_cr": {
+  "rev": 237.5,
+  "ni": -3.3,
+  "ebit": 2.7,
+  "ta": 464.0,
+  "eq": 310.9,
+  "debt": 46.2,
+  "fcf": -44.6,
+  "ni_core": -4.0,
+  "ebit_core": 0.5,
+  "operating_income": 0.5
+ },
+ "ratios": {
+  "roe_pct": -1.3,
+  "roa_pct": -0.9,
+  "net_margin_pct": -1.7,
+  "ebit_margin_pct": 1.1,
+  "roce_pct": 0.8,
+  "fcf_margin_pct": -18.8,
+  "debt_equity": 0.15,
+  "interest_cover": 1.4,
+  "current_ratio": 1.91,
+  "asset_turnover": 0.51
+ },
+ "ratios_reported": {
+  "roe_pct": -1.1,
+  "roa_pct": -0.7,
+  "net_margin_pct": -1.4
+ },
+ "dupont": {
+  "net_margin_pct": -1.7,
+  "asset_turnover": 0.51,
+  "equity_multiplier": 1.49
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -10.7,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 1.63,
+  "ev_ebitda": 59.74,
+  "fcf_yield_pct": -8.8,
+  "market_cap_cr": 507.3
+ },
+ "piotroski": {
+  "score": 3,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": false,
+   "roa_improved": false,
+   "cfo_above_net_income": false,
+   "leverage_fell": true,
+   "current_ratio_improved": false,
+   "no_dilution": false,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 4.04,
+  "zone": "safe"
+ }
+}

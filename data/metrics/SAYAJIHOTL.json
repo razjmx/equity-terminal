@@ -1,0 +1,88 @@
+{
+ "symbol": "SAYAJIHOTL",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "one-off items removed from profit",
+  "core EBIT 112% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 155.3,
+  "implied_cr": 149.3,
+  "ratio": 1.04,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -0.9,
+ "snapshot_cr": {
+  "rev": 148.8,
+  "ni": -6.3,
+  "ebit": 11.0,
+  "ta": 304.6,
+  "eq": 155.3,
+  "debt": 126.7,
+  "fcf": 10.7,
+  "ni_core": -15.6,
+  "ebit_core": -1.3,
+  "operating_income": 13.3
+ },
+ "ratios": {
+  "roe_pct": -10.0,
+  "roa_pct": -5.1,
+  "net_margin_pct": -10.5,
+  "ebit_margin_pct": 7.4,
+  "roce_pct": 4.1,
+  "fcf_margin_pct": 7.2,
+  "debt_equity": 0.82,
+  "interest_cover": 0.81,
+  "current_ratio": 1.4,
+  "asset_turnover": 0.49
+ },
+ "ratios_reported": {
+  "roe_pct": -4.1,
+  "roa_pct": -2.1,
+  "net_margin_pct": -4.2
+ },
+ "dupont": {
+  "net_margin_pct": -10.5,
+  "asset_turnover": 0.49,
+  "equity_multiplier": 1.96
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 9.0,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 3.41,
+  "ev_ebitda": 17.52,
+  "fcf_yield_pct": 2.0,
+  "market_cap_cr": 529.0
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 0.74,
+  "zone": "distress"
+ }
+}

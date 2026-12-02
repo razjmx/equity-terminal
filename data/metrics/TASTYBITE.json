@@ -1,0 +1,81 @@
+{
+ "symbol": "TASTYBITE",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "core EBIT 37% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 342.0,
+  "implied_cr": 361.8,
+  "ratio": 0.95,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 6.0,
+ "snapshot_cr": {
+  "rev": 547.8,
+  "ni": 35.3,
+  "ebit": 51.9,
+  "ta": 475.1,
+  "eq": 342.0,
+  "debt": 41.9,
+  "fcf": 50.6,
+  "ni_core": 35.3,
+  "ebit_core": 32.8,
+  "operating_income": 32.8
+ },
+ "ratios": {
+  "roe_pct": 10.3,
+  "roa_pct": 7.4,
+  "net_margin_pct": 6.4,
+  "ebit_margin_pct": 9.5,
+  "roce_pct": 13.6,
+  "fcf_margin_pct": 9.2,
+  "debt_equity": 0.12,
+  "interest_cover": 11.86,
+  "current_ratio": 2.57,
+  "asset_turnover": 1.15
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 6.4,
+  "asset_turnover": 1.15,
+  "equity_multiplier": 1.39
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 4.9,
+  "net_income_cagr_pct": 5.3
+ },
+ "valuation": {
+  "pe_reported": 74.06,
+  "pe_core": 74.06,
+  "pe_used": 74.06,
+  "pb": 7.64,
+  "ev_ebitda": 31.69,
+  "fcf_yield_pct": 1.9,
+  "market_cap_cr": 2614.5
+ },
+ "piotroski": {
+  "score": 7,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 7.83,
+  "zone": "safe"
+ }
+}

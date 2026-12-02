@@ -1,0 +1,84 @@
+{
+ "symbol": "LEXUS",
+ "latest_fy": "2025-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "equity check mismatch (ratio 0.24); figures NOT changed",
+  "recurring unusual items kept in profit"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 4.4,
+  "implied_cr": 18.0,
+  "ratio": 0.24,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -3.8,
+ "snapshot_cr": {
+  "rev": 73.8,
+  "ni": -5.0,
+  "ebit": -1.4,
+  "ta": 122.2,
+  "eq": 4.4,
+  "debt": 65.2,
+  "fcf": -4.2,
+  "ni_core": -5.0,
+  "ebit_core": -2.8,
+  "operating_income": -2.8
+ },
+ "ratios": {
+  "roe_pct": -115.3,
+  "roa_pct": -4.1,
+  "net_margin_pct": -6.8,
+  "ebit_margin_pct": -1.8,
+  "roce_pct": -2.0,
+  "fcf_margin_pct": -5.7,
+  "debt_equity": 14.94,
+  "interest_cover": -0.33,
+  "current_ratio": 1.42,
+  "asset_turnover": 0.6
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -6.8,
+  "asset_turnover": 0.6,
+  "equity_multiplier": 28.02
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -18.6,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 4.65,
+  "ev_ebitda": 12.64,
+  "fcf_yield_pct": -20.8,
+  "market_cap_cr": 20.3
+ },
+ "piotroski": {
+  "score": 5,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": false,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": -0.19,
+  "zone": "distress"
+ }
+}

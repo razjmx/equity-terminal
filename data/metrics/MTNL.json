@@ -1,0 +1,81 @@
+{
+ "symbol": "MTNL",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [],
+ "equity_check": {
+  "balance_sheet_cr": -29959.8,
+  "implied_cr": null,
+  "ratio": null,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -170.9,
+ "snapshot_cr": {
+  "rev": 424.6,
+  "ni": -3107.2,
+  "ebit": -339.4,
+  "ta": 10075.6,
+  "eq": -29959.8,
+  "debt": 35444.6,
+  "fcf": 151.5,
+  "ni_core": -3107.2,
+  "ebit_core": -725.7,
+  "operating_income": -540.7
+ },
+ "ratios": {
+  "roe_pct": 10.4,
+  "roa_pct": -30.8,
+  "net_margin_pct": -731.8,
+  "ebit_margin_pct": -79.9,
+  "roce_pct": 5.5,
+  "fcf_margin_pct": 35.7,
+  "debt_equity": -1.18,
+  "interest_cover": -0.12,
+  "current_ratio": 0.35,
+  "asset_turnover": 0.04
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -731.8,
+  "asset_turnover": 0.04,
+  "equity_multiplier": -0.34
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -21.5,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": -0.05,
+  "ev_ebitda": 158.19,
+  "fcf_yield_pct": 9.6,
+  "market_cap_cr": 1576.3
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": -18.51,
+  "zone": "distress"
+ }
+}

@@ -1,0 +1,81 @@
+{
+ "symbol": "HERANBA",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [],
+ "equity_check": {
+  "balance_sheet_cr": 761.7,
+  "implied_cr": 773.4,
+  "ratio": 0.98,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -1.6,
+ "snapshot_cr": {
+  "rev": 1586.5,
+  "ni": -76.4,
+  "ebit": -24.5,
+  "ta": 1970.2,
+  "eq": 761.7,
+  "debt": 576.0,
+  "fcf": -188.3,
+  "ni_core": -76.4,
+  "ebit_core": -25.6,
+  "operating_income": -20.4
+ },
+ "ratios": {
+  "roe_pct": -10.0,
+  "roa_pct": -3.9,
+  "net_margin_pct": -4.8,
+  "ebit_margin_pct": -1.5,
+  "roce_pct": -2.8,
+  "fcf_margin_pct": -11.9,
+  "debt_equity": 0.76,
+  "interest_cover": -0.53,
+  "current_ratio": 1.08,
+  "asset_turnover": 0.81
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -4.8,
+  "asset_turnover": 0.81,
+  "equity_multiplier": 2.59
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": 6.6,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 0.77,
+  "ev_ebitda": 15.49,
+  "fcf_yield_pct": -32.0,
+  "market_cap_cr": 588.0
+ },
+ "piotroski": {
+  "score": 2,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": false,
+   "roa_improved": false,
+   "cfo_above_net_income": false,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": false,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": 1.91,
+  "zone": "grey"
+ }
+}

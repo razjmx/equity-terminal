@@ -1,0 +1,81 @@
+{
+ "symbol": "ZODIACLOTH",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [],
+ "equity_check": {
+  "balance_sheet_cr": 182.0,
+  "implied_cr": 189.8,
+  "ratio": 0.96,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -17.6,
+ "snapshot_cr": {
+  "rev": 156.5,
+  "ni": -35.0,
+  "ebit": -23.6,
+  "ta": 342.1,
+  "eq": 182.0,
+  "debt": 106.9,
+  "fcf": 5.0,
+  "ni_core": -35.0,
+  "ebit_core": -27.5,
+  "operating_income": -27.5
+ },
+ "ratios": {
+  "roe_pct": -19.3,
+  "roa_pct": -10.2,
+  "net_margin_pct": -22.4,
+  "ebit_margin_pct": -15.1,
+  "roce_pct": -10.4,
+  "fcf_margin_pct": 3.2,
+  "debt_equity": 0.59,
+  "interest_cover": -2.33,
+  "current_ratio": 1.1,
+  "asset_turnover": 0.46
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": -22.4,
+  "asset_turnover": 0.46,
+  "equity_multiplier": 1.88
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -2.6,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": 0.99,
+  "ev_ebitda": 1869.35,
+  "fcf_yield_pct": 2.8,
+  "market_cap_cr": 180.7
+ },
+ "piotroski": {
+  "score": 4,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": true,
+   "roa_improved": true,
+   "cfo_above_net_income": true,
+   "leverage_fell": false,
+   "current_ratio_improved": false,
+   "no_dilution": false,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 0.83,
+  "zone": "distress"
+ }
+}

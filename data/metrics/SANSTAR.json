@@ -1,0 +1,81 @@
+{
+ "symbol": "SANSTAR",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "reported",
+ "dcf_eligible": true,
+ "dcf_reasons": [],
+ "flags": [
+  "core EBIT 32% below reported EBIT"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": 693.9,
+  "implied_cr": 930.4,
+  "ratio": 0.75,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": 3.5,
+ "snapshot_cr": {
+  "rev": 772.3,
+  "ni": 34.5,
+  "ebit": 39.2,
+  "ta": 803.0,
+  "eq": 693.9,
+  "debt": 19.9,
+  "fcf": -56.3,
+  "ni_core": 34.5,
+  "ebit_core": 26.7,
+  "operating_income": 26.7
+ },
+ "ratios": {
+  "roe_pct": 5.0,
+  "roa_pct": 4.3,
+  "net_margin_pct": 4.5,
+  "ebit_margin_pct": 5.1,
+  "roce_pct": 5.3,
+  "fcf_margin_pct": -7.3,
+  "debt_equity": 0.03,
+  "interest_cover": 51.58,
+  "current_ratio": 5.5,
+  "asset_turnover": 0.96
+ },
+ "ratios_reported": null,
+ "dupont": {
+  "net_margin_pct": 4.5,
+  "asset_turnover": 0.96,
+  "equity_multiplier": 1.16
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -13.8,
+  "net_income_cagr_pct": -6.2
+ },
+ "valuation": {
+  "pe_reported": 55.17,
+  "pe_core": 55.17,
+  "pe_used": 55.17,
+  "pb": 2.74,
+  "ev_ebitda": 37.95,
+  "fcf_yield_pct": -3.0,
+  "market_cap_cr": 1900.5
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 9,
+  "tests": {
+   "roa_positive": true,
+   "cfo_positive": true,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": false,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": false
+  }
+ },
+ "altman_z2": {
+  "z": 10.21,
+  "zone": "safe"
+ }
+}

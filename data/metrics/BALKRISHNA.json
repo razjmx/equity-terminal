@@ -1,0 +1,87 @@
+{
+ "symbol": "BALKRISHNA",
+ "latest_fy": "2026-03-31",
+ "type": "standard",
+ "profit_basis": "core",
+ "dcf_eligible": false,
+ "dcf_reasons": [
+  "core EBIT missing or not positive"
+ ],
+ "flags": [
+  "discontinued operations excluded from profit"
+ ],
+ "equity_check": {
+  "balance_sheet_cr": -175.4,
+  "implied_cr": null,
+  "ratio": null,
+  "used": "balance_sheet"
+ },
+ "core_ebit_margin_pct": -29.8,
+ "snapshot_cr": {
+  "rev": 4.7,
+  "ni": -6.5,
+  "ebit": -1.4,
+  "ta": 17.9,
+  "eq": -175.4,
+  "debt": 23.6,
+  "fcf": -4.3,
+  "ni_core": -6.9,
+  "ebit_core": -1.4,
+  "operating_income": -0.9
+ },
+ "ratios": {
+  "roe_pct": 3.9,
+  "roa_pct": -38.6,
+  "net_margin_pct": -145.5,
+  "ebit_margin_pct": -29.0,
+  "roce_pct": 8.9,
+  "fcf_margin_pct": -90.6,
+  "debt_equity": -0.13,
+  "interest_cover": -0.25,
+  "current_ratio": 0.52,
+  "asset_turnover": 0.27
+ },
+ "ratios_reported": {
+  "roe_pct": 3.7,
+  "roa_pct": -36.5,
+  "net_margin_pct": -137.7
+ },
+ "dupont": {
+  "net_margin_pct": -145.5,
+  "asset_turnover": 0.27,
+  "equity_multiplier": -0.1
+ },
+ "growth": {
+  "years_used": 3,
+  "revenue_cagr_pct": -64.3,
+  "net_income_cagr_pct": null
+ },
+ "valuation": {
+  "pe_reported": null,
+  "pe_core": null,
+  "pe_used": null,
+  "pb": -0.41,
+  "ev_ebitda": -94.05,
+  "fcf_yield_pct": -5.9,
+  "market_cap_cr": 72.3
+ },
+ "piotroski": {
+  "score": 6,
+  "tested": 9,
+  "tests": {
+   "roa_positive": false,
+   "cfo_positive": false,
+   "roa_improved": false,
+   "cfo_above_net_income": true,
+   "leverage_fell": true,
+   "current_ratio_improved": true,
+   "no_dilution": true,
+   "gross_margin_improved": true,
+   "asset_turnover_improved": true
+  }
+ },
+ "altman_z2": {
+  "z": -58.65,
+  "zone": "distress"
+ }
+}
