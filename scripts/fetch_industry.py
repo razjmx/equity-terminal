@@ -17,7 +17,7 @@ old = {}
 if os.path.exists("data/industry.csv"):
     for r in csv.DictReader(open("data/industry.csv", newline="")):
         old[r["symbol"]] = r
-syms = [r["symbol"] for r in csv.DictReader(open("data/universe.csv", newline=""))]
+syms = [r["symbol"] for r in csv.DictReader(open(__import__("uni").PATH, newline=""))]
 if LIMIT:
     syms = syms[:LIMIT]
 
