@@ -428,7 +428,7 @@ def run(sym, M, mkt, inp):
 
 
 def main():
-    uni = pd.read_csv("data/universe.csv")
+    uni = pd.read_csv(__import__("uni").PATH)
     uni = uni[~uni["symbol"].str.startswith("DUMMY")]
     os.makedirs("data/dcf", exist_ok=True)
     mkt = weekly("NIFTY500")
