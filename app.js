@@ -10,9 +10,11 @@ const CAP_LARGE=105000,CAP_MID=35000;
 const capOf=mc=>mc==null||!isFinite(mc)?'':mc>=CAP_LARGE?'Large cap':mc>=CAP_MID?'Mid cap':'Small cap';
 function saveA(){try{localStorage.setItem('tl_assump',JSON.stringify(A))}catch(e){}}
 async function get(path,type){
-  if(cache[path]!==undefined)return cache[path];
-  try{const r=await fetch(path,{cache:'no-cache'});if(!r.ok)throw 0;
-    cache[path]=type==='json'?await r.json():await r.text()}catch(e){cache[path]=null}
+  if(cache[path]===undefined){
+    try{const r=await fetch(path,{cache:'no-cache'});if(!r.ok)throw 0;
+      cache[path]=type==='json'?await r.json():await r.text()}catch(e){cache[path]=null}
+  }
+  if(path==='data/peers.json'&&cache[path])try{liveAdjPeers(cache[path])}catch(e){}
   return cache[path];
 }
 async function table(p){const t=await get(p);return t?T.parseCSV(t):[]}
@@ -127,6 +129,8 @@ async function boot(){
     $('#fupd').textContent='Data updated '+d.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})+' IST · prices as of '+(st.price_date||'')}}catch(e){}
   const by=(rows)=>{const o={};rows.forEach(r=>o[r.symbol]=r);return o};
   D.met=by(met);D.dcf=by(dcf);D.rsk=by(rsk);
+  try{await liveLoad()}catch(e){}
+  clearInterval(window._lvAll);window._lvAll=setInterval(()=>{liveLoad().catch(()=>{})},300000);
   D.syms=uni.map(u=>u.symbol);
   window.attachSuggest=attachSuggest;D.uni=uni;attachSuggest($('#search'));
   const idx=$('#idx');if(idx&&D.mkt){const row=(n,o)=>o?`<div><span>${n}</span><b>${T.fmt(o.price??o.close,0)}</b><span class="${cls(o.ret_1m??o.returns_pct?.['1m'])}">${T.pct(o.ret_1m??o.returns_pct?.['1m'])}</span></div>`:'';idx.innerHTML='<div class="k">1-month</div>'+row('Nifty 50',D.mkt.nifty50)+row('Nifty 500',D.mkt.nifty500)}
@@ -226,23 +230,57 @@ let LV=null;
 let LVLAST=null;
 async function liveLoad(){
   const u=window.LIVE_URL||'';if(!u)return null;
+  if(Date.now()-(window._lvF||0)<20000&&(LV||LVLAST))return LV;   // several panels ask at once: one download is enough
+  window._lvF=Date.now();
   try{const r=await fetch(u+'?t='+Math.floor(Date.now()/60000),{cache:'no-store'});if(!r.ok){LV=null;return null}
     const j=await r.json(),age=(Date.now()-Date.parse(j.t))/60000;LV=isFinite(age)&&age<=25?j:null;LVLAST=j&&j.s&&isFinite(age)?{j,age}:null}catch(e){LV=null;LVLAST=null}
+  try{liveAdjAll()}catch(e){}
   return LV;
+}
+// newest live file: fresh (25 min) or, failing that, one from earlier today (up to 3 hours old)
+function liveSrc(){
+  if(LV)return LV;const ist=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+  return LVLAST&&LVLAST.age<=180&&ist(LVLAST.j.t)===ist(Date.now())?LVLAST.j:null;
+}
+// live prices flow into the shared in-memory tables (risk summary and peers), so every page that reads them follows the live price.
+// The stored values are kept in _o and restored first, so repeated calls never stack.
+const NNv=v=>{const n=parseFloat(v);return isFinite(n)?n:null};
+function liveAdjAll(){
+  const X=liveSrc(),S=X&&X.s;
+  Object.values((typeof D!=='undefined'&&D.rsk)||{}).forEach(r=>{
+    const o=r._o||(r._o={price:r.price,pct_from_high:r.pct_from_high,pct_above_low:r.pct_above_low,high_52w:r.high_52w,low_52w:r.low_52w});
+    r.price=o.price;r.pct_from_high=o.pct_from_high;r.pct_above_low=o.pct_above_low;r.high_52w=o.high_52w;r.low_52w=o.low_52w;
+    const l=S&&S[r.symbol],p0=NNv(o.price);if(!l||l[0]==null||!p0||Math.abs(l[0]/p0-1)>0.25)return;
+    const p=l[0];r.price=p;let hi=NNv(o.high_52w),lo=NNv(o.low_52w);
+    if(hi!=null){hi=Math.max(hi,p);r.high_52w=hi;r.pct_from_high=((p/hi-1)*100).toFixed(1)}
+    if(lo!=null){lo=Math.min(lo,p);r.low_52w=lo;r.pct_above_low=((p/lo-1)*100).toFixed(1)}
+  });
+  const P=cache['data/peers.json'];if(P&&P.stocks)liveAdjPeers(P);
+}
+function liveAdjPeers(P){
+  const X=liveSrc(),S=X&&X.s;
+  P.stocks.forEach(x=>{
+    const o=x._o||(x._o={px:x.px,mc:x.mc,pe:x.pe,pb:x.pb,ev:x.ev});
+    x.px=o.px;x.mc=o.mc;x.pe=o.pe;x.pb=o.pb;x.ev=o.ev;
+    const l=S&&S[x.s];if(!l||l[0]==null||!o.px||Math.abs(l[0]/o.px-1)>0.25)return;
+    const k=l[0]/o.px;x.px=l[0];
+    if(o.mc!=null)x.mc=o.mc*k;if(o.pe!=null)x.pe=o.pe*k;if(o.pb!=null)x.pb=o.pb*k;
+    if(o.ev!=null&&o.mc!=null&&x.ebitda&&x.nd!=null)x.ev=(o.mc*k+x.nd)/x.ebitda;
+  });
 }
 function liveApply(s,eod){
   clearTimeout(window._lvT);
   const tick=async()=>{
     if(!/^#\/stock\//.test(location.hash)||decodeURIComponent(location.hash.split('/')[2]||'')!==s)return;
     await liveLoad();
-    const row=LV&&LV.s&&LV.s[s];
+    const LX=liveSrc(),row=LX&&LX.s&&LX.s[s];
     if(row&&row[0]!=null&&(row[4]||eod)){
       const p=row[0],base=row[4]||eod,d=p-base,pc=d/base*100,bp=view.querySelector('.pricerow .bigp'),ch=view.querySelector('.pricerow .chg'),k=view.querySelector('.pricerow .k');
-      const tm=new Date(LV.t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'});
+      const tm=new Date(LX.t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'}),agm=Math.round((Date.now()-Date.parse(LX.t))/60000);
       if(bp){bp.dataset.live='1';bp.removeAttribute('data-n');bp.textContent='₹'+T.fmt(p,2)}
       if(ch){ch.className='chg '+cls(pc);ch.textContent=`${d>=0?'+':''}${T.fmt(d,2)} (${pc>=0?'+':''}${T.fmt(pc,2)}%)`}
       else if(bp)bp.insertAdjacentHTML('afterend',`<span class="chg ${cls(pc)}">${d>=0?'+':''}${T.fmt(d,2)} (${pc>=0?'+':''}${T.fmt(pc,2)}%)</span>`);
-      if(k)k.innerHTML=`NSE · <b class="pos">Live</b> as of ${tm} IST · about 5 to 10 minutes delayed · change is from the last close`;
+      if(k)k.innerHTML=agm>25?`NSE · <b class="neg">Live price from ${tm} IST, ${agm} minutes old</b> · change is from the last close`:`NSE · <b class="pos">Live</b> as of ${tm} IST · about 5 to 10 minutes delayed · change is from the last close`;
       const mi=view.querySelector('.tabs .mini em'),mc=view.querySelector('.tabs .mini i');if(mi)mi.textContent='₹'+T.fmt(p,2);if(mc){mc.className=cls(pc);mc.textContent=`${pc>=0?'+':''}${T.fmt(pc,2)}%`}
     }
     window._lvT=setTimeout(tick,60000);
@@ -1524,7 +1562,7 @@ async function glPanel(){
   if(!mem){box.innerHTML='<div class="card"><p class="mut">Index lists are not built yet. Run the Daily refresh once (step 5d).</p></div>';return}
   const IXS=GL_IX.filter(x=>mem[x[0]]&&mem[x[0]].length);if(!IXS.some(x=>x[0]===GL.ix))GL.ix=IXS.length?IXS[0][0]:GL.ix;
   const P=await get('data/peers.json','json');
-  const nm={},px={};if(P&&P.stocks)P.stocks.forEach(x=>{nm[x.s]=x.n;px[x.s]=x.px});
+  const nm={},px={};if(P&&P.stocks)P.stocks.forEach(x=>{nm[x.s]=x.n;px[x.s]=x._o?x._o.px:x.px});
   const by={};(MH.data.stocks||[]).forEach(x=>by[x.s]=x);
   await liveLoad();
   const draw=()=>{
@@ -1560,14 +1598,14 @@ async function w52Panel(){
   if(!mem){box.innerHTML='<div class="card"><p class="mut">Index lists are not built yet.</p></div>';return}
   const IXS=GL_IX.filter(x=>mem[x[0]]&&mem[x[0]].length);if(!IXS.some(x=>x[0]===W52.ix))W52.ix=IXS.length?IXS[0][0]:W52.ix;
   const P=await get('data/peers.json','json');
-  const nm={},px={},mcs={};if(P&&P.stocks)P.stocks.forEach(x=>{nm[x.s]=x.n;px[x.s]=x.px});
+  const nm={},px={},mcs={};if(P&&P.stocks)P.stocks.forEach(x=>{nm[x.s]=x.n;px[x.s]=x._o?x._o.px:x.px});
   (MH.data.stocks||[]).forEach(x=>mcs[x.s]=x.mc);
   const N=v=>{const n=parseFloat(v);return isFinite(n)?n:null},F=(v,d)=>v.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
   await liveLoad();
   const draw=()=>{
     const live=(LV||(LVLAST&&LVLAST.age<=180&&new Date(LVLAST.j.t).toDateString()===new Date().toDateString()?LVLAST.j:null)),lvs=live&&live.s?live.s:null;
     let haveLow=0,nlive=0;
-    const rows=(mem[W52.ix]||[]).map(s=>{const r=D.rsk[s];if(!r)return null;
+    const rows=(mem[W52.ix]||[]).map(s=>{const r=D.rsk[s]&&(D.rsk[s]._o?Object.assign({},D.rsk[s],D.rsk[s]._o):D.rsk[s]);if(!r)return null;
       let p=N(px[s]),hi=N(r.high_52w),lo=N(r.low_52w);const pf=N(r.pct_from_high);
       if(hi==null&&p!=null&&pf!=null)hi=p/(1+pf/100);          // older data file: the high can be rebuilt from the distance
       if(p==null)return null;
@@ -2905,12 +2943,25 @@ async function stock(s,tab){
   const [dcf,met,rsk,pcsv,rat,fin,rl]=await Promise.all([get(`data/dcf/${s}.json`,'json'),get(`data/metrics/${s}.json`,'json'),get(`data/risk/${s}.json`,'json'),get(`data/prices/${s}.csv`),get(`data/ratios/${s}.json`,'json'),get(`data/fin/${s}.json`,'json'),get(`data/realty/${s}.json`,'json')]);
   const u=D.uni.find(x=>x.symbol===s)||{};
   const prices=pcsv?T.parseCSV(pcsv):[];
-  const price=rsk?.price??dcf?.price??fin?.price??rl?.price;
+  let price=rsk?.price??dcf?.price??fin?.price??rl?.price;const price0=price;
   const kv=(k,v,c='')=>`<div><div class="k">${k}</div><div class="v ${c}" style="font-size:16px">${v}</div></div>`;
-  const V=(met&&met.valuation)||{},R=(met&&met.ratios)||{},G=(met&&met.growth)||{};
+  let V=(met&&met.valuation)||{};const R=(met&&met.ratios)||{},G=(met&&met.growth)||{};
   const cl=prices.map(r=>T.num(r.Close)),n=cl.length;
-  const chg=n>1&&cl[n-2]?(cl[n-1]/cl[n-2]-1)*100:null,chgAbs=n>1?cl[n-1]-cl[n-2]:null;
+  let chg=n>1&&cl[n-2]?(cl[n-1]/cl[n-2]-1)*100:null,chgAbs=n>1?cl[n-1]-cl[n-2]:null;
   const asof=n?prices[n-1].Date:(rsk&&rsk.as_of)||'';
+  // live price: price, day change, market cap and the price-based multiples follow it; the model tabs below use it as the current price
+  let LIVEP=null;
+  try{await liveLoad();const X=liveSrc(),l=X&&X.s&&X.s[s],todayI=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+    const lastC=n?(asof===todayI&&n>1?cl[n-2]:cl[n-1]):null;
+    if(l&&l[0]!=null&&lastC&&Math.abs(l[0]/lastC-1)<0.25){
+      const prev=l[4]&&Math.abs(l[4]/lastC-1)<0.03?l[4]:lastC;
+      LIVEP={p:l[0],t:X.t,age:Math.round((Date.now()-Date.parse(X.t))/60000)};
+      price=l[0];chgAbs=price-prev;chg=(price/prev-1)*100;
+      const k=price0>0?price/price0:1;
+      if(k!==1){const P_=await get('data/peers.json','json'),px_=P_&&P_.stocks&&P_.stocks.find(x=>x.s===s);
+        V=Object.assign({},V,{market_cap_cr:V.market_cap_cr!=null?V.market_cap_cr*k:null,pe_used:V.pe_used!=null?V.pe_used*k:null,pb:V.pb!=null?V.pb*k:null,
+          ev_ebitda:px_&&px_.ev!=null?px_.ev:V.ev_ebitda,fcf_yield_pct:V.fcf_yield_pct!=null?V.fcf_yield_pct/k:null})}
+    }}catch(e){}
   const words=(u.company||s).replace(/\b(ltd|limited|inc|corp)\b\.?/ig,'').trim().split(/\s+/);
   const ini=((words[0]||s)[0]+((words[1]||'')[0]||(words[0]||s)[1]||'')).toUpperCase();
   const stat=(k,val)=>`<div class="stat"><div class="k">${k}</div><div class="sv">${val}</div></div>`;
@@ -2921,7 +2972,7 @@ async function stock(s,tab){
    <div class="card"><div class="sh"><div class="logo">${esc(ini)}</div>
     <div><h1>${esc(u.company||s)}</h1><div class="sub">${esc(s)}.NSE</div><span class="tag">${esc(u.industry||'')}</span>${V.market_cap_cr!=null?`<span class="tag">${capOf(V.market_cap_cr)}</span>`:''}${u.index==='microcap250'?'<span class="tag" title="In the Nifty Microcap 250, outside the Nifty 500. Data can be thinner and trading less liquid.">Microcap 250</span>':''}${met?`<span class="tag">${esc(met.type)}</span>`:''}</div>
     <div class="acts">${dl}</div></div>
-    <div class="pricerow"><div><span class="bigp" data-n="${price}" data-d="2" data-pre="₹">₹${T.fmt(price,2)}</span>${chg!=null?`<span class="chg ${cls(chg)}">${chgAbs>=0?'+':''}${T.fmt(chgAbs,2)} (${chg>=0?'+':''}${T.fmt(chg,2)}%)</span>`:''}<div class="k" style="margin-top:6px">NSE · As of ${esc(asof)} (daily close)</div></div>
+    <div class="pricerow"><div><span class="bigp" data-n="${price}" data-d="2" data-pre="₹">₹${T.fmt(price,2)}</span>${chg!=null?`<span class="chg ${cls(chg)}">${chgAbs>=0?'+':''}${T.fmt(chgAbs,2)} (${chg>=0?'+':''}${T.fmt(chg,2)}%)</span>`:''}<div class="k" style="margin-top:6px">${LIVEP?`NSE · <b class="${LIVEP.age>25?'neg':'pos'}">Live</b> as of ${new Date(LIVEP.t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'})} IST${LIVEP.age>25?', '+LIVEP.age+' minutes old':''} · change is from the last close · market cap, P/E, P/B and EV/EBITDA use this price`:`NSE · As of ${esc(asof)} (daily close)`}</div></div>
      <div class="stats">${stat('Market cap',V.market_cap_cr!=null?'₹'+T.fmt(V.market_cap_cr,0)+' Cr':'–')}${stat('P/E',V.pe_used!=null?T.fmt(V.pe_used,1)+'x':'–')}${stat('P/B',V.pb!=null?T.fmt(V.pb,2)+'x':'–')}${stat('EV/EBITDA',V.ev_ebitda!=null?T.fmt(V.ev_ebitda,1)+'x':'–')}${stat('ROE',R.roe_pct!=null?T.fmt(R.roe_pct,1)+'%':'–')}${stat('ROCE',R.roce_pct!=null?T.fmt(R.roce_pct,1)+'%':'–')}${stat('Debt/Equity',R.debt_equity!=null?T.fmt(R.debt_equity,2):'–')}</div></div></div>`;
 
 
