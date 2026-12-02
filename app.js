@@ -179,6 +179,7 @@ function route(){
   if(p[1]==='about')return aboutPage();
   if(p[1]==='contact')return contactPage();
   if(p[1]==='health')return window.HEALTH?HEALTH.page(view):(view.innerHTML='<div class="card"><p class="mut">Data health page is not installed.</p></div>');
+  if(p[1]==='data')return marketData();
   if(p[1]==='rs')return relStrength();
   if(p[1]==='orderflow')return orderFlowPage();
   if(p[1]==='quant')return quantLab();
@@ -1128,6 +1129,87 @@ const OFP={u:'all',sec:null,tf:'1d',ft:'add',bt:'bullish'};
 const RSS={w:'3m',b:'turn',sec:'',bm:'NIFTY500'};
 const RS_W=[['1w','1W'],['3m','3M'],['6m','6M'],['1y','1Y']],RS_TOL={'1w':2,'3m':5,'6m':7,'1y':10};
 const RS_B=[['turn','Turning up','Below 0 but rising and close to 0'],['up','Just crossed above 0','Moved from below to above 0 in the last 5 sessions'],['above','Above 0','Outperforming the benchmark'],['fade','Fading','Above 0 but falling and close to 0'],['below','Below 0','Underperforming the benchmark']];
+// ---------- Market data: FII/DII, IPOs, deals, insider, F&O (files in data/mkt, written by scripts/fetch_market_extra.py) ----------
+async function marketData(){
+  const tab=(location.hash.split('/')[2]||'fii').toLowerCase();
+  const TABS=[['fii','FII / DII'],['ipo','IPOs'],['deals','Bulk & block deals'],['insider','Insider trades'],['fno','F&O']];
+  const th=`<div class="tabs">${TABS.map(t=>`<a href="#/data/${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</a>`).join('')}</div>`;
+  view.innerHTML=th+SKEL;
+  const J=n=>get(`data/mkt/${n}.json`,'json');
+  const empty=m=>`<div class="card"><p class="mut" style="margin:0">${m||'This data has not been loaded yet. It updates every weekday evening after NSE publishes its files.'}</p></div>`;
+  const cr=v=>v==null?'–':(v<0?'−':'')+'₹'+T.fmt(Math.abs(v),0)+' Cr';
+  const pc=v=>v==null?'–':`<span class="${cls(v)}">${v>0?'+':''}${T.fmt(v,2)}%</span>`;
+  const dfmt=s=>{const d=new Date(s+'T00:00:00');return isNaN(d)?esc(s||''):d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})};
+  const stk=s=>`<a class="link" href="#/stock/${esc(s)}"><b>${esc(s)}</b></a>`;
+  const tile=(k,v,sub)=>`<div class="stat"><div class="k">${k}</div><div class="sv">${v}</div>${sub?`<div class="k" style="margin-top:2px">${sub}</div>`:''}</div>`;
+  const src=at=>`<p class="mut" style="font-size:12px;margin:10px 0 0">Source: NSE public data. Updated ${esc(at||'')} UTC. For information only, not investment advice.</p>`;
+  let h='';
+  if(tab==='fii'){
+    const F=await J('fiidii'),R=F&&F.rows||[];
+    if(!R.length)h=empty();
+    else{
+      const L=R[R.length-1],sum=(k,n)=>R.slice(-n).reduce((a,r)=>a+(r[k]||0),0),col=v=>v==null?'':v>=0?'pos':'neg';
+      const last=R.slice(-30),mx=Math.max(1,...last.flatMap(r=>[Math.abs(r.fii_net||0),Math.abs(r.dii_net||0)]));
+      const W=900,H=200,bw=W/last.length;
+      const bars=last.map((r,i)=>{const b=(v,off,c)=>{const hh=Math.abs(v||0)/mx*(H/2-6),y=v>=0?H/2-hh:H/2;return `<rect x="${(i*bw+off).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw/2-2).toFixed(1)}" height="${hh.toFixed(1)}" fill="${c}"><title>${dfmt(r.d)}: ${c==='#2563eb'?'FII':'DII'} ${cr(v)}</title></rect>`};return b(r.fii_net,2,'#2563eb')+b(r.dii_net,bw/2,'#f59e0b')}).join('');
+      h=`<div class="card"><h3>FII / FPI and DII activity in the cash market <span class="tag">${dfmt(L.d)}</span></h3>
+        <div class="stats">${tile('FII net, latest day',`<span class="${col(L.fii_net)}">${cr(L.fii_net)}</span>`,'Bought '+cr(L.fii_buy)+' · Sold '+cr(L.fii_sell))}${tile('DII net, latest day',`<span class="${col(L.dii_net)}">${cr(L.dii_net)}</span>`,'Bought '+cr(L.dii_buy)+' · Sold '+cr(L.dii_sell))}
+        ${tile('FII net, last 5 days',`<span class="${col(sum('fii_net',5))}">${cr(sum('fii_net',5))}</span>`)}${tile('FII net, last 20 days',`<span class="${col(sum('fii_net',20))}">${cr(sum('fii_net',20))}</span>`,R.length<20?'only '+R.length+' days stored so far':'')}
+        ${tile('DII net, last 5 days',`<span class="${col(sum('dii_net',5))}">${cr(sum('dii_net',5))}</span>`)}${tile('DII net, last 20 days',`<span class="${col(sum('dii_net',20))}">${cr(sum('dii_net',20))}</span>`,R.length<20?'only '+R.length+' days stored so far':'')}</div></div>
+        <div class="card"><h3>Daily net buying (+) and selling (−), last ${last.length} days</h3><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Daily FII and DII net flows"><line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="currentColor" opacity=".25"/>${bars}</svg>
+        <div class="k"><span style="color:#2563eb">■</span> FII / FPI &nbsp; <span style="color:#f59e0b">■</span> DII</div></div>
+        <div class="card"><h3>Daily figures</h3><div class="scroll"><table class="peer"><thead><tr><th>Date</th><th class="num">FII buy</th><th class="num">FII sell</th><th class="num">FII net</th><th class="num">DII buy</th><th class="num">DII sell</th><th class="num">DII net</th></tr></thead><tbody>${R.slice().reverse().slice(0,60).map(r=>`<tr><td>${dfmt(r.d)}</td><td class="num">${T.fmt(r.fii_buy,0)}</td><td class="num">${T.fmt(r.fii_sell,0)}</td><td class="num ${col(r.fii_net)}">${T.fmt(r.fii_net,0)}</td><td class="num">${T.fmt(r.dii_buy,0)}</td><td class="num">${T.fmt(r.dii_sell,0)}</td><td class="num ${col(r.dii_net)}">${T.fmt(r.dii_net,0)}</td></tr>`).join('')}</tbody></table></div><p class="mut" style="font-size:12px;margin:8px 0 0">₹ crore, provisional NSE and BSE cash-market figures. History builds up from the day this feed was switched on.</p>${src(F.at)}</div>`}
+  }else if(tab==='ipo'){
+    const P=await J('ipo');
+    if(!P)h=empty();
+    else{
+      const nm=r=>esc(r.companyName||r.company||r.symbol||''),dt=(a,b)=>esc([a,b].filter(Boolean).join(' to '));
+      const sec=(t,rows,hd,fn,none)=>`<div class="card"><h3>${t}</h3>${rows&&rows.length?`<div class="scroll"><table class="peer"><thead><tr>${hd.map((x,i)=>`<th${i>1?' class="num"':''}>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(fn).join('')}</tbody></table></div>`:`<p class="mut" style="margin:0">${none}</p>`}</div>`;
+      h=sec('Open now',P.current,['Company','Series','Dates','Price','Issue size','Subscribed'],r=>`<tr><td><b>${nm(r)}</b></td><td>${esc(r.series||r.category||'')}</td><td class="num">${dt(r.issueStartDate,r.issueEndDate)}</td><td class="num">${esc(r.issuePrice||'–')}</td><td class="num">${esc(r.issueSize||'–')}</td><td class="num">${r.noOfTime!=null?esc(r.noOfTime)+'x':'–'}</td></tr>`,'No IPO is open right now.')
+       +sec('Upcoming',P.upcoming,['Company','Segment','Dates','Price','Issue size','Status'],r=>`<tr><td><b>${nm(r)}</b></td><td>${esc(r.segment||r.series||'')}</td><td class="num">${dt(r.issueStartDate,r.issueEndDate)}</td><td class="num">${esc(r.issuePrice||'–')}</td><td class="num">${esc(r.issueSize||'–')}</td><td class="num">${esc(r.status||'')}</td></tr>`,'No upcoming IPO is announced.')
+       +sec('Recent listings',P.past,['Company','Symbol','Listed on','Price band / issue price','Type'],r=>`<tr><td><b>${nm(r)}</b></td><td>${r.symbol?stk(r.symbol):''}</td><td class="num">${esc(r.listingDate||'–')}</td><td class="num">${esc(r.priceRange||r.issuePrice||'–')}</td><td class="num">${esc(r.securityType||'')}</td></tr>`,'No listings found.')+`<div class="card" style="padding:10px 16px">${src(P.at).slice(0,-4)}</p></div>`}
+  }else if(tab==='deals'){
+    const Dl=await J('deals'),R=Dl&&Dl.rows||[];
+    if(!R.length)h=empty();
+    else{
+      const dates=[...new Set(R.map(r=>r.d))].sort().reverse(),q=(sessionStorage.getItem('dq')||'').toUpperCase(),dd=window._dd||dates[0],kd=window._dk||'All';
+      const rows=R.filter(r=>r.d===dd&&(kd==='All'||r.k===kd)&&(!q||r.s.toUpperCase().includes(q)||(r.c||'').toUpperCase().includes(q))).sort((a,b)=>(b.q*b.p||0)-(a.q*a.p||0));
+      h=`<div class="card"><h3>Bulk and block deals</h3><div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><select id="dd">${dates.map(x=>`<option value="${x}"${x===dd?' selected':''}>${dfmt(x)}</option>`).join('')}</select><select id="dk">${['All','Bulk','Block'].map(x=>`<option${x===kd?' selected':''}>${x}</option>`).join('')}</select><input id="dq" placeholder="Search stock or client" value="${esc(q)}" style="min-width:220px"></div>
+      <div class="scroll"><table class="peer"><thead><tr><th>Stock</th><th>Type</th><th>Client</th><th>Side</th><th class="num">Quantity</th><th class="num">Price</th><th class="num">Value</th></tr></thead><tbody>${rows.slice(0,300).map(r=>`<tr><td>${stk(r.s)}</td><td>${esc(r.k)}</td><td>${esc(r.c||'')}</td><td class="${r.t==='B'?'pos':'neg'}">${r.t==='B'?'Buy':'Sell'}</td><td class="num">${T.fmt(r.q,0)}</td><td class="num">${T.fmt(r.p,2)}</td><td class="num">${cr(r.q&&r.p?r.q*r.p/1e7:null).replace('₹','₹')}</td></tr>`).join('')||'<tr><td colspan="7" class="mut">No deals match.</td></tr>'}</tbody></table></div>
+      <p class="mut" style="font-size:12px;margin:8px 0 0">Bulk deals: trades of more than 0.5% of a company's shares. Block deals: single large trades in the special window. Last 30 trading days are kept.</p>${src(Dl.at)}</div>`}
+  }else if(tab==='insider'){
+    const I=await J('insider'),R=I&&I.rows||[];
+    if(!R.length)h=empty();
+    else{
+      const g=(r,...k)=>{for(const x of k)if(r[x]!=null&&r[x]!=='')return r[x];return ''},q=(sessionStorage.getItem('iq')||'').toUpperCase();
+      const rows=R.filter(r=>!q||String(g(r,'symbol')).toUpperCase().includes(q)||String(g(r,'acqName')).toUpperCase().includes(q));
+      h=`<div class="card"><h3>Insider trading disclosures <span class="tag">last 30 days</span></h3><div style="margin-bottom:10px"><input id="iq" placeholder="Search stock or person" value="${esc(q)}" style="min-width:240px"></div>
+      <div class="scroll"><table class="peer"><thead><tr><th>Stock</th><th>Person</th><th>Category</th><th>Action</th><th>Security</th><th class="num">Quantity</th><th class="num">Value (₹)</th><th>Date</th></tr></thead><tbody>${rows.slice(0,300).map(r=>{const a=String(g(r,'tdpTransactionType','acqMode')),b=/buy|acqui/i.test(a);return `<tr><td>${g(r,'symbol')?stk(g(r,'symbol')):''}</td><td>${esc(g(r,'acqName'))}</td><td>${esc(g(r,'personCategory'))}</td><td class="${b?'pos':/sell|dispos/i.test(a)?'neg':''}">${esc(a)}</td><td>${esc(g(r,'secType'))}</td><td class="num">${esc(g(r,'secAcq'))}</td><td class="num">${esc(g(r,'secVal'))}</td><td>${esc(g(r,'date','acqtoDt','acqfromDt'))}</td></tr>`}).join('')||'<tr><td colspan="8" class="mut">No rows match.</td></tr>'}</tbody></table></div>
+      <p class="mut" style="font-size:12px;margin:8px 0 0">Disclosures by promoters, directors and designated persons under SEBI's insider trading rules. Showing up to 300 matching rows.</p>${src(I.at)}</div>`}
+  }else{
+    const F=await J('fno');
+    if(!F)h=empty();
+    else{
+      const ix=window._fx||'NIFTY',C=(F.chain||{})[ix],U=F.und||[],sg=k=>U.filter(u=>!u.i&&u.sig===k&&u.oic!=null).sort((a,b)=>Math.abs(b.oic)-Math.abs(a.oic)).slice(0,10);
+      const lst=k=>`<div class="card"><h3>${k}</h3><table class="peer"><thead><tr><th>Stock</th><th class="num">Price chg</th><th class="num">OI chg</th></tr></thead><tbody>${sg(k).map(u=>`<tr><td>${stk(u.s)}</td><td class="num">${pc(u.chg)}</td><td class="num">${pc(u.oic)}</td></tr>`).join('')}</tbody></table></div>`;
+      let ch='';
+      if(C){const mo=Math.max(1,...C.rows.map(r=>Math.max(r.ce,r.pe)));ch=`<div class="card"><h3>Option chain, ${esc(ix)} <span class="tag">expiry ${dfmt(C.exp)}</span></h3>
+        <div class="stats">${tile('Spot',T.fmt(C.spot,2))}${tile('Put/call ratio (OI)',C.pcr!=null?T.fmt(C.pcr,2):'–',C.pcr>1.2?'leans bullish':C.pcr<0.8?'leans bearish':'neutral')}${tile('Max pain',C.maxpain!=null?T.fmt(C.maxpain,0):'–')}${tile('Highest call OI',T.fmt(C.rows.slice().sort((a,b)=>b.ce-a.ce)[0].k,0),'resistance zone')}${tile('Highest put OI',T.fmt(C.rows.slice().sort((a,b)=>b.pe-a.pe)[0].k,0),'support zone')}</div>
+        <div style="margin:10px 0">${Object.keys(F.chain).map(k=>`<button class="btn fxb${k===ix?' on':''}" data-k="${k}">${k}</button>`).join(' ')}</div>
+        <div class="scroll" style="max-height:520px;overflow:auto"><table class="peer"><thead><tr><th class="num">Call OI change</th><th class="num">Call OI</th><th class="num">Call LTP</th><th class="num">Strike</th><th class="num">Put LTP</th><th class="num">Put OI</th><th class="num">Put OI change</th></tr></thead><tbody>${C.rows.map(r=>`<tr${Math.abs(r.k-C.spot)<(C.rows.length>1?Math.abs(C.rows[1].k-C.rows[0].k)/2:1)?' style="background:var(--s,rgba(0,0,0,.06))"':''}><td class="num ${cls(r.cec)}">${T.fmt(r.cec,0)}</td><td class="num"><span style="display:inline-block;height:8px;width:${(r.ce/mo*60).toFixed(0)}px;background:#dc2626;opacity:.55;margin-right:6px"></span>${T.fmt(r.ce,0)}</td><td class="num">${T.fmt(r.cl,2)}</td><td class="num"><b>${T.fmt(r.k,0)}</b></td><td class="num">${T.fmt(r.pl,2)}</td><td class="num">${T.fmt(r.pe,0)}<span style="display:inline-block;height:8px;width:${(r.pe/mo*60).toFixed(0)}px;background:#16a34a;opacity:.55;margin-left:6px"></span></td><td class="num ${cls(r.pec)}">${T.fmt(r.pec,0)}</td></tr>`).join('')}</tbody></table></div></div>`}
+      const q=(sessionStorage.getItem('fq')||'').toUpperCase(),rows=U.filter(u=>!q||u.s.includes(q)).sort((a,b)=>(b.val||0)-(a.val||0));
+      h=`<div class="card"><h3>Futures and options <span class="tag">${dfmt(F.date)}</span></h3><p class="mut" style="margin:0">End-of-day open interest (OI) and build-up for ${U.length} contracts. Price and OI move together: <b>long build-up</b> (price up, OI up), <b>short build-up</b> (price down, OI up), <b>short covering</b> (price up, OI down), <b>long unwinding</b> (price down, OI down).</p></div>${ch}
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">${['Long build-up','Short build-up','Short covering','Long unwinding'].map(lst).join('')}</div>
+      <div class="card"><h3>All F&O stocks and indices</h3><div style="margin-bottom:10px"><input id="fq" placeholder="Search symbol" value="${esc(q)}"></div><div class="scroll" style="max-height:560px;overflow:auto"><table class="peer"><thead><tr><th>Symbol</th><th class="num">Futures price</th><th class="num">Price chg</th><th class="num">Open interest</th><th class="num">OI chg</th><th class="num">Put/call</th><th class="num">Lot size</th><th>Signal</th></tr></thead><tbody>${rows.map(u=>`<tr><td>${u.i?`<b>${esc(u.s)}</b>`:stk(u.s)}</td><td class="num">${T.fmt(u.px,2)}</td><td class="num">${pc(u.chg)}</td><td class="num">${T.fmt(u.oi,0)}</td><td class="num">${pc(u.oic)}</td><td class="num">${u.pcr!=null?T.fmt(u.pcr,2):'–'}</td><td class="num">${u.lot||'–'}</td><td>${esc(u.sig||'')}</td></tr>`).join('')}</tbody></table></div>${src(F.at)}</div>`}
+  }
+  view.innerHTML=th+h;
+  const on=(id,fn)=>{const e=document.getElementById(id);if(e)e.onchange=e.oninput=fn};
+  on('dd',e=>{window._dd=e.target.value;marketData()});on('dk',e=>{window._dk=e.target.value;marketData()});
+  const keep=(id,key)=>{const e=document.getElementById(id);if(!e)return;let t;e.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{try{sessionStorage.setItem(key,e.value)}catch(x){}const p=e.selectionStart;marketData().then(()=>{const n=document.getElementById(id);if(n){n.focus();n.setSelectionRange(p,p)}})},300)}};
+  keep('dq','dq');keep('iq','iq');keep('fq','fq');
+  view.querySelectorAll('.fxb').forEach(b=>b.onclick=()=>{window._fx=b.dataset.k;marketData()});
+}
+
 async function relStrength(){
   view.innerHTML='<div class="skel" style="height:300px"></div>';
   let D=await get('data/rs.json','json');
