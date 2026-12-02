@@ -38,7 +38,7 @@ def fresh(path):
     except Exception:
         return False
 
-syms = [r["symbol"] for r in csv.DictReader(open("data/universe.csv", newline=""))]
+syms = [r["symbol"] for r in csv.DictReader(open(__import__("uni").PATH, newline=""))]
 if LIMIT:
     syms = syms[:LIMIT]
 log, ok, skipped, bad = [f"Run (UTC): {now:%Y-%m-%d %H:%M}"], 0, 0, 0
