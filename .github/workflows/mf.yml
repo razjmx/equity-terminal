@@ -1,0 +1,51 @@
+name: Mutual funds and ETFs
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "full = download every fund's NAV history (about 30 to 60 minutes) | daily = add today's NAV only (fast)"
+        default: "full"
+        type: choice
+        options:
+          - full
+          - daily
+  schedule:
+    - cron: "30 19 * * *"    # 01:00 IST daily: add the day's NAVs (AMFI publishes late evening)
+    - cron: "0 21 * * 0"     # Sunday 02:30 IST: rebuild every history
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mf
+  cancel-in-progress: false
+
+jobs:
+  mf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      MODE: ${{ github.event.inputs.mode || (github.event.schedule == '30 19 * * *' && 'daily' || 'full') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt requests
+      - name: Mutual fund NAVs
+        run: python scripts/fetch_mf.py
+      - name: ETFs
+        if: always()
+        continue-on-error: true
+        run: python scripts/fetch_etf.py
+      - name: Commit data
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add data/mf
+          git commit -m "Mutual funds and ETFs" || echo "No changes"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && break
+            sleep $((i*5))
+          done
