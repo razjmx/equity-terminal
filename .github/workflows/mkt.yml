@@ -1,0 +1,32 @@
+name: Market data (FII/DII, IPOs, deals, F&O)
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "40 13 * * 1-5"   # 19:10 IST, after NSE publishes the day's files
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Fetch NSE market data
+        run: python scripts/fetch_market_extra.py
+      - name: Commit data
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add data/mkt
+          git commit -m "Market data" || echo "No changes"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && break
+            sleep $((i*5))
+          done
