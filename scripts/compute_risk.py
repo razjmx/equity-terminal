@@ -189,7 +189,7 @@ def market_summary(d):
 
 
 def main():
-    uni = pd.read_csv("data/universe.csv")
+    uni = pd.read_csv(__import__("uni").PATH)
     uni = uni[~uni["symbol"].str.startswith("DUMMY")]
     os.makedirs("data/risk", exist_ok=True)
     m500, m50 = load("NIFTY500"), load("NIFTY50")
