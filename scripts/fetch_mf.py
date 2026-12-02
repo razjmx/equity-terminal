@@ -16,7 +16,10 @@ OUT = "data/mf"; os.makedirs(OUT, exist_ok=True)
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"}
 NOW = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M")
 LOG = []
-BAD = re.compile(r"IDCW|DIVIDEND|PAYOUT|REINVEST|BONUS|SEGREGATED|UNCLAIMED|FIXED MATURITY|FMP|INTERVAL|CAPITAL PROTECTION", re.I)
+BAD = re.compile(r"IDCW|INCOME DISTRIBUTION|DIVIDEND|PAYOUT|REINVEST|BONUS|SEGREGATED|UNCLAIMED|FIXED MATURITY|FMP|INTERVAL|CAPITAL PROTECTION", re.I)
+
+
+SAMPLES = []
 
 
 def parse_amfi():
@@ -51,7 +54,12 @@ def parse_amfi():
         mid = p[1:-2]
         isins = [x for x in mid if re.match(r"IN[A-Z0-9]{10}$", x)]
         names = [x for x in mid if x and x not in isins and x != "-"]
-        rows.append({"c": p[0], "n": max(names, key=len) if names else "", "isin": isins[0] if isins else "", "a": amc, "cat": cat, "nav": nav, "d": d})
+        # AMFI can put plan and option in separate columns, so keep every text field: the name is the first field that is not a plan/option word
+        opt = re.compile(r"^(direct|regular|growth|idcw|income distribution|bonus|plan|option|payout|reinvest)", re.I)
+        core = [x for x in names if not opt.match(x)]
+        if len(SAMPLES) < 10 and (len(rows) % 1500 == 0): SAMPLES.append(line[:230])
+        rows.append({"c": p[0], "n": (core[0] if core else max(names, key=len)) if names else "", "f": " | ".join(names), "isin": isins[0] if isins else "", "a": amc, "cat": cat, "nav": nav, "d": d})
+    LOG.append("AMFI raw sample lines: " + " || ".join(SAMPLES))
     LOG.append(f"AMFI parsed: {len(rows)} schemes; rejected {bad}; newest date {max((x['d'] for x in rows), default='none')}; sample category: {rows[0]['cat'] if rows else ''!r}")
     return rows
 
@@ -62,10 +70,10 @@ def select(rows):
     for x in rows:
         m = re.match(r"(Open Ended|Close Ended|Interval Fund)\s*Schemes?\s*\((.*)\)", x["cat"], re.I)
         if not m or m.group(1).lower() != "open ended": continue
-        if BAD.search(x["n"]): continue
+        if BAD.search(x["f"]): continue
         if (today - dt.date.fromisoformat(x["d"])).days > 14: continue
         x["k"] = m.group(2).strip()
-        x["p"] = "D" if re.search(r"DIRECT", x["n"], re.I) else "R"
+        x["p"] = "D" if re.search(r"DIRECT", x["f"], re.I) else "R"
         out.append(x)
     return out
 
