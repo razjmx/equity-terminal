@@ -15,17 +15,23 @@
   el.id = 'land';
   el.innerHTML =
     '<header class="ld-nav"><a class="ld-brand" data-go="ld-top" href="#"><img src="favicon-192.png" width="26" height="26" alt=""><span>Analyst Cave</span></a>' +
-    '<nav><a data-go="ld-inside" href="#">What\'s inside</a><a data-go="ld-cover" href="#">Coverage</a><a data-go="ld-faq" href="#">FAQ</a></nav>' +
+    '<nav><a data-go="ld-edge" href="#">Our approach</a><a data-go="ld-inside" href="#">What\'s inside</a><a data-go="ld-cover" href="#">Coverage</a><a data-go="ld-faq" href="#">FAQ</a></nav>' +
     '<div class="ld-acts"><button class="ld-ghost" data-auth="in">Sign in</button><button class="ld-pri" data-auth="up">Create account</button></div></header>' +
     '<section class="ld-hero" id="ld-top"><div class="ld-wrap"><p class="ld-eye">Indian equities · Nifty 500 and Microcap 250</p>' +
-    '<h1>Research platform that makes stock analysis faster</h1>' +
-    '<p class="ld-lead">See the whole market at a glance, open any of about 750 companies, and get financials, valuation models, order flow and quant tools in one place, all built on public data.</p>' +
+    '<h1>Value a stock seven ways. Test your view honestly.</h1>' +
+    '<p class="ld-lead">An independent research workspace for Indian equities. Compare valuation models side by side, set your own assumptions, and check the evidence behind every signal, across about 750 companies.</p>' +
     '<div class="ld-cta"><button class="ld-pri big" data-auth="up">Create free account</button><button class="ld-ghost big" data-auth="in">Sign in</button></div>' +
     '<p class="ld-note">Sign in with a password, or have a one-time code emailed to you.</p></div>' +
     '<div class="ld-wrap"><div class="ld-mock"><div class="ld-mt"><span>Market overview</span><em>Illustrative preview</em></div>' +
     '<div class="ld-mg"><div class="ld-idx"><b>Index</b>' + spark + '</div><div class="ld-idx dn"><b>Index</b>' + spark + '</div><div class="ld-idx"><b>Index</b>' + spark + '</div>' + heat + '</div></div></div></section>' +
     '<section class="ld-stats"><div class="ld-wrap"><div><b>~750</b><span>stocks covered</span></div><div><b>7</b><span>valuation models</span></div><div><b>5 min</b><span>price refresh in market hours</span></div><div><b>Daily</b><span>fundamentals and order-flow data</span></div></div></section>' +
-    '<section class="ld-sec" id="ld-inside"><div class="ld-wrap"><h2>What\'s inside</h2><p class="ld-sub">Everything you check before taking a view on an Indian stock.</p><div class="ld-grid">' +
+    '<section class="ld-sec" id="ld-edge"><div class="ld-wrap"><h2>What sets Analyst Cave apart</h2><p class="ld-sub">Built for analysts and serious investors who want to form their own view, not follow someone else\'s.</p><div class="ld-edgeg">' +
+    '<article class="ld-e"><span>01</span><h3>Seven valuation models, one view</h3><p>DCF, P/B–ROE, multiples, dividend discount, residual income, asset-based and NAV are calculated for each eligible company and compared on a single summary. Every model flags where it is unreliable, so you know which estimates to lean on and which to set aside.</p></article>' +
+    '<article class="ld-e"><span>02</span><h3>Assumptions in your hands</h3><p>Discount rate, equity risk premium and terminal growth start from Indian defaults, with terminal growth anchored to India\'s GDP growth. Every input is adjustable and the results update immediately, so you are testing your own thesis rather than accepting ours.</p></article>' +
+    '<article class="ld-e"><span>03</span><h3>Quant methods that show their limits</h3><p>Factor rankings, pairs and mean-reversion rules are benchmarked against random selection and the index before any edge is claimed. Where a method shows no edge, the page says so plainly.</p></article>' +
+    '<article class="ld-e"><span>04</span><h3>Order flow you can verify</h3><p>Delivery and price-volume pressure are back-tested and reconciled with NSE\'s daily files. A data-health page shows what updated, what did not, and whether the models pass their own checks.</p></article>' +
+    '</div></div></section>' +
+    '<section class="ld-sec alt" id="ld-inside"><div class="ld-wrap"><h2>What\'s inside</h2><p class="ld-sub">Everything you check before taking a view on an Indian stock.</p><div class="ld-grid">' +
     feat('ld-f1', 'Market Overview', 'The market at a glance, updated through the trading day.', heat, ['Indices with live levels', 'Top gainers and losers', '52-week highs and lows', 'Index and industry heatmaps']) +
     feat('ld-f2', 'Company Research', 'A page for every stock, from first look to full model.', '<div class="ld-rowv">' + rows(4) + '</div>', ['Financials, ratios and health scores', 'Peer comparison', 'Live price on every page', 'Search by name or symbol']) +
     feat('ld-f3', 'Valuation models', 'Seven ways to value a company, side by side.', bars([38, 62, 86], 'ld-b3'), ['DCF, P/B, multiples, DDM', 'Residual income, asset based, NAV', 'Your own rates and assumptions', 'Summary tab to compare them all']) +
