@@ -72,9 +72,12 @@ def main():
 
     # index files (anything in data/prices that is not in the universe)
     extra = {}
+    known = set(uni["symbol"])
+    if os.path.exists(f"{D}/universe_all.csv"):   # stocks outside the top 750 also have price files; they are not indices
+        known |= set(pd.read_csv(f"{D}/universe_all.csv")["symbol"].astype(str))
     for p in glob.glob(f"{D}/prices/*.csv"):
         n = os.path.basename(p)[:-4]
-        if n not in close and n not in set(uni["symbol"]):
+        if n not in close and n not in known:
             try:
                 c, _ = read_one(p)
                 if len(c) > 60:
