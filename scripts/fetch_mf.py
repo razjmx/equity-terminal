@@ -1,9 +1,10 @@
 """Mutual fund NAVs for every open-ended growth scheme in India.
 Sources: AMFI NAVAll.txt (every scheme's latest NAV, category and fund house) and mfapi.in (full NAV history per scheme, free, built on AMFI data).
 Writes: data/mf/index.json            one compact row per scheme (name, fund house, category, plan, NAV, returns, risk) for search, lists and ranking
-        data/mf/c_<n>.json            NAV history (daily for the last 400 days, weekly before that, up to 5 years) for every scheme of one category
-MODE=full   (default) download every scheme's history from mfapi.in (slow, run weekly)
-MODE=daily  only read AMFI's latest NAV and add it to the saved history (fast, run every evening)
+        data/mf/c_<n>.json            NAV history for every scheme of one category, thinned for charts: daily for the last 100 days, weekly up to 2 years,
+                                      monthly up to 5 years (dates as days since 2000-01-01). Returns are always computed from the full history, not the thinned one.
+MODE=full   (default) download every scheme's history from mfapi.in (slow, run weekly); recomputes everything
+MODE=daily  fast: reads AMFI's latest NAV and refreshes NAV, 1-day change, 1-month and 3-month return in index.json (longer returns refresh weekly)
 Env: LIMIT=N for a test run. Returns over 1 year are annualised (CAGR)."""
 import json, math, os, re, time, datetime as dt
 from concurrent.futures import ThreadPoolExecutor
@@ -21,8 +22,9 @@ BAD = re.compile(r"IDCW|DIVIDEND|PAYOUT|REINVEST|BONUS|SEGREGATED|UNCLAIMED|FIXE
 def parse_amfi():
     r = requests.get("https://www.amfiindia.com/spages/NAVAll.txt", headers=UA, timeout=90)
     r.raise_for_status()
-    lines = r.text.replace("\r", "").split("\n")
-    LOG.append(f"AMFI file: {len(r.text)} bytes, {len(lines)} lines; first lines: {[x[:70] for x in lines[:3]]}")
+    text = r.content.decode("utf-8", "replace")
+    lines = text.replace("\r", "").split("\n")
+    LOG.append(f"AMFI file: {len(r.content)} bytes, {len(lines)} lines; first lines: {[x[:70] for x in lines[:3]]}")
     cat = amc = ""
     rows = []
     bad = {"short": 0, "nav": 0, "date": 0}
@@ -91,15 +93,28 @@ def hist(code):
 
 
 def thin(pts):
-    """daily for the last 400 days, weekly (one point per ISO week, the last of the week) before that, at most 5 years"""
+    """daily for the last 100 days, weekly (last point of the ISO week) up to 2 years, monthly (last point of the month) up to 5 years"""
     if not pts: return pts
     last = pts[-1][0]
-    keep, wk = [], {}
+    keep, wk, mo = [], {}, {}
     for d, v in pts:
-        if (last - d).days > 365 * 5 + 10: continue
-        if (last - d).days <= 400: keep.append((d, v))
-        else: wk[d.isocalendar()[:2]] = (d, v)
-    return sorted(wk.values()) + keep
+        age = (last - d).days
+        if age > 365 * 5 + 10: continue
+        if age <= 100: keep.append((d, v))
+        elif age <= 730: wk[d.isocalendar()[:2]] = (d, v)
+        else: mo[(d.year, d.month)] = (d, v)
+    return sorted(mo.values()) + sorted(wk.values()) + keep
+
+
+EPOCH = dt.date(2000, 1, 1)
+
+
+def enc(pts):
+    return {"d": [(d - EPOCH).days for d, v in pts], "v": [round(v, 4) for d, v in pts]}
+
+
+def dec(s):
+    return [(EPOCH + dt.timedelta(days=x), v) for x, v in zip(s["d"], s["v"])]
 
 
 def at(pts, d):
@@ -125,7 +140,8 @@ def stats(pts):
     for d, v in w: wk[d.isocalendar()[:2]] = v
     s = list(wk.values())
     if len(s) > 26:
-        r = [math.log(s[i] / s[i - 1]) for i in range(1, len(s)) if s[i - 1] > 0]
+        r = [math.log(s[i] / s[i - 1]) for i in range(1, len(s)) if s[i - 1] > 0 and s[i] > 0]
+        if len(r) < 20: return o
         m = sum(r) / len(r); sd = (sum((x - m) ** 2 for x in r) / (len(r) - 1)) ** 0.5
         o["vol"] = round(sd * math.sqrt(52) * 100, 2)
         peak, dd = s[0], 0
@@ -141,13 +157,12 @@ def stats(pts):
 
 def load_cat_files():
     store = {}
-    idx = None
     try: idx = json.load(open(f"{OUT}/index.json"))
     except Exception: return store, None
     for c in idx.get("cats", []):
         try:
-            for s in json.load(open(f"{OUT}/{c['f']}.json"))["s"]:
-                store[s["c"]] = s
+            for x in json.load(open(f"{OUT}/{c['f']}.json"))["s"]:
+                store[x["c"]] = x
         except Exception: pass
     return store, idx
 
@@ -157,46 +172,57 @@ def main():
     if LIMIT: rows = rows[:LIMIT]
     LOG.append(f"AMFI: {len(rows)} open-ended growth schemes with a recent NAV")
     if not rows: raise SystemExit("no schemes selected, see log")
-    store = {}
-    if MODE == "daily":
-        store, _ = load_cat_files()
-        for x in rows:
-            s = store.get(x["c"])
-            if s:
-                d = dt.date.fromisoformat(x["d"]); last = dt.date.fromisoformat(s["h"][-1][0])
-                if d > last: s["h"].append([x["d"], x["nav"]])
-        LOG.append(f"daily update: {len(store)} schemes had saved history")
-    else:
-        t = hist
-        probe = t(rows[0]["c"]) if rows else None
-        LOG.append(f"mfapi probe (scheme {rows[0]['c']}): {len(probe) if probe else 'FAILED, ' + LASTERR[0]} points")
-        if not probe: raise SystemExit("mfapi.in is not reachable, see log")
-        def job(x):
-            p = hist(x["c"]); time.sleep(0.2)
-            return x, p
-        done = 0
-        with ThreadPoolExecutor(max_workers=4) as ex:
-            for x, p in ex.map(job, rows):
-                done += 1
-                if p and len(p) > 10:
-                    store[x["c"]] = {"c": x["c"], "h": [[d.isoformat(), v] for d, v in thin(p)]}
-                if done % 250 == 0: print(f"{done}/{len(rows)}", flush=True)
-        LOG.append(f"full: history for {len(store)} of {len(rows)} schemes")
-    # build the files
-    cats, index = {}, []
     meta = {x["c"]: x for x in rows}
-    for c, s in store.items():
-        x = meta.get(c)
-        if not x: continue
-        h = [(dt.date.fromisoformat(d), v) for d, v in s["h"]]
-        st = stats(h)
-        row = {"c": c, "n": x["n"], "a": x["a"], "k": x["k"], "p": x["p"], "nav": h[-1][1], "d": h[-1][0].isoformat(), "i": x["isin"], **st}
-        s["m"] = {"vol": st.get("vol"), "dd": st.get("dd"), "sh": st.get("sh")}
-        index.append(row); cats.setdefault(x["k"], []).append(s)
-    # category medians and rank for 1y and 3y (within the same plan)
+    if MODE == "daily":
+        store, idx = load_cat_files()
+        if not idx: raise SystemExit("no saved index yet: run mode full first")
+        n = 0
+        for r in idx["rows"]:
+            x = meta.get(r["c"]); s = store.get(r["c"])
+            if not x or not s: continue
+            h = dec(s)
+            d = dt.date.fromisoformat(x["d"])
+            if d > h[-1][0]: h.append((d, x["nav"]))
+            elif d < h[-1][0]: continue
+            prev = h[-2][1] if len(h) > 1 else None
+            st = stats(h)
+            r["nav"], r["d"] = h[-1][1], h[-1][0].isoformat()
+            r["d1"] = round((h[-1][1] / prev - 1) * 100, 2) if prev else None
+            for k in ("r1", "r3"):
+                if k in st: r[k] = st[k]
+            n += 1
+        idx["at"] = NOW
+        json.dump(idx, open(f"{OUT}/index.json", "w"), separators=(",", ":"))
+        LOG.append(f"daily update: NAV, 1-day, 1-month and 3-month return refreshed for {n} schemes")
+        return
+    probe = hist(rows[0]["c"]) if rows else None
+    LOG.append(f"mfapi probe (scheme {rows[0]['c']}): {len(probe) if probe else 'FAILED, ' + LASTERR[0]} points")
+    if not probe: raise SystemExit("mfapi.in is not reachable, see log")
+
+    def job(x):
+        p = hist(x["c"]); time.sleep(0.2)
+        return x, p
+    cats, index, done, skipped = {}, [], 0, 0
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        for x, p in ex.map(job, rows):
+            done += 1
+            if done % 250 == 0: print(f"{done}/{len(rows)}", flush=True)
+            try:
+                p = [(d, v) for d, v in (p or []) if v and v > 0]
+                if len(p) < 10: skipped += 1; continue
+                st = stats(p); small = thin(p)
+                prev = p[-2][1] if len(p) > 1 else None
+                row = {"c": x["c"], "n": x["n"], "a": x["a"], "k": x["k"], "p": x["p"], "nav": p[-1][1], "d": p[-1][0].isoformat(), "i": x["isin"],
+                       "d1": round((p[-1][1] / prev - 1) * 100, 2) if prev else None, **st}
+                index.append(row)
+                cats.setdefault(x["k"], []).append({"c": x["c"], **enc(small)})
+            except Exception as e:
+                skipped += 1; LOG.append(f"skipped {x['c']}: {e!r}"[:140])
+    LOG.append(f"full: history for {len(index)} of {len(rows)} schemes ({skipped} skipped)")
+    # category medians and rank for 1y, 3y and 5y (within the same plan)
     by = {}
     for r in index: by.setdefault((r["k"], r["p"]), []).append(r)
-    for (k, p), L in by.items():
+    for L in by.values():
         for key in ("y1", "y3", "y5"):
             v = sorted(r[key] for r in L if r.get(key) is not None)
             if not v: continue
@@ -213,11 +239,15 @@ def main():
     for fn in os.listdir(OUT):
         if re.match(r"c_\d+\.json$", fn) and fn[:-5] not in keep: os.remove(f"{OUT}/{fn}")
     json.dump({"at": NOW, "n": len(index), "cats": clist, "rows": index}, open(f"{OUT}/index.json", "w"), separators=(",", ":"))
-    LOG.append(f"index: {len(index)} schemes in {len(clist)} categories")
+    LOG.append(f"index: {len(index)} schemes in {len(clist)} categories; files {sum(os.path.getsize(f'{OUT}/{c['f']}.json') for c in clist) // 1000} KB")
 
 
 try:
     main()
+except BaseException:
+    import traceback
+    LOG.append("ERROR: " + traceback.format_exc()[-600:])
+    raise
 finally:
     open(f"{OUT}/log.txt", "w").write(NOW + f" UTC mode={MODE}\n" + "\n".join(LOG) + "\n")
     print("\n".join(LOG))
