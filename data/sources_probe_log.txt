@@ -1,0 +1,31 @@
+warm-up https://www.nseindia.com/: HTTP 403, cookies 0
+warm-up https://www.nseindia.com/market-data/live-equity-market: HTTP 200, cookies 3
+--- NSE ---
+FII/DII daily cash flow: HTTP 200, 216 bytes | list of 2; keys ['buyValue', 'category', 'date', 'netValue', 'sellValue']
+IPO current issues: HTTP 200, 1667 bytes | list of 4; keys ['category', 'companyName', 'issueEndDate', 'issuePrice', 'issueSize', 'issueStartDate', 'noOfSharesOffered', 'noOfTime', 'noOfsharesBid', 'orderEndDate']
+IPO upcoming: HTTP 200, 1247 bytes | list of 4; keys ['companyName', 'issueEndDate', 'issuePrice', 'issueSize', 'issueStartDate', 'orderEndDate', 'orderStartDate', 'segment', 'series', 'status']
+IPO past issues: HTTP 200, 394848 bytes | list of 1499; keys ['company', 'companyName', 'ipoEndDate', 'ipoStartDate', 'issuePrice', 'listingDate', 'priceRange', 'securityType', 'symbol']
+Bulk and block deals: HTTP 200, 42838 bytes | dict as_on_date, BULK_DEALS_DATA[151], BULK_DEALS, SHORT_DEALS, BLOCK_DEALS, SHORT_DEALS_DATA[92], BLOCK_DEALS_DATA[12]
+Insider trading (PIT): HTTP 200, 28 bytes | dict acqNameList[0], data[0]
+Corporate actions: HTTP 200, 1291 bytes | list of 4; keys ['bcEndDate', 'bcStartDate', 'caBroadcastDate', 'comp', 'exDate', 'faceVal', 'ind', 'isin', 'ndEndDate', 'ndStartDate']
+Option chain NIFTY: HTTP 404, 301578 bytes | <!DOCTYPE html> <html lang="en">   <head>     <meta http-equiv="Content-Type" co
+F&O lot sizes (archive): HTTP 200, 48816 bytes | 48816 bytes; first line: UNDERLYING                          ,SYMBOL    ,DEC-26     ,JAN-27     ,FEB-27     ,MAR-27
+Bulk deals csv (archive): HTTP 200, 14142 bytes | 14142 bytes; first line: Date,Symbol,Security Name,Client Name,Buy/Sell,Quantity Traded,Trade Price / Wght. Avg. Pr
+Block deals csv (archive): HTTP 200, 1298 bytes | 1298 bytes; first line: Date,Symbol,Security Name,Client Name,Buy/Sell,Quantity Traded,Trade Price / Wght. Avg. Pr
+Market breadth / advances declines: HTTP 200, 2214456 bytes | dict declines, unchanged, data[2207], advances, timestamp, totalTradedValue, totalmarketcap, totalTradedVolume
+REIT / InvIT list (equity master): HTTP 200, 186483 bytes | 186483 bytes; first line: SYMBOL,NAME OF COMPANY, SERIES, DATE OF LISTING, PAID UP VALUE, MARKET LOT, ISIN NUMBER, F
+G-Sec / bonds on NSE: HTTP 200, 2 bytes | dict 
+F&O bhavcopy 2026-12-01: HTTP 200, 1191935 bytes
+--- AMFI ---
+AMFI NAVAll: HTTP 200, 1534667 bytes, 18321 lines; sample:  
+--- Yahoo (yfinance) ---
+USD/INR (USDINR=X): 5 rows, last close 93.06
+Gold futures (GC=F): 4 rows, last close 3646.9
+Brent crude (BZ=F): 4 rows, last close 95.83
+S&P 500 (^GSPC): 5 rows, last close 7404.2
+Nikkei (^N225): 5 rows, last close 60632.73
+Gold ETF NSE (GOLDBEES.NS): 4 rows, last close 102.33
+US stock (AAPL): 5 rows, last close 351.19
+Dollar index (DX-Y.NYB): 4 rows, last close 104.69
+US 10Y yield (^TNX): 5 rows, last close 5.05
+India 10Y proxy (IN10YT=RR): 0 rows, last close none
