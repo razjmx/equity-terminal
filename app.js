@@ -1274,7 +1274,7 @@ function aboutPage(){
   view.innerHTML=`<div class="rs" style="max-width:1240px;margin:0 auto;text-align:left">
    <h2 style="text-align:left">About</h2>
    <div class="abg"><div class="card ab1" style="margin-top:0"><h3>What this site is</h3>
-    <p>Equity Terminal is a research terminal for Indian cash equities: the Nifty 500 and the Nifty Microcap 250 (about 750 stocks). It shows the market at a glance, gives each company a page with financials, valuation models and peer comparison, and adds order-flow and quantitative research tools, all calculated from public end-of-day data.${c.author?` Built by ${esc(c.author)}.`:''}</p>
+    <p>Analyst Cave is a research platform for Indian cash equities: the Nifty 500 and the Nifty Microcap 250 (about 750 stocks). It shows the market at a glance, gives each company a page with financials, valuation models and peer comparison, and adds order-flow and quantitative research tools, all calculated from public end-of-day data.${c.author?` Built by ${esc(c.author)}.`:''}</p>
     <ul class="mut" style="margin:6px 0 0 18px;line-height:1.7">
      <li><b>Market Overview:</b> indices, top gainers and losers, an NSE-style index heatmap (Broad, Sectoral, Thematic and Strategy indices, 1D to 1Y, click an index to see its stocks) and a stocks-by-industry heatmap.</li>
      <li><b>Company Research:</b> overview, financials, valuation (DCF, P/B, multiples, DDM, residual income, asset based, NAV and a summary) and peers.</li>
@@ -1305,12 +1305,12 @@ function contactPage(){
    <div class="abg"><div class="card ab4" style="margin-top:0"><h3>Contact</h3>
     <p>Found a wrong number, a bug, or have an idea? Write to us:</p>
     <ul style="margin:6px 0 0 18px;line-height:1.8">
-     ${c.email?`<li>Email: ${lk('mailto:'+c.email+'?subject='+encodeURIComponent('Equity Terminal feedback'),c.email)}</li>`:''}
+     ${c.email?`<li>Email: ${lk('mailto:'+c.email+'?subject='+encodeURIComponent('Analyst Cave feedback'),c.email)}</li>`:''}
      ${c.linkedin?`<li>${lk(c.linkedin,'LinkedIn')}</li>`:''}
     </ul>
     <p class="mut" style="font-size:12.5px;margin-top:10px">When reporting a problem, please include the stock symbol, the tab you were on and a screenshot.</p></div>
    <div class="card ab2" id="disclaimer" style="margin-top:0"><h3>Disclaimer</h3>
-    <p class="mut" style="font-size:13px;line-height:1.65;margin:0 0 8px"><b>For information and education only.</b> Equity Terminal is a research and learning tool. Nothing on this site is investment advice, a recommendation, a solicitation or an offer to buy or sell any security, and nothing here is a research report or personalised advice under SEBI regulations.</p>
+    <p class="mut" style="font-size:13px;line-height:1.65;margin:0 0 8px"><b>For information and education only.</b> Analyst Cave is a research and learning tool. Nothing on this site is investment advice, a recommendation, a solicitation or an offer to buy or sell any security, and nothing here is a research report or personalised advice under SEBI regulations.</p>
     <ul class="mut" style="font-size:13px;line-height:1.65;margin:0 0 0 18px">
      <li><b>Estimates, not forecasts.</b> Fair values, scenario cases, scores and labels such as bullish or bearish come from mechanical models that rest on assumptions. They are not predictions and can be wrong. Past performance and back-tested results do not guarantee future results.</li>
      <li><b>Data may be wrong or late.</b> Figures come from public sources such as Yahoo Finance and NSE and are processed automatically. They can be delayed, incomplete, restated or inaccurate, and are provided as they are, without any warranty.</li>
