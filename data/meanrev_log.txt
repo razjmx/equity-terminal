@@ -1,10 +1,10 @@
-Run (UTC): 2026-12-01 17:15 UTC
-suspect one-day moves over 20% still in the window: 6 stock(s): APLAPOLLO -21.3% on 2026-11-23; HEGAM -62.6% on 2026-09-07; ITI 20.0% on 2026-11-02; POLICYBZR -36.0% on 2026-09-24; TECHM -49.3% on 2026-11-20; INDIAGLYCO -78.8% on 2026-09-02
-trades skipped for running across a suspect day: 9
-stocks 632, days 500; stocks now below -2.0: 10, above +2.0: 63; index z 1.84
-whole window, buy rule:   {'trades': 3116, 'mean_bps': 195.8, 'win': 60.8, 't': 10.81} | random entries {'trades': 3116, 'mean_bps': 59.4, 'win': 46.2, 't': 2.92} | vs index {'trades': 3116, 'mean_bps': 45.0, 'win': 54.3, 't': 2.75} | gap 136.4 bps (t 5.01)
-whole window, short rule: {'trades': 2761, 'mean_bps': -131.1, 'win': 53.4, 't': -5.8} | random entries {'trades': 2761, 'mean_bps': -197.9, 'win': 44.9, 't': -9.54} | vs index {'trades': 2761, 'mean_bps': -125.8, 'win': 53.2, 't': -5.82} | gap 66.8 bps (t 2.18)
-hold-out chosen (40): {'trades': 51, 'mean_bps': 51.6, 'win': 56.9, 't': 0.39}
-hold-out others (592): {'trades': 732, 'mean_bps': 41.8, 'win': 53.6, 't': 1.13}
-stocks passing the reversion test now: 27 (about 31 by luck)
-time 2s
+Run (UTC): 2026-12-02 17:25 UTC
+suspect one-day moves over 20% still in the window: 5 stock(s): APLAPOLLO -21.3% on 2026-11-23; HEGAM -62.6% on 2026-09-07; ITI 20.0% on 2026-11-02; POLICYBZR -36.0% on 2026-09-24; INDIAGLYCO -78.8% on 2026-09-02
+trades skipped for running across a suspect day: 8
+stocks 634, days 500; stocks now below -2.0: 16, above +2.0: 49; index z 1.56
+whole window, buy rule:   {'trades': 3132, 'mean_bps': 207.4, 'win': 61.2, 't': 11.48} | random entries {'trades': 3132, 'mean_bps': 24.4, 'win': 45.8, 't': 1.27} | vs index {'trades': 3132, 'mean_bps': 55.0, 'win': 54.6, 't': 3.37} | gap 183.0 bps (t 6.93)
+whole window, short rule: {'trades': 2773, 'mean_bps': -130.3, 'win': 53.4, 't': -5.77} | random entries {'trades': 2773, 'mean_bps': -232.1, 'win': 46.5, 't': -10.92} | vs index {'trades': 2773, 'mean_bps': -125.3, 'win': 53.3, 't': -5.81} | gap 101.8 bps (t 3.29)
+hold-out chosen (36): {'trades': 47, 'mean_bps': -14.5, 'win': 55.3, 't': -0.1}
+hold-out others (598): {'trades': 744, 'mean_bps': 55.4, 'win': 54.2, 't': 1.52}
+stocks passing the reversion test now: 22 (about 31 by luck)
+time 3s
