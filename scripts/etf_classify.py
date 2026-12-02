@@ -3,6 +3,12 @@ import re
 
 # (regex on the combined upper-case text, group, index label); first match wins, so more specific rules come first
 RULES = [
+    (r"HOSPITAL|HOSPI\b", "Sectoral & thematic", "Pharma & healthcare"),
+    (r"MSCI ?INDIA|MSCIINDIA|MSCIADD|MSCI360|ABSLMSCIN|MSCI ?(360|IND)", "Broad market", "MSCI India"),
+    (r"FTSE ?INDIA|HFTSEINDIA", "Broad market", "FTSE India"),
+    (r"TOTAL ?MARKET|BIRLATOTAL", "Broad market", "BSE Total Market"),
+    (r"SELECT ?IPO|SELECTIPO|MOIPO", "Factor & strategy", "BSE Select IPO"),
+    (r"SECTOR ?LEADERS|SECLEDBETA", "Factor & strategy", "BSE Sector Leaders"),
     (r"LIQUID|OVERNIGHT|MONEY ?MKT|CASH\b|LIQUIDCASE|LIQUIDETF|LIQUIDBEES|LIQUIDADD|LIQUIDIETF|LIQUIDSHRI|^LIQ", "Debt & liquid", "Liquid / overnight"),
     (r"GILT|GSEC|G-SEC|G SEC|SDL|T-?BILL|BHARATBOND|BOND|10YR|5YR|8-13|CORPBOND|CRISIL IBX|NIFTY.*YR", "Debt & liquid", "Government & corporate bonds"),
     (r"GOLD", "Gold & silver", "Gold"),
