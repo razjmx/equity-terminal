@@ -1,0 +1,22 @@
+2026-12-02 15:22 UTC
+TER page: HTTP 200, 199793 bytes, type text/html; charset=utf-8
+    <!DOCTYPE html><html lang="en" data-theme="light"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="/_next/static/css/d0eedd213fd3a92d.css" data-precedence="next"/><link rel="stylesheet" href="/_next/static/css/43d2a2653bb0
+AUM page: HTTP 200, 286315 bytes, type text/html; charset=utf-8
+    <!DOCTYPE html><html lang="en" data-theme="light"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="/_next/static/css/d0eedd213fd3a92d.css" data-precedence="next"/><link rel="stylesheet" href="/_next/static/css/43d2a2653bb0
+Tracking error page: HTTP 200, 210588 bytes, type text/html; charset=utf-8
+    <!DOCTYPE html><html lang="en" data-theme="light"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="/_next/static/css/d0eedd213fd3a92d.css" data-precedence="next"/><link rel="stylesheet" href="/_next/static/css/43d2a2653bb0
+AUM portal (scheme wise): HTTP 200, 32300 bytes, type text/html; charset=utf-8
+        <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Frameset//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-frameset.dtd">  <!-- XHTML 1.0 Frameset --><!-- !DOCTYPE html Only (X)HTML5 -->  <HTML>  <HEAD><title>  	Average AUM - Fund-wise  </title><meta http-equiv="Content-Type" content="text/html; charset
+script tic/chunks/app/aum-data/average-aum/page-6f4dbe55299e4ece.js: ['/api/average-aum-fundwise', '/api/average-aum-fundwise?fyId=', '/api/average-aum-schemewise?fyId=', '/api/average-aum-schemewise?strType=']
+GET https://www.amfiindia.com/api/populate-te-rdata-revised: HTTP 200, 5133 bytes, type application/json; charset=utf-8
+    {"data":[{"NSDLSchemeCode":"360O/O/H/BHF/23/07/0007","Scheme_Name":"360 ONE Balanced Hybrid Fund","SchemeType_Desc":"Open Ended","SchemeCat_Desc":"Hybrid Schemes - Balanced Hybrid Fund","TER_Year":"2026-2027","TER_Date":"2026-11-01T00:00:00.000Z","R_BER":"1.7800","R_BrokerageCost":"0.0300","R_Transa
+POST https://www.amfiindia.com/api/populate-te-rdata-revised: HTTP 404, 169 bytes, type text/html; charset=utf-8
+    <!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8"> <title>Error</title> </head> <body> <pre>Cannot POST /api/populate-te-rdata-revised</pre> </body> </html> 
+GET https://www.amfiindia.com/modules/TERData?MF_ID=All&Month=11-2026: HTTP 404, 161108 bytes, type text/html; charset=utf-8
+    <!DOCTYPE html><html lang="en" data-theme="light"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="/_next/static/css/d0eedd213fd3a92d.css" data-precedence="next"/><link rel="stylesheet" href="/_next/static/css/43d2a2653bb0
+GET ://portal.amfiindia.com/DownloadAUMReport_Po.aspx?strType=Fwise&flag=2: HTTP 404, 3901 bytes, type text/html; charset=utf-8
+    <!DOCTYPE html>  <html>      <head>          <title>The resource cannot be found.</title>          <meta name="viewport" content="width=device-width" />          <style>           body {font-family:"Verdana";font-weight:normal;font-size: .7em;color:black;}            p {font-family:"Verdana";font-we
+GET https://www.amfiindia.com/api/average-aum-schemewise: HTTP 400, 33 bytes, type application/json; charset=utf-8
+    {"message":"strType is required"}
+GET https://www.amfiindia.com/api/tracking-error-data: HTTP 500, 1649 bytes, type text/html; charset=utf-8
+    <!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8"> <title>Error</title> </head> <body> <pre>Error: Date is required<br> &nbsp; &nbsp;at getTrackingErrorData (/usr/src/app/src/modules/tracking-error.js:105:13)<br> &nbsp; &nbsp;at /usr/src/app/src/routes/tracking-error.js:32:28<br> &nbsp; 
