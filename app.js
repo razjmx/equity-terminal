@@ -1132,7 +1132,7 @@ const RS_B=[['turn','Turning up','Below 0 but rising and close to 0'],['up','Jus
 // ---------- Market data: FII/DII, IPOs, deals, insider, F&O (files in data/mkt, written by scripts/fetch_market_extra.py) ----------
 async function marketData(){
   const tab=(location.hash.split('/')[2]||'fii').toLowerCase();
-  const TABS=[['fii','FII / DII'],['ipo','IPOs'],['deals','Bulk & block deals'],['insider','Insider trades'],['fno','F&O']];
+  const TABS=[['fii','FII / DII'],['ipo','IPOs'],['deals','Bulk & block deals'],['insider','Insider trades'],['fno','F&O'],['global','Global markets'],['fx','Currency & commodities'],['rates','Bonds & rates'],['reit','REITs / InvITs']];
   const th=`<div class="tabs">${TABS.map(t=>`<a href="#/data/${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</a>`).join('')}</div>`;
   view.innerHTML=th+SKEL;
   const J=n=>get(`data/mkt/${n}.json`,'json');
@@ -1186,6 +1186,24 @@ async function marketData(){
       h=`<div class="card"><h3>Insider trading disclosures <span class="tag">last 30 days</span></h3><div style="margin-bottom:10px"><input id="iq" placeholder="Search stock or person" value="${esc(q)}" style="min-width:240px"></div>
       <div class="scroll"><table class="peer"><thead><tr><th>Stock</th><th>Person</th><th>Category</th><th>Action</th><th>Security</th><th class="num">Quantity</th><th class="num">Value (₹)</th><th>Date</th></tr></thead><tbody>${rows.slice(0,300).map(r=>{const a=String(g(r,'tdpTransactionType','acqMode')),b=/buy|acqui/i.test(a);return `<tr><td>${g(r,'symbol')?stk(g(r,'symbol')):''}</td><td>${esc(g(r,'acqName'))}</td><td>${esc(g(r,'personCategory'))}</td><td class="${b?'pos':/sell|dispos/i.test(a)?'neg':''}">${esc(a)}</td><td>${esc(g(r,'secType'))}</td><td class="num">${esc(g(r,'secAcq'))}</td><td class="num">${esc(g(r,'secVal'))}</td><td>${esc(g(r,'date','acqtoDt','acqfromDt'))}</td></tr>`}).join('')||'<tr><td colspan="8" class="mut">No rows match.</td></tr>'}</tbody></table></div>
       <p class="mut" style="font-size:12px;margin:8px 0 0">Disclosures by promoters, directors and designated persons under SEBI's insider trading rules. Showing up to 300 matching rows.</p>${src(I.at)}</div>`}
+  }else if(tab==='global'||tab==='fx'||tab==='rates'||tab==='reit'){
+    const spark=(y,up)=>{if(!y||y.length<2)return '';const mn=Math.min(...y),mx=Math.max(...y),W=90,H=26,p=y.map((v,i)=>(i*W/(y.length-1)).toFixed(1)+','+(H-2-(v-mn)/((mx-mn)||1)*(H-4)).toFixed(1)).join(' ');return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline fill="none" stroke="${up?'#16a34a':'#dc2626'}" stroke-width="1.5" points="${p}"/></svg>`};
+    const dec=x=>x>=1000?0:x>=100?2:x>=1?3:4;
+    const tbl=(t,rows,note,yld)=>!rows||!rows.length?'':`<div class="card"><h3>${t}</h3><div class="scroll"><table class="peer"><thead><tr><th>Name</th><th class="num">${yld?'Yield':'Price'}</th><th class="num">${yld?'Day (pts)':'Day'}</th><th class="num">1W</th><th class="num">1M</th><th class="num">1Y</th><th class="num">52-week range</th><th>Last 120 days</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.n)}</b></td><td class="num">${T.fmt(r.px,dec(r.px))}${yld?'%':''}</td><td class="num">${yld?(r.chg==null?'–':`<span class="${cls(r.chg)}">${T.fmt(r.px*(1-1/(1+r.chg/100)),2)}</span>`):pc(r.chg)}</td><td class="num">${pc(r.r1w)}</td><td class="num">${pc(r.r1m)}</td><td class="num">${pc(r.r1y)}</td><td class="num">${T.fmt(r.lo,dec(r.lo))} – ${T.fmt(r.hi,dec(r.hi))}</td><td>${spark(r.y,(r.r3m??r.r1m??0)>=0)}</td></tr>`).join('')}</tbody></table></div>${note?`<p class="mut" style="font-size:12px;margin:8px 0 0">${note}</p>`:''}</div>`;
+    if(tab==='reit'){
+      const Rr=await get('data/glob/reits.json','json'),rows=Rr&&Rr.rows||[];
+      h=!rows.length?empty():`<div class="card"><h3>REITs and InvITs listed on NSE</h3><div class="scroll"><table class="peer"><thead><tr><th>Name</th><th>Type</th><th class="num">Price</th><th class="num">Day</th><th class="num">1M</th><th class="num">1Y</th><th class="num">Distribution yield</th><th class="num">Market cap</th><th>Last 120 days</th></tr></thead><tbody>${rows.map(r=>`<tr class="row" ${D.syms.includes(r.s)?`onclick="location.hash='#/stock/${esc(r.s)}'"`:''}><td><b>${esc(r.n)}</b>${D.syms.includes(r.s)?' <span class="tag">full page</span>':''}</td><td>${esc(r.k)}</td><td class="num">₹${T.fmt(r.px,2)}</td><td class="num">${pc(r.chg)}</td><td class="num">${pc(r.r1m)}</td><td class="num">${pc(r.r1y)}</td><td class="num">${r.dy!=null?T.fmt(r.dy,2)+'%':'–'}</td><td class="num">${r.mc!=null?'₹'+T.fmt(r.mc,0)+' Cr':'–'}</td><td>${spark(r.y,(r.r3m??0)>=0)}</td></tr>`).join('')}</tbody></table></div><p class="mut" style="font-size:12px;margin:8px 0 0">Distribution yield is the trailing yield reported by the data feed and can lag. REITs own rent-earning property and InvITs own roads, power lines and similar infrastructure; both pay out most of their cash flow to unit holders.</p>${src(Rr.at)}</div>`;
+    }else{
+      const G=await get('data/glob/global.json','json');
+      if(!G)h=empty();
+      else{
+        const g=G.groups||{};
+        if(tab==='global')h=tbl('World stock indices',g.Indices,'Prices are the latest daily close. Indices in other countries close at different times, so the day change can be a session behind.')+src(G.at);
+        else if(tab==='fx')h=tbl('Currencies',g.Currencies)+tbl('Commodities',g.Commodities)+tbl('Gold and silver in rupees',g['Gold and silver in rupees'],esc(G.gold_note||''))+src(G.at);
+        else{const I=G.india10y;let ic='';if(I&&I.v&&I.v.length){const W=900,H=180,mn=Math.min(...I.v),mx=Math.max(...I.v),pts=I.v.map((v,i)=>(i*W/(I.v.length-1)).toFixed(1)+','+(H-8-(v-mn)/((mx-mn)||1)*(H-16)).toFixed(1)).join(' ');ic=`<div class="card"><h3>India 10-year government bond yield <span class="tag">${T.fmt(I.v[I.v.length-1],2)}% · ${esc(I.d[I.d.length-1].slice(0,7))}</span></h3><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="India 10 year yield"><polyline fill="none" stroke="#2563eb" stroke-width="2" points="${pts}"/></svg><div class="k" style="display:flex;justify-content:space-between"><span>${esc(I.d[0].slice(0,7))} · ${T.fmt(I.v[0],2)}%</span><span>Low ${T.fmt(mn,2)}% · High ${T.fmt(mx,2)}%</span><span>${esc(I.d[I.d.length-1].slice(0,7))} · ${T.fmt(I.v[I.v.length-1],2)}%</span></div><p class="mut" style="font-size:12px;margin:8px 0 0">${esc(I.note)}</p></div>`}
+          h=ic+tbl('US Treasury yields',g.Yields,'Daily yields in per cent. Day change is in percentage points.',true)+src(G.at)}
+      }
+    }
   }else{
     const F=await J('fno');
     if(!F)h=empty();
