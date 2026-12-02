@@ -137,8 +137,17 @@ def deals():
 @part("Insider")
 def insider():
     to = dt.date.today(); fr = to - dt.timedelta(days=30)
-    j = api(f"https://www.nseindia.com/api/corporates-pit?index=equities&from_date={fr:%d-%m-%Y}&to_date={to:%d-%m-%Y}")
-    rows = (j or {}).get("data") if isinstance(j, dict) else j
+    S.headers["Referer"] = "https://www.nseindia.com/companies-listing/corporate-filings-insider-trading"
+    try: S.get(S.headers["Referer"], timeout=25)
+    except Exception: pass
+    rows = None
+    for days in (30, 14, 7):
+        fr = to - dt.timedelta(days=days)
+        j = api(f"https://www.nseindia.com/api/corporates-pit?index=equities&from_date={fr:%d-%m-%Y}&to_date={to:%d-%m-%Y}")
+        rows = (j or {}).get("data") if isinstance(j, dict) else j
+        print(f"insider {days} days: {len(rows or [])} rows", flush=True)
+        if rows: break
+    S.headers["Referer"] = "https://www.nseindia.com/"
     if not rows: raise RuntimeError("no rows")
     rows = rows[:3000]
     print("insider fields:", sorted(rows[0].keys()), flush=True)
