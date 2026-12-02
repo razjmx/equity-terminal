@@ -1,6 +1,6 @@
 """NSE-listed ETFs -> data/mf/etf.json. List from NSE (eq_etfseclist.csv), prices from Yahoo Finance.
 One row per ETF: price, returns, volatility, average daily traded value, 120-day sparkline."""
-import csv, io, json, math, os, datetime as dt
+import csv, io, json, math, os, re, sys, datetime as dt
 import pandas as pd
 import requests
 import yfinance as yf
@@ -8,6 +8,8 @@ import yfinance as yf
 os.makedirs("data/mf", exist_ok=True)
 NOW = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M")
 H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"}
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from etf_classify import classify
 log = []
 etfs = {}
 for u in ("https://nsearchives.nseindia.com/content/equities/eq_etfseclist.csv", "https://archives.nseindia.com/content/equities/eq_etfseclist.csv"):
@@ -18,7 +20,11 @@ for u in ("https://nsearchives.nseindia.com/content/equities/eq_etfseclist.csv",
             for x in rd:
                 x = {(k or "").strip(): (v or "").strip() for k, v in x.items()}
                 s = x.get("Symbol")
-                if s: etfs[s] = {"n": x.get("SecurityName") or x.get("Security Name") or s, "u": x.get("Underlying") or ""}
+                if s:
+                    isin = next((v for v in x.values() if re.match(r"IN[A-Z0-9]{10}$", v or "")), "")
+                    und = next((v for k, v in x.items() if "UNDERLY" in k.upper() and v), "")
+                    etfs[s] = {"n": x.get("SecurityName") or x.get("Security Name") or s, "u": und, "isin": isin}
+            log.append("NSE columns: " + ", ".join(rd.fieldnames or []))
             log.append(f"NSE ETF list: {len(etfs)} ETFs from {u.split('/')[2]}")
             break
         log.append(f"{u.split('/')[2]}: HTTP {r.status_code}")
@@ -31,6 +37,25 @@ if not etfs:
                     ("SETFNIF50", "SBI Nifty 50 ETF", "Nifty 50"), ("CPSEETF", "CPSE ETF", "Nifty CPSE")):
         etfs[s] = {"n": n, "u": u}
     log.append("NSE ETF list unavailable, used a short built-in list")
+# official scheme names from AMFI, matched by ISIN (NSE's own names are short codes)
+amfi = {}
+try:
+    ra = requests.get("https://www.amfiindia.com/spages/NAVAll.txt", headers=H, timeout=90)
+    for line in ra.content.decode("utf-8", "replace").replace("\r", "").split("\n"):
+        p = [q.strip() for q in line.split(";")]
+        if len(p) >= 6 and p[0].isdigit():
+            nm = max([q for q in p[1:-2] if q and not re.match(r"IN[A-Z0-9]{10}$", q) and q != "-"] or [""], key=len)
+            for q in p[1:-2]:
+                if re.match(r"IN[A-Z0-9]{10}$", q): amfi[q] = nm
+    log.append(f"AMFI names by ISIN: {len(amfi)}")
+except Exception as e:
+    log.append(f"AMFI names failed: {e!r}"[:120])
+for s_, o in etfs.items():
+    fn = amfi.get(o.get("isin", ""), "")
+    o["fn"] = fn
+    o["g"], o["ix"] = classify(s_, fn) if fn else classify(s_, o["n"])
+    o["matched"] = bool(fn)
+log.append(f"matched to an official name: {sum(1 for o in etfs.values() if o['matched'])} of {len(etfs)}")
 syms = sorted(etfs)
 rows = []
 for i in range(0, len(syms), 40):
@@ -53,12 +78,13 @@ for i in range(0, len(syms), 40):
             if len(lr) > 30:
                 m = sum(lr) / len(lr); vol = round((sum((x - m) ** 2 for x in lr) / (len(lr) - 1)) ** 0.5 * math.sqrt(252) * 100, 2)
             tv = round(sum(c[j] * v[j] for j in range(len(c) - 63, len(c))) / 63 / 1e7, 2) if len(c) > 63 else None
-            rows.append({"s": s, "n": etfs[s]["n"], "u": etfs[s]["u"], "px": round(c[-1], 2), "d": str(sub.index[-1])[:10], "chg": r(1), "r1m": r(21), "r6m": r(126),
+            rows.append({"s": s, "n": etfs[s]["fn"] or etfs[s]["n"], "u": etfs[s]["u"], "g": etfs[s]["g"], "ix": etfs[s]["ix"], "px": round(c[-1], 2), "d": str(sub.index[-1])[:10], "chg": r(1), "r1m": r(21), "r6m": r(126),
                          "r1y": r(252), "r3y": r3, "vol": vol, "tv": tv, "y": [round(x, 2) for x in c[-120:]]})
         except Exception:
             continue
 rows.sort(key=lambda x: -(x["tv"] or 0))
 json.dump({"at": NOW, "rows": rows}, open("data/mf/etf.json", "w"), separators=(",", ":"))
 log.append(f"etf.json: {len(rows)} ETFs with prices")
+log.append("unclassified: " + "; ".join(f"{r['s']}={r['n']}" for r in rows if r["g"] == "Other")[:1500])
 open("data/mf/etf_log.txt", "w").write(NOW + " UTC\n" + "\n".join(log) + "\n")
 print("\n".join(log))
