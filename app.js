@@ -442,7 +442,7 @@ async function ovSummary(s,c){
     nse.forEach(x=>add(x.t+(x.k==='board'?' (board meeting)':''),x.d,x.s));
     if(!nse.some(x=>x.t==='Results')&&mine.e&&mine.e.length)add('Results (Yahoo estimate)',mine.e[0]);
     if(!nse.some(x=>x.t==='Dividend')&&mine.x)add('Ex-dividend date',mine.x);
-    cards.push(grp('Upcoming company dates','',lines.length?lines.length+' upcoming':'',`<div class="grid" style="grid-template-columns:1fr">${lines.join('')||'<span class="mut">No upcoming results, dividend, buyback, split or bonus date found for this stock.</span>'}</div><p class="mut" style="font-size:12px;margin:8px 0 0">From NSE corporate filings where available, otherwise Yahoo Finance (results dates there are often estimates). Confirm with the company's exchange filing.${ev.st&&ev.st.updated?' Last collected '+esc(ev.st.updated)+' UTC.':''}</p>`))}
+    cards.push(grp('Upcoming company dates','',lines.length?lines.length+' upcoming':'',`<div class="grid" style="grid-template-columns:1fr">${lines.join('')||'<span class="mut">No upcoming results, dividend, buyback, split or bonus date found for this stock.</span>'}</div><p class="mut" style="font-size:12px;margin:8px 0 0">From NSE corporate filings where available, otherwise Yahoo Finance (results dates there are often estimates). Confirm with the company's exchange filing.${ev.st&&ev.st.updated?' Last collected '+istTxt(ev.st.updated)+'.':''}</p>`))}
   // ---- news
   const nit=(Nd&&Nd.stocks&&Nd.stocks[s])||[];
   cards.push(grp('Latest news','news',nit.length?nit.length+' headlines':'',nit.length?newsList(nit.slice(0,3)):'<p class="mut" style="margin:0">No recent headlines collected for this company.</p>'));
@@ -450,6 +450,7 @@ async function ovSummary(s,c){
 }
 
 // ----- stock page: News tab (Micro = this company, Macro = India and world) -----
+function istTxt(a){if(!a)return '';const t=Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(a)?a:String(a).replace(' ','T')+'Z');if(!isFinite(t))return esc(a)+' UTC';return new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'})+' IST'}
 function ago(iso){const t=Date.parse(iso);if(!isFinite(t))return '';const m=Math.max(0,(Date.now()-t)/60000);
   if(m<60)return Math.max(1,Math.round(m))+' min ago';if(m<1440)return Math.round(m/60)+' h ago';const d=Math.round(m/1440);return d<=1?'yesterday':d+' days ago'}
 function newsList(items){return `<ul class="news">${items.map(x=>`<li><a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${esc(x.t)}</a><div class="mut">${esc(x.s||'')}${x.s?' · ':''}${ago(x.d)}</div></li>`).join('')}</ul>`}
@@ -458,7 +459,7 @@ async function newsTab(s,u){   // company page: this company's headlines only
   const L=(s[0]||'_').toUpperCase(),sh=/[A-Z]/.test(L)?L:'_';
   const Sd=await get(`data/news/s_${sh}.json`,'json');
   const it=(Sd&&Sd.stocks&&Sd.stocks[s])||[];
-  box.innerHTML=`<div class="card"><h3>News on ${esc((u&&u.company)||s)} <span class="tag">${it.length} headlines</span></h3>${it.length?'<div class="nscroll">'+newsList(it)+'</div>':'<p class="mut">'+(Sd?'No recent headlines found for this company.':'News has not been collected yet. Run the <b>News</b> workflow once from the Actions tab.')+'</p>'}<p class="mut" style="font-size:12px;margin:14px 0 0">Headlines and links only, collected from Google News (India edition). Each link opens the publisher's own page. ${Sd&&Sd.updated?'Last collected '+esc(Sd.updated)+' UTC. ':''}This is not investment advice, and a headline can be wrong or out of date.</p></div>`;
+  box.innerHTML=`<div class="card"><h3>News on ${esc((u&&u.company)||s)} <span class="tag">${it.length} headlines</span></h3>${it.length?'<div class="nscroll">'+newsList(it)+'</div>':'<p class="mut">'+(Sd?'No recent headlines found for this company.':'News has not been collected yet. Run the <b>News</b> workflow once from the Actions tab.')+'</p>'}<p class="mut" style="font-size:12px;margin:14px 0 0">Headlines and links only, collected from Google News (India edition). Each link opens the publisher's own page. ${Sd&&Sd.updated?'Last collected '+istTxt(Sd.updated)+'. ':''}This is not investment advice, and a headline can be wrong or out of date.</p></div>`;
 }
 async function macroNews(){   // Company research page: world news, split into Global and Domestic
   const sub=$('#msub'),box=$('#mbody'),nav=$('#mnav');if(!sub||!box)return;
@@ -474,7 +475,7 @@ async function macroNews(){   // Company research page: world news, split into G
     if(nav){nav.innerHTML=ts.length>1?ts.map(t=>[t.n,t.n]).map(([k,l])=>`<button data-k="${esc(k)}" class="${k===topic?'on':''}">${esc(l)}</button>`).join(''):'';
       nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{topic=b.dataset.k;draw()})}
     const shownT=topic?ts.filter(t=>t.n===topic):ts;
-    box.innerHTML=ts.length?`<div class="ngrid one">${shownT.map(t=>`<div class="card"><h3>${esc(t.n)}</h3><div class="nscroll">${newsList(t.items)}</div></div>`).join('')}</div><p class="mut" style="font-size:12px;margin:14px 0 0">Headlines and links only, collected from Google News. Each link opens the publisher's own page. ${Md&&Md.updated?'Last collected '+esc(Md.updated)+' UTC. ':''}Not investment advice.</p>`:`<div class="card"><p class="mut">${Md?'No headlines in this group yet.':'Macro news has not been collected yet. Run the <b>News</b> workflow once from the Actions tab.'}</p></div>`;
+    box.innerHTML=ts.length?`<div class="mwrap"><div class="ngrid one">${shownT.map(t=>`<div class="card"><h3>${esc(t.n)}</h3><div class="nscroll">${newsList(t.items)}</div></div>`).join('')}</div><p class="mut" style="font-size:12px;margin:14px 0 0">Headlines and links only, collected from Google News. Each link opens the publisher's own page. ${Md&&Md.updated?'Last collected '+istTxt(Md.updated)+'. ':''}Not investment advice.</p></div>`:`<div class="card"><p class="mut">${Md?'No headlines in this group yet.':'Macro news has not been collected yet. Run the <b>News</b> workflow once from the Actions tab.'}</p></div>`;
   };
   draw();
 }
@@ -1170,7 +1171,7 @@ async function marketData(){
   const dfmt=s=>{const d=new Date(s+'T00:00:00');return isNaN(d)?esc(s||''):d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})};
   const stk=s=>`<a class="link" href="#/stock/${esc(s)}"><b>${esc(s)}</b></a>`;
   const tile=(k,v,sub)=>`<div class="stat"><div class="k">${k}</div><div class="sv">${v}</div>${sub?`<div class="k" style="margin-top:2px">${sub}</div>`:''}</div>`;
-  const src=at=>`<p class="mut" style="font-size:12px;margin:10px 0 0">Source: NSE public data. Updated ${esc(at||'')} UTC. For information only, not investment advice.</p>`;
+  const src=at=>`<p class="mut" style="font-size:12px;margin:10px 0 0">Source: NSE public data. Updated ${istTxt(at)}. For information only, not investment advice.</p>`;
   let h='';
   if(tab==='fii'){
     const F=await J('fiidii'),R=F&&F.rows||[];
@@ -1266,7 +1267,7 @@ async function mfPage(){
   view.innerHTML=SKEL;
   const tabs='',_tabsOld=`<div class="tabs"><a href="#/mf" data-t="funds" class="${MFS.tab==='funds'?'on':''}">Mutual funds</a><a href="#/etf" data-t="etf" class="${MFS.tab==='etf'?'on':''}">ETFs</a></div>`;
   const wire=()=>{view.querySelectorAll('.tabs a[data-t]').forEach(a=>a.onclick=e=>{e.preventDefault();location.hash=a.dataset.t==='etf'?'#/etf':'#/mf'})};
-  const src=(at,x)=>`<p class="mut" style="font-size:12px;margin:10px 0 0">${x||''} Updated ${esc(at||'')} UTC. Past performance does not indicate future returns. For information only, not investment advice.</p>`;
+  const src=(at,x)=>`<p class="mut" style="font-size:12px;margin:10px 0 0">${x||''} Updated ${istTxt(at)}. Past performance does not indicate future returns. For information only, not investment advice.</p>`;
   if(MFS.tab==='etf'){
     const E=await get('data/mf/etf.json','json'),R=(E&&E.rows||[]).map(r=>Object.assign({g:'Other',ix:'Other'},r)),XE=await get('data/mf/extra.json','json'),nzE=q=>(q||'').toLowerCase().replace(/[^a-z0-9]/g,'');
     const terE=r=>{const t=XE&&XE.ter&&XE.ter[nzE(r.n)];return t?(t.R!=null?t.R:t.D):null},aumE=r=>{const v=XE&&XE.aumc&&r.c&&XE.aumc[r.c];return v?v/100:null},teE=r=>{const t=XE&&XE.te&&XE.te[nzE(r.n)];return t?(t.R!=null?t.R:t.D):null};
@@ -1526,7 +1527,7 @@ async function etfPage(sym,tab){
    <div class="card"><div class="sh"><div class="logo">ETF</div><div><h1>${esc(r.s)}</h1><div class="sub">${esc(r.n)}</div><span class="tag">${esc(r.g||'ETF')}</span>${r.ix?`<span class="tag">${esc(r.ix)}</span>`:''}${liq==='Thin'?'<span class="tag" title="Average traded value below ₹1 crore a day: wide spreads and hard exits are likely">thin trading</span>':''}</div></div>
     <div class="pricerow"><div><span class="bigp">₹${T.fmt(r.px,2)}</span>${r.chg!=null?`<span class="chg ${cls(r.chg)}">${r.chg>=0?'+':''}${T.fmt(r.chg,2)}%</span>`:''}<div class="k" style="margin-top:6px">NSE close as of ${esc(r.d)} · end-of-day price</div></div></div></div>
    ${tabbar}${PANE[tab]}
-   <div class="card"><p class="mut" style="margin:0;font-size:12px">Source: NSE and Yahoo Finance prices, AMFI for expense ratio, fund size and tracking error, updated ${esc(E.at)} UTC. Past performance does not indicate future returns. This is information, not investment advice.</p></div>`;
+   <div class="card"><p class="mut" style="margin:0;font-size:12px">Source: NSE and Yahoo Finance prices, AMFI for expense ratio, fund size and tracking error, updated ${istTxt(E.at)}. Past performance does not indicate future returns. This is information, not investment advice.</p></div>`;
   if(n<6||!document.getElementById('pc'))return;
   const lastD=new Date(H[n-1].d+'T00:00:00'),ms=d=>new Date(d+'T00:00:00').getTime();
   const grid=(rows,N)=>{if(rows.length<=N)return rows;const t0=ms(rows[0].d),t1=ms(rows[rows.length-1].d),out=[];let j=0;for(let i=0;i<N;i++){const t=t0+(t1-t0)*i/(N-1);while(j<rows.length-1&&ms(rows[j+1].d)<=t)j++;out.push({d:i===N-1?rows[rows.length-1].d:rows[j].d,c:i===N-1?rows[rows.length-1].c:rows[j].c,v:0})}return out};
@@ -1660,14 +1661,14 @@ ${vscard}</div><div><div class="card" id="sipc"><h3>What if you had invested?</h
 </div><div>${soon('Riskometer','The official SEBI riskometer rating comes from the fund house factsheet and is not in our free data feeds yet. The risk level on the Overview tab is our own estimate from 3-year volatility.')}</div></div>${ratioCard}${riskExtra.tbl}${riskExtra.gr||riskExtra.more?`<div class="ov"><div>${riskExtra.gr}</div><div>${riskExtra.more}</div></div>`:''}`,
     portfolio:portCard,
     news:(()=>{const fi=(NWF&&NWF.items)||[],gi=(NWG&&NWG.items)||[];
-      return `<div class="card"><h3>News on ${esc(nm)} <span class="tag">${fi.length} headlines</span></h3>${fi.length?'<div class="nscroll">'+newsList(fi)+'</div>':'<p class="mut" style="margin:0">'+(NWG?'No recent headlines found for this fund. News is collected for the 500 biggest funds.':'News has not been collected yet. Run the <b>Fund news</b> workflow once from the Actions tab.')+'</p>'}</div>`+(gi.length?`<div class="card"><h3>Mutual fund industry news</h3><div class="nscroll">${newsList(gi.slice(0,25))}</div></div>`:'')+`<p class="mut" style="font-size:12px;margin:0 0 14px">Headlines and links only, collected from Google News. Each link opens the publisher's own page.${NWG&&NWG.updated?' Last collected '+esc(NWG.updated)+' UTC.':''} Not investment advice.</p>`})(),
+      return `<div class="card"><h3>News on ${esc(nm)} <span class="tag">${fi.length} headlines</span></h3>${fi.length?'<div class="nscroll">'+newsList(fi)+'</div>':'<p class="mut" style="margin:0">'+(NWG?'No recent headlines found for this fund. News is collected for the 500 biggest funds.':'News has not been collected yet. Run the <b>Fund news</b> workflow once from the Actions tab.')+'</p>'}</div>`+(gi.length?`<div class="card"><h3>Mutual fund industry news</h3><div class="nscroll">${newsList(gi.slice(0,25))}</div></div>`:'')+`<p class="mut" style="font-size:12px;margin:0 0 14px">Headlines and links only, collected from Google News. Each link opens the publisher's own page.${NWG&&NWG.updated?' Last collected '+istTxt(NWG.updated)+'.':''} Not investment advice.</p>`})(),
     others:`${detailsCard}${mgCard}${naCard}`
   };
   view.innerHTML=`<div class="crumb"><a href="#/mf">Mutual funds</a> › ${esc(nm)}</div>
    ${headH}
    ${tabbar}
    ${PANE[tab]}
-   <div class="card"><p class="mut" style="margin:0;font-size:12px">Source: AMFI and mfapi.in, updated ${esc(IX.at)} UTC. Past performance does not indicate future returns. This is information, not investment advice.</p></div>`;
+   <div class="card"><p class="mut" style="margin:0;font-size:12px">Source: AMFI and mfapi.in, updated ${istTxt(IX.at)}. Past performance does not indicate future returns. This is information, not investment advice.</p></div>`;
   const drawRoll=()=>{const o=RO&&RO[rollState.w],cv=document.getElementById('rollc');if(!o||!o.d||!cv)return;
     const rows=o.d.map((x,i)=>({d:new Date(E0+x*864e5).toISOString().slice(0,10),c:o.v[i],v:0}));
     priceChart(cv,rows,{mode:'area',volume:false,smas:[],animate:false})};
@@ -1983,7 +1984,7 @@ function extStock(s,X,tab){
   const IR=[['rev','Revenue'],['ebitda','EBITDA'],['ebit','Operating profit (EBIT)'],['ni','Net profit'],['eps','EPS']];
   const BR=[['assets','Total assets'],['eq','Shareholders\' equity'],['debt','Total debt'],['cash','Cash']];
   const CR=[['cfo','Cash from operations'],['capex','Capital expenditure'],['fcf','Free cash flow']];
-  const note=`<div class="card"><p class="mut" style="margin:0;font-size:13px">Standard coverage: prices, key ratios and recent statements for listed companies outside the top 750. Valuation models, order flow, quant risk and the screener are for the top 750 only. Figures come from public market data feeds and can lag or have gaps for smaller companies. Last updated ${esc(X.at||'')} UTC.</p></div>`;
+  const note=`<div class="card"><p class="mut" style="margin:0;font-size:13px">Standard coverage: prices, key ratios and recent statements for listed companies outside the top 750. Valuation models, order flow, quant risk and the screener are for the top 750 only. Figures come from public market data feeds and can lag or have gaps for smaller companies. Last updated ${istTxt(X.at)}.</p></div>`;
   if(tab==='overview'){
     const ratios=`<div class="card"><h3>Key ratios (latest)</h3><div class="tiles">${tile('P/E',f(I.trailingPE,1))}${tile('P/B',f(I.priceToBook,2))}${tile('ROE %',I.returnOnEquity!=null?f(I.returnOnEquity*100,1):'–')}${tile('ROA %',I.returnOnAssets!=null?f(I.returnOnAssets*100,1):'–')}${tile('Net margin %',I.profitMargins!=null?f(I.profitMargins*100,1):'–')}${tile('Operating margin %',I.operatingMargins!=null?f(I.operatingMargins*100,1):'–')}${tile('Debt / equity',I.debtToEquity!=null?f(I.debtToEquity/100,2):'–')}${tile('Revenue growth %',I.revenueGrowth!=null?f(I.revenueGrowth*100,1):'–')}${tile('Earnings growth %',I.earningsGrowth!=null?f(I.earningsGrowth*100,1):'–')}${tile('Beta',f(I.beta,2))}${tile('EPS (₹)',f(I.trailingEps,2))}${tile('Book value (₹)',f(I.bookValue,1))}</div></div>`;
     const rt=[['1M',21],['3M',63],['6M',126],['1Y',252]].map(([l,k])=>{const x=ret(k);return tile(l+' return',x==null?'–':`<span class="${cls(x)}">${x>=0?'+':''}${T.fmt(x,1)}%</span>`)}).join('');
