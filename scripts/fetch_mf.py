@@ -236,6 +236,15 @@ def risk_stats(p, bm):
     if sd > 1e-9: o["sh"] = round((mean - rf) / sd * math.sqrt(12), 2)
     dd = math.sqrt(sum(min(0, r - rf) ** 2 for r in fr) / len(fr))
     if dd > 1e-9: o["so"] = round((mean - rf) / dd * math.sqrt(12), 2)
+    srt = sorted(fr)
+    o["pm"] = round(sum(1 for r in fr if r > 0) / len(fr) * 100, 1)       # share of months with a gain
+    o["bo"] = round(srt[-1] * 100, 2); o["wo"] = round(srt[0] * 100, 2)  # best and worst month
+    o["va"] = round(srt[max(0, int(len(srt) * 0.05))] * 100, 2)         # historical 95% monthly value at risk: the 5th-percentile month
+    o["ds"] = round(dd * math.sqrt(12) * 100, 2)                         # downside deviation, annualised
+    pkv, mdd = fm[0][1][1], 0
+    for _, (_, v) in fm:
+        pkv = max(pkv, v); mdd = min(mdd, v / pkv - 1)
+    o["md"] = round(mdd * 100, 1)                                        # worst fall from a peak on month-end NAVs
     if bm:
         bmm = {k: v for k, (d, v) in mends(bm)}
         f2, b2 = [], []
@@ -439,7 +448,13 @@ def main():
     for fn in os.listdir(OUT):
         if re.match(r"c_\d+\.json$", fn) and fn[:-5] not in keep: os.remove(f"{OUT}/{fn}")
     json.dump({"at": NOW, "n": len(index), "cats": clist, "rows": index}, open(f"{OUT}/index.json", "w"), separators=(",", ":"))
-    json.dump({"at": NOW, "rf": RF, "rows": RISK}, open(f"{OUT}/risk.json", "w"), separators=(",", ":"))
+    BMS = {}
+    for key, bpts in BMK.items():
+        try:
+            bs = risk_stats(bpts, None)
+            if bs: BMS[BML[key]] = bs
+        except Exception as e: LOG.append(f"benchmark stats {key}: {e!r}"[:120])
+    json.dump({"at": NOW, "rf": RF, "rows": RISK, "bms": BMS}, open(f"{OUT}/risk.json", "w"), separators=(",", ":"))
     LOG.append(f"risk ratios: {len(RISK)} schemes ({sum(1 for v in RISK.values() if 'be' in v)} with beta and alpha); rolling returns: {nroll} direct-plan files")
     LOG.append(f"index: {len(index)} schemes in {len(clist)} categories; files {sum(os.path.getsize(f'{OUT}/{c['f']}.json') for c in clist) // 1000} KB")
 
