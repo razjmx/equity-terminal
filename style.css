@@ -1072,3 +1072,7 @@ body.tl-out #acpanel .acset{display:none}
 .modesw button:hover{color:var(--t)}
 .modesw button.on{background:var(--brand);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.18)}
 @media(max-width:860px){.top .modesw{order:3}.top .quote{order:4}.top .searchbox{order:5}.top .topnav{order:6}}
+
+.top .modesw{display:flex;width:100%;box-sizing:border-box}
+.modesw button{flex:1;text-align:center;padding:8px 6px}
+@media(min-width:861px){.top .modesw{flex:0 0 auto}}
