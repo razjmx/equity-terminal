@@ -226,7 +226,9 @@ def mends(pts):
 
 
 def risk_stats(p, bm):
-    fm = mends(p)[-37:]
+    ms = mends(p)
+    if ms and (ms[-1][1][0] + dt.timedelta(days=4)).month == ms[-1][1][0].month: ms = ms[:-1]   # drop a month that is still running, so a 2-day month never counts as a full monthly return
+    fm = ms[-37:]
     if len(fm) < 31: return None
     pk = [x[0] for x in fm]
     fr = [fm[i][1][1] / fm[i - 1][1][1] - 1 for i in range(1, len(fm))]
