@@ -1104,3 +1104,8 @@ body.sbc .top .modesw button[data-m="m"]::before{content:"MF"}
 
 /* research page: news column stretches to the height of the upcoming-dates column */
 @media(min-width:901px){.rsgrid .lb{position:relative;min-height:420px}.rsgrid .mwrap{position:absolute;inset:0;display:flex;flex-direction:column}.rsgrid .mwrap .ngrid{flex:1;min-height:0;grid-template-rows:minmax(0,1fr);overflow:hidden}.rsgrid .mwrap .ngrid>.card{height:100%;box-sizing:border-box;display:flex;flex-direction:column;margin:0}.rsgrid .mwrap .nscroll{flex:1;min-height:0;max-height:none}.rsgrid .mwrap>p{flex:none}}
+
+/* account avatar: Google profile photo, or the first initial of the name */
+#acct .av{width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex:none;overflow:hidden;line-height:1}
+#acct .av.img{background:var(--brand2)}#acct .av img{width:100%;height:100%;object-fit:cover;display:block}
+button.icon#acct .av{width:26px;height:26px}
