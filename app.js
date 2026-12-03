@@ -3108,7 +3108,7 @@ async function compareTab(s){
     if(svg&&CH){const tip=$('#cmptip'),vl=$('#cmpvl'),{cs:C,cut:CU,lines:LN,n:N,W:WW,pl:PL,pr:PR}=CH;
       svg.onmousemove=e=>{const b=svg.getBoundingClientRect(),vx=(e.clientX-b.left)/b.width*WW,j=Math.max(0,Math.min(N-1,Math.round((vx-PL)/(WW-PL-PR)*(N-1)))),xx=PL+(WW-PL-PR)*j/(N-1);
         vl.setAttribute('x1',xx);vl.setAttribute('x2',xx);vl.setAttribute('display','');
-        tip.innerHTML=`<b>${CU[0][j][0]}</b>`+C.map((x,i)=>`<div><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${COL[syms.indexOf(x)]};margin-right:6px"></span>${esc(lab(x))}: <b>${T.fmt(LN[i][j],1)}</b> <span class="mut">(₹${T.fmt(CU[i][j][1],2)})</span></div>`).join('');tip.hidden=false;
+        tip.innerHTML=`<b>${CU[0][j][0]}</b>`+C.map((x,i)=>[x,i]).sort((a,b)=>LN[b[1]][j]-LN[a[1]][j]).map(([x,i])=>`<div><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${COL[syms.indexOf(x)]};margin-right:6px"></span>${esc(lab(x))}: <b>${T.fmt(LN[i][j],1)}</b> <span class="mut">(₹${T.fmt(CU[i][j][1],2)})</span></div>`).join('');tip.hidden=false;
         const px0=xx/WW*b.width,tw=tip.offsetWidth;tip.style.left=(px0+14+tw>b.width?px0-tw-14:px0+14)+'px';tip.style.top='8px'};
       svg.onmouseleave=()=>{tip.hidden=true;vl.setAttribute('display','none')}}
     $('#cmpreset').onclick=()=>{st.o=P.stocks.filter(x=>x.ind===me.ind&&x.s!==s).sort((a,b)=>(b.mc||0)-(a.mc||0)).slice(0,3).map(x=>x.s);draw()};
