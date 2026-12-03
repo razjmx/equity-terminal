@@ -241,6 +241,14 @@ function scatterChart(cv,pts,opt={}){   // pts: [{x,y,c,r,l}]
   ctx.fillText(opt.xl||'',L,h-2);
   const line=pts.filter(p=>p.line);ctx.strokeStyle=opt.lc||'#2f6fdb';ctx.lineWidth=1.6;ctx.beginPath();line.forEach((p,i)=>i?ctx.lineTo(X(p.x),Y(p.y)):ctx.moveTo(X(p.x),Y(p.y)));ctx.stroke();
   pts.filter(p=>!p.line).forEach(p=>{ctx.fillStyle=p.c||BRC();ctx.beginPath();ctx.arc(X(p.x),Y(p.y),p.r||4,0,7);ctx.fill();if(p.l){ctx.fillStyle='#8b94a3';ctx.fillText(p.l,X(p.x)+6,Y(p.y)-5)}});
+  // hover: name the nearest dot that has a name (n) and open it on click if it has a link (h)
+  if(pts.some(p=>p.n)){
+    let tip=document.getElementById('sctip');if(!tip){tip=document.createElement('div');tip.id='sctip';tip.style.cssText='position:fixed;z-index:9999;pointer-events:none;background:var(--p);color:var(--t);border:1px solid var(--b);border-radius:8px;padding:7px 10px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.18);display:none;max-width:260px';document.body.appendChild(tip)}
+    const near=e=>{const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let b=null,bd=1e9;pts.forEach(p=>{if(p.line||!p.n)return;const d=Math.hypot(X(p.x)-mx,Y(p.y)-my);if(d<bd){bd=d;b=p}});return b&&bd<=(b.r||4)+9?b:null};
+    cv.onpointermove=e=>{const p=near(e);if(!p){tip.style.display='none';cv.style.cursor='';return}cv.style.cursor=p.h?'pointer':'';tip.innerHTML=`<b>${esc(p.n)}</b><div class="mut">${opt.tx||'x'}: ${T.fmt(p.x,2)}${opt.tu||''} · ${opt.ty||'y'}: ${T.fmt(p.y,2)}${opt.tu||''}</div>`;tip.style.display='block';const tw=tip.offsetWidth;tip.style.left=Math.min(window.innerWidth-tw-8,e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px'};
+    cv.onpointerleave=()=>{tip.style.display='none'};
+    cv.onclick=e=>{const p=near(e);if(p&&p.h)location.hash=p.h};
+  }
 }
 // ----- near-live prices (Groww, via the Live prices workflow; delayed by 5 to 10 minutes) -----
 let LV=null;
@@ -1665,10 +1673,10 @@ ${vscard}</div><div><div class="card" id="sipc"><h3>What if you had invested?</h
     priceChart(cv,rows,{mode:'area',volume:false,smas:[],animate:false})};
   document.querySelectorAll('#rollw button').forEach(b=>b.onclick=()=>{rollState.w=b.dataset.w;document.getElementById('rollbody').innerHTML=rollBody();document.querySelectorAll('#rollw button').forEach(x=>x.classList.toggle('on',x===b));drawRoll()});
   drawRoll();
-  {const cv=document.getElementById('rkg');if(cv&&riskExtra.peersK&&K){const RR=riskExtra.RR,BM=riskExtra.BM,pts=[];riskExtra.peersK.forEach(x=>{const q=RR[x.c];if(q&&q.sd!=null&&q.mn!=null&&x.c!==r.c)pts.push({x:q.sd,y:q.mn,c:'#8b94a3',r:3})});
-    if(BM&&BM.sd!=null)pts.push({x:BM.sd,y:BM.mn,c:'#d97706',r:6,l:K.bm});
-    if(K.sd!=null&&K.mn!=null)pts.push({x:K.sd,y:K.mn,c:BRC(),r:7,l:'This fund'});
-    if(pts.length>1)scatterChart(cv,pts,{unit:'',dec:0,xl:'Standard deviation, % a year →   (up: mean return, % a year)'})}}
+  {const cv=document.getElementById('rkg');if(cv&&riskExtra.peersK&&K){const RR=riskExtra.RR,BM=riskExtra.BM,pts=[];riskExtra.peersK.forEach(x=>{const q=RR[x.c];if(q&&q.sd!=null&&q.mn!=null&&x.c!==r.c)pts.push({x:q.sd,y:q.mn,c:'#8b94a3',r:4,n:x.n.replace(/ - (Direct|Regular) Plan.*$/i,'').replace(/\s*-\s*Growth.*$/i,''),h:'#/mf/'+x.c})});
+    if(BM&&BM.sd!=null)pts.push({x:BM.sd,y:BM.mn,c:'#d97706',r:6,l:K.bm,n:K.bm+' (price index)'});
+    if(K.sd!=null&&K.mn!=null)pts.push({x:K.sd,y:K.mn,c:BRC(),r:7,l:'This fund',n:nm});
+    if(pts.length>1)scatterChart(cv,pts,{unit:'',dec:0,tx:'Std dev',ty:'Mean return',tu:'%',xl:'Standard deviation, % a year →   (up: mean return, % a year)'})}}
   if(n<6)return;
   const last=new Date(H[n-1].d+'T00:00:00'),ms=d=>new Date(d+'T00:00:00').getTime();
   const weekly=rows=>{const m=new Map();rows.forEach(x=>{const d=new Date(x.d+'T00:00:00'),k=d.getFullYear()+'-'+Math.floor((d-new Date(d.getFullYear(),0,1))/604800000);m.set(k,x)});return [...m.values()]};
