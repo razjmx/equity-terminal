@@ -1,12 +1,18 @@
 """Probe: which detailed IPO fields do public exchange feeds give? Writes data/probe/ipo_probe_log.txt (summary)
 and data/probe/ipo_*.json (raw responses, trimmed). Nothing here is used by the site; it only tells us what exists."""
 import json, os, re, time
-import requests
+try:
+    from curl_cffi import requests as _cr
+    requests = _cr
+    _IMP = {"impersonate": "chrome124"}
+except Exception:
+    import requests
+    _IMP = {}
 
 OUT = "data/probe"; os.makedirs(OUT, exist_ok=True)
 H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
      "Accept": "application/json, text/plain, */*", "Accept-Language": "en-US,en;q=0.9", "Referer": "https://www.nseindia.com/"}
-S = requests.Session(); S.headers.update(H)
+S = requests.Session(**_IMP); S.headers.update(H)
 LOG = []
 
 
