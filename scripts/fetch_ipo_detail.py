@@ -129,9 +129,18 @@ def main():
             except Exception: pass
         o = trim(j, ser, old)
         o["symbol"] = s
+        # same figures the detail page shows: combined NSE+BSE subscription, and issue size including the anchor portion
+        tc = next((c for c in o["cat"] if c["sr"] == "T"), {})
+        iz = next((x["v"] for x in o["info"] if x["t"].startswith("Issue Size")), "").replace(",", "")
+        m = re.search(r"anchor[^0-9]*(\d+)", iz, re.I)
+        anc = int(m.group(1)) if m and int(m.group(1)) >= 10000 else 0
+        if tc.get("off"): r["tot"] = tc["off"] + anc
+        xs = tc.get("x") or o.get("x_all")
+        if xs: r["x"] = xs
         json.dump(o, open(p, "w"), ensure_ascii=False, separators=(",", ":"))
         ok += 1
         time.sleep(0.8)
+    json.dump(d, open("data/mkt/ipo.json", "w"), ensure_ascii=False)
     print(f"IPO detail: {ok} of {len(seen)} saved")
 
 
