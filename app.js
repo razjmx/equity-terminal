@@ -170,7 +170,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#modesw button')
 function route(){
   const h=location.hash||'#/market';const p=h.split('/');
   const key=p[1]==='stock'?'research':(p[1]==='sector'?'market':(p[1]||'market'));
-  {const MK=key==='mf'||key==='etf'?'m':(/^(research|market|data|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
+  {const MK=/^(mf|etf|fundresearch)$/.test(key)?'m':(/^(research|market|data|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
   document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.dataset.k===key));
   try{const on=document.querySelector('#topnav a.on'),pl=document.getElementById('pill');if(on&&pl){pl.style.left=on.offsetLeft+'px';pl.style.width=on.offsetWidth+'px';if(window.matchMedia('(min-width:861px)').matches){pl.style.top=on.offsetTop+'px';pl.style.height=on.offsetHeight+'px'}else{pl.style.top='';pl.style.height=''}pl.style.opacity=1}else if(pl)pl.style.opacity=0}catch(e){}
   if(route.last!==h){window.scrollTo(0,0);route.last=h}
@@ -191,6 +191,7 @@ function route(){
   if(p[1]==='health')return window.HEALTH?HEALTH.page(view):(view.innerHTML='<div class="card"><p class="mut">Data health page is not installed.</p></div>');
   if(p[1]==='data')return marketData();
   if(p[1]==='mf'){if(!(p[2]&&/^\d+$/.test(p[2])))MFS.tab='funds';return mfPage()}
+  if(p[1]==='fundresearch')return fundResearch();
   if(p[1]==='etf'){MFS.tab='etf';return mfPage()}
   if(p[1]==='rs')return relStrength();
   if(p[1]==='orderflow')return orderFlowPage();
@@ -1248,7 +1249,7 @@ async function mfPage(){
   const parts=location.hash.split('/');
   if(parts[2]&&/^\d+$/.test(parts[2]))return mfScheme(parts[2]);
   view.innerHTML=SKEL;
-  const tabs=`<div class="tabs"><a href="#/mf" data-t="funds" class="${MFS.tab==='funds'?'on':''}">Mutual funds</a><a href="#/etf" data-t="etf" class="${MFS.tab==='etf'?'on':''}">ETFs</a></div>`;
+  const tabs='',_tabsOld=`<div class="tabs"><a href="#/mf" data-t="funds" class="${MFS.tab==='funds'?'on':''}">Mutual funds</a><a href="#/etf" data-t="etf" class="${MFS.tab==='etf'?'on':''}">ETFs</a></div>`;
   const wire=()=>{view.querySelectorAll('.tabs a[data-t]').forEach(a=>a.onclick=e=>{e.preventDefault();location.hash=a.dataset.t==='etf'?'#/etf':'#/mf'})};
   const src=(at,x)=>`<p class="mut" style="font-size:12px;margin:10px 0 0">${x||''} Updated ${esc(at||'')} UTC. Past performance does not indicate future returns. For information only, not investment advice.</p>`;
   if(MFS.tab==='etf'){
@@ -1747,6 +1748,23 @@ function extStock(s,X,tab){
     drawP();
   }
 }
+async function mfSearchItems(q,ne,nf){
+  q=q.toLowerCase();
+  if(!window.MFQ){window.MFQ={f:[],e:[]};try{const [I,E]=await Promise.all([get('data/mf/index.json','json'),get('data/mf/etf.json','json')]);MFQ.f=((I&&I.rows)||[]).filter(r=>r.p==='D');MFQ.e=(E&&E.rows)||[]}catch(x){}}
+  const tk=q.split(/\s+/),hit=n=>tk.every(t=>n.includes(t));
+  const e=MFQ.e.filter(r=>hit((r.s+' '+r.n).toLowerCase())).sort((x,y)=>(x.s.toLowerCase().startsWith(q)?0:1)-(y.s.toLowerCase().startsWith(q)?0:1)||(y.tv||0)-(x.tv||0)).slice(0,ne).map(r=>({symbol:'ETF',company:r.s+' · '+r.n,h:'#/etf'}));
+  const f=MFQ.f.filter(r=>hit(r.n.toLowerCase())).sort((x,y)=>(x.n.toLowerCase().startsWith(q)?0:1)-(y.n.toLowerCase().startsWith(q)?0:1)||(y.y3??-1e9)-(x.y3??-1e9)).slice(0,nf).map(r=>({symbol:'MF',company:r.n.replace(/ - (Direct|Regular) Plan.*$/i,'').replace(/\s*-\s*Growth.*$/i,''),h:'#/mf/'+r.c,sub:(r.a||'').replace(/ Mutual Fund$/i,'')}));
+  return e.concat(f);
+}
+function fundResearch(){
+  view.innerHTML=`<div class="rs"><h2>Fund research</h2><p class="mut">Search any mutual fund or ETF by name, fund house or symbol</p><div class="rsbox"><input id="fr-q" placeholder="e.g. HDFC Flexi Cap, Parag Parikh, NIFTYBEES" autocomplete="off"></div><div id="fr-r" style="margin-top:14px"></div></div>`;
+  const q=$('#fr-q'),out=$('#fr-r');q.focus();
+  const show=items=>{out.innerHTML=items.length?`<div class="card" style="padding:6px 0">${items.map(u=>`<a class="sgi" href="${esc(u.h)}" style="display:flex;gap:12px;align-items:center;padding:10px 16px;text-decoration:none;color:var(--t)"><span class="tag">${esc(u.symbol)}</span><span style="flex:1;min-width:0"><b>${esc(u.company)}</b>${u.sub?`<div class="k">${esc(u.sub)}</div>`:''}</span></a>`).join('')}</div>`:'<p class="mut">No fund or ETF matches that search.</p>'};
+  let t;q.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(async()=>{const v=q.value.trim();if(!v){out.innerHTML='';return}const r=await mfSearchItems(v,8,20);if(q.value.trim()===v)show(r)},120)});
+  (async()=>{await mfSearchItems('zzzz',0,0);if(q.value.trim())return;const F=MFQ.f.filter(r=>r.y3!=null&&r.y3<80).sort((x,y)=>y.y3-x.y3).slice(0,8),E=MFQ.e.filter(r=>r.tv).sort((x,y)=>y.tv-x.tv).slice(0,6);
+    const L=(t,rows,mk)=>`<h3 style="margin:22px 0 8px">${t}</h3><div class="card" style="padding:6px 0">${rows.map(mk).join('')}</div>`;
+    out.innerHTML=L('Most traded ETFs',E,r=>`<a class="sgi" href="#/etf" style="display:flex;gap:12px;align-items:center;padding:10px 16px;text-decoration:none;color:var(--t)"><span class="tag">ETF</span><span style="flex:1;min-width:0"><b>${esc(r.s)}</b> <span class="mut">${esc(r.n)}</span></span><span class="num">${mfPc(r.r1y)}</span></a>`)+L('Top 3-year performers (direct plans)',F,r=>`<a class="sgi" href="#/mf/${r.c}" style="display:flex;gap:12px;align-items:center;padding:10px 16px;text-decoration:none;color:var(--t)"><span class="tag">MF</span><span style="flex:1;min-width:0"><b>${esc(r.n.replace(/ - (Direct|Regular) Plan.*$/i,'').replace(/\s*-\s*Growth.*$/i,''))}</b></span><span class="num">${mfPc(r.y3)}</span></a>`)})();
+}
 function attachSuggest(inp){
   if(!inp)return;const wrap=inp.parentElement;wrap.classList.add('sgw');
   const box=document.createElement('div');box.className='sgl';box.hidden=true;wrap.appendChild(box);
@@ -1757,12 +1775,7 @@ function attachSuggest(inp){
     if(window.innerWidth<=860&&!box.hidden){const r=inp.getBoundingClientRect();box.style.cssText=`position:fixed;left:${Math.max(8,r.left)}px;width:${Math.min(window.innerWidth-16,r.width)}px;right:auto;top:${r.bottom+6}px;z-index:9999;max-height:50vh;overflow-y:auto`}
     else box.style.cssText=''};
   const findMF=async()=>{const q=inp.value.trim().toLowerCase();if(!q){items=[];cur=-1;paint();return}
-    if(!window.MFQ){window.MFQ={f:[],e:[]};try{const [I,E]=await Promise.all([get('data/mf/index.json','json'),get('data/mf/etf.json','json')]);MFQ.f=((I&&I.rows)||[]).filter(r=>r.p==='D');MFQ.e=(E&&E.rows)||[]}catch(x){}}
-    if(inp.value.trim().toLowerCase()!==q)return;const tk=q.split(/\s+/);
-    const hit=(n)=>tk.every(t=>n.includes(t));
-    const e=MFQ.e.filter(r=>hit((r.s+' '+r.n).toLowerCase())).sort((x,y)=>(x.s.toLowerCase().startsWith(q)?0:1)-(y.s.toLowerCase().startsWith(q)?0:1)||(y.tv||0)-(x.tv||0)).slice(0,3).map(r=>({symbol:'ETF',company:r.s+' · '+r.n,h:'#/etf'}));
-    const f=MFQ.f.filter(r=>hit(r.n.toLowerCase())).sort((x,y)=>(x.n.toLowerCase().startsWith(q)?0:1)-(y.n.toLowerCase().startsWith(q)?0:1)||(y.y3??-1e9)-(x.y3??-1e9)).slice(0,6).map(r=>({symbol:'MF',company:r.n.replace(/ - (Direct|Regular) Plan.*$/i,'').replace(/\s*-\s*Growth.*$/i,''),h:'#/mf/'+r.c}));
-    items=e.concat(f).slice(0,8);cur=items.length?0:-1;paint()};
+    const r=await mfSearchItems(q,3,6);if(inp.value.trim().toLowerCase()!==q)return;items=r;cur=items.length?0:-1;paint()};
   const find=()=>{if(MODE.cur==='m')return findMF();const q=inp.value.trim().toUpperCase();if(!q){items=[];cur=-1;paint();return}
     const U=(D.uni||[]).concat(EXT.list.filter(e=>!EXT.core.has(e.symbol)));const sc=u=>{const s=u.symbol.toUpperCase(),c=(u.company||'').toUpperCase();return s===q?0:s.startsWith(q)?1:c.startsWith(q)?2:s.includes(q)?3:c.includes(q)?4:9};
     items=U.map(u=>[sc(u),u]).filter(x=>x[0]<9).sort((x,y)=>x[0]-y[0]||x[1].symbol.localeCompare(y[1].symbol)).slice(0,8).map(x=>x[1]);cur=items.length?0:-1;paint()};
