@@ -13,7 +13,7 @@ S = requests.Session(); S.headers.update(UA)
 IX = json.load(open("data/mf/index.json"))
 try: AUM = json.load(open("data/mf/extra.json")).get("aumc", {})
 except Exception: AUM = {}
-rows = [r for r in IX["rows"] if r.get("p") == "D" and not re.search(r"\bETF\b", r["n"], re.I)]
+rows = [r for r in IX["rows"] if r.get("p") == "D" and not re.search(r"\bETF\b|exchange traded", r["n"], re.I)]
 rows.sort(key=lambda r: -(AUM.get(r["c"]) or 0) if AUM.get(r["c"]) else 1e12 - (r.get("y3") or 0))
 rows = rows[:N]
 
@@ -39,15 +39,25 @@ def page_data(r):
     try: return json.loads(m.group(1))["props"]["pageProps"]["mfServerSideData"]
     except Exception: return None
 
-def find_slug(name):
-    try:
-        j = S.get("https://groww.in/v1/api/search/v1/entity", params={"app": "false", "page": 0, "q": name, "size": 6}, timeout=30).json()
-    except Exception: return None
-    for x in j.get("content") or []:
-        if x.get("entity_type") != "Scheme": continue
-        for v in x.values():
-            if isinstance(v, str) and re.fullmatch(r"[a-z0-9-]+-direct-(plan-)?growth", v): return v
-    return None
+def find_slugs(name, code):
+    """Candidate fund-page slugs from Groww's search: hits that carry our AMFI code first, then the other scheme hits."""
+    first, rest = [], []
+    core = re.sub(r"\s*-\s*(direct|regular).*$", "", name, flags=re.I)
+    for q in (core + " direct growth", core, re.sub(r"\b(fund|plan|scheme)\b", "", core, flags=re.I).strip()):
+        time.sleep(0.8)
+        try:
+            j = S.get("https://groww.in/v1/api/search/v1/entity", params={"app": "false", "page": 0, "q": q, "size": 8}, timeout=30).json()
+        except Exception: continue
+        for x in j.get("content") or []:
+            if x.get("entity_type") != "Scheme": continue
+            sl = [v for v in x.values() if isinstance(v, str) and re.fullmatch(r"[a-z0-9-]+-direct-(plan-)?growth", v)]
+            if not sl: continue
+            (first if any(str(v) == code for v in x.values()) else rest).append(sl[0])
+        if first: break
+    out = []
+    for v in first + rest:
+        if v not in out: out.append(v)
+    return out[:3]
 
 def scalar(d):
     return {k: v for k, v in d.items() if isinstance(v, (str, int, float, bool)) and (not isinstance(v, str) or len(v) < 600)}
@@ -72,10 +82,10 @@ for i, r in enumerate(rows):
     resp = fetch("https://groww.in/mutual-funds/" + slug(r["n"]))
     m = page_data(resp) if resp else None
     if (not m or str(m.get("scheme_code")) != r["c"]) and resp is not False:
-        s2 = find_slug(re.sub(r"\s*-\s*(direct|regular).*$", "", r["n"], flags=re.I) + " direct growth")
-        if s2:
+        for s2 in find_slugs(r["n"], r["c"]):
             time.sleep(1)
             resp = fetch("https://groww.in/mutual-funds/" + s2); m = page_data(resp) if resp else None
+            if resp is False or (m and str(m.get("scheme_code")) == r["c"]): break
     if resp is False:
         fail += 1; streak += 1
         if streak >= 15: LOG.append("stopped: 15 failures in a row (rate limit or block)"); break
