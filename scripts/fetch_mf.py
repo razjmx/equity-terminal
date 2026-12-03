@@ -220,7 +220,7 @@ def main():
                 if len(p) < 10: skipped += 1; continue
                 st = stats(p); small = thin(p)
                 prev = p[-2][1] if len(p) > 1 else None
-                row = {"c": x["c"], "n": x["n"], "a": x["a"], "k": x["k"], "p": x["p"], "nav": p[-1][1], "d": p[-1][0].isoformat(), "i": x["isin"],
+                row = {"c": x["c"], "n": x["n"], "a": x["a"], "k": x["k"], "p": x["p"], "nav": p[-1][1], "d": p[-1][0].isoformat(), "i": x["isin"], "inc": p[0][0].isoformat(),
                        "d1": round((p[-1][1] / prev - 1) * 100, 2) if prev else None, **st}
                 index.append(row)
                 cats.setdefault(x["k"], []).append({"c": x["c"], **enc(small)})
