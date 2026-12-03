@@ -259,13 +259,16 @@ async function liveLoad(){
   window._lvF=Date.now();
   try{const r=await fetch(u+'?t='+Math.floor(Date.now()/60000),{cache:'no-store'});if(!r.ok){LV=null;return null}
     const j=await r.json(),age=(Date.now()-Date.parse(j.t))/60000;LV=isFinite(age)&&age<=25?j:null;LVLAST=j&&j.s&&isFinite(age)?{j,age}:null}catch(e){LV=null;LVLAST=null}
+  try{if(!SGEN){const m=await get('data/market_health.json','json');const g=m&&Date.parse(String(m.generated).replace(' ','T')+'Z');SGEN=isFinite(g)?g:0}}catch(e){}
   try{liveAdjAll()}catch(e){}
   return LV;
 }
 // newest live file: fresh (25 min) or, failing that, one from earlier today (up to 3 hours old)
+// today's last live snapshot stays in use, however old, until the Daily refresh has stored a newer set of prices (data/market_health.json 'generated')
+let SGEN=0;
+function liveKeep(){if(!LVLAST)return false;const ist=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),t=Date.parse(LVLAST.j.t);return isFinite(t)&&ist(t)===ist(Date.now())&&t>SGEN}
 function liveSrc(){
-  if(LV)return LV;const ist=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
-  return LVLAST&&LVLAST.age<=180&&ist(LVLAST.j.t)===ist(Date.now())?LVLAST.j:null;
+  if(LV)return LV;return liveKeep()?LVLAST.j:null;
 }
 // live prices flow into the shared in-memory tables (risk summary and peers), so every page that reads them follows the live price.
 // The stored values are kept in _o and restored first, so repeated calls never stack.
@@ -2231,7 +2234,7 @@ async function glPanel(){
     const set=new Set(mem[GL.ix]||[]);
     // with live prices: today's move on top of the stored return, for stocks whose live 'previous close' matches our last close
     // fresh file (25 min) = live; an older file from today is still used, but labelled with its age
-    const old=!LV&&LVLAST&&LVLAST.age<=180&&new Date(LVLAST.j.t).toDateString()===new Date().toDateString()?LVLAST:null,LX=LV||(old&&old.j),lvs=LX&&LX.s?LX.s:null;let nlive=0;
+    const old=!LV&&liveKeep()?LVLAST:null,LX=LV||(old&&old.j),lvs=LX&&LX.s?LX.s:null;let nlive=0;
     const partial=!!(MH.data&&MH.data.last_date===new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}));
     const rows=[...set].map(s=>{if(!(by[s]&&by[s].r&&by[s].r[GL.tf]!=null))return null;let r=by[s].r[GL.tf],p=px[s];
       const l=lvs&&lvs[s];
@@ -2245,7 +2248,7 @@ async function glPanel(){
     const src=(mem.source||{})[GL.ix]==='NSE'?'official NSE constituent list':'approximated by market-cap rank (NSE list not available)';
     box.innerHTML=`<div class="card"><div class="seg" id="gl-ix" style="margin:0 0 8px">${IXS.map(([k,l])=>`<button data-k="${k}" class="${GL.ix===k?'on':''}">${l}</button>`).join('')}</div>
       <div class="two"><div><h3 style="margin:0 0 6px">Top gainers</h3>${tb(top)}</div><div><h3 style="margin:0 0 6px">Top losers</h3>${tb(bot)}</div></div>
-      <p class="mut" style="font-size:12px;margin:10px 0 0">${rows.length} stocks in ${esc(IXS.find(x=>x[0]===GL.ix)[1])} with data · ${src} · ${liveOn?(old?'<b class="neg">prices from '+lt+' IST, '+Math.round(old.age)+' minutes old</b> (the Live prices workflow has not run since) · ':'<b class="pos">● Live</b> prices at '+lt+' IST, about 5 to 10 minutes delayed · ')+(GL.tf==='r1d'?'change from the previous close':'on top of the last close'):'price returns to the last close (no live prices file from today)'}.</p></div>`;
+      <p class="mut" style="font-size:12px;margin:10px 0 0">${rows.length} stocks in ${esc(IXS.find(x=>x[0]===GL.ix)[1])} with data · ${src} · ${liveOn?(old?('<b class="neg">last synced price from '+lt+' IST</b> (kept until the Daily refresh stores the close) · '):'<b class="pos">● Live</b> prices at '+lt+' IST, about 5 to 10 minutes delayed · ')+(GL.tf==='r1d'?'change from the previous close':'on top of the last close'):'price returns to the last close (no live prices file from today)'}.</p></div>`;
     box.querySelectorAll('#gl-ix button').forEach(b=>b.onclick=()=>{GL.ix=b.dataset.k;draw()});
     box.querySelectorAll('#gl-tf button').forEach(b=>b.onclick=()=>{GL.tf=b.dataset.k;draw()});
   };
@@ -2265,7 +2268,7 @@ async function w52Panel(){
   const N=v=>{const n=parseFloat(v);return isFinite(n)?n:null},F=(v,d)=>v.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
   await liveLoad();
   const draw=()=>{
-    const live=(LV||(LVLAST&&LVLAST.age<=180&&new Date(LVLAST.j.t).toDateString()===new Date().toDateString()?LVLAST.j:null)),lvs=live&&live.s?live.s:null;
+    const live=liveSrc(),lvs=live&&live.s?live.s:null;
     let haveLow=0,nlive=0;
     const rows=(mem[W52.ix]||[]).map(s=>{const r=D.rsk[s]&&(D.rsk[s]._o?Object.assign({},D.rsk[s],D.rsk[s]._o):D.rsk[s]);if(!r)return null;
       let p=N(px[s]),hi=N(r.high_52w),lo=N(r.low_52w);const pf=N(r.pct_from_high);
@@ -2350,7 +2353,7 @@ async function idxHeatPanel(){
   if(!D0||!D0.groups){box.innerHTML='<div class="card"><p class="mut">The index data is not built yet. In the Actions tab, run <b>NSE index levels</b> once; it then updates on weekdays after the close.</p></div>';return}
   await liveLoad();
   const asof=String(D0.asof).slice(0,10),todayIST=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
-  const LGf=LV||(LVLAST&&LVLAST.age<=180&&new Date(LVLAST.j.t).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})===todayIST?LVLAST.j:null);
+  const LGf=liveSrc();
   const GX=LGf&&LGf.ix&&todayIST>asof?LGf.ix:null;   // Groww index prices, every 5 minutes (Live prices workflow)
   const LVI=MH&&MH.idx&&MH.idx.idx&&MH.idx.d>asof?MH.idx:null;let nlive=0;   // Yahoo intraday as a fallback for the rest
   const find=(o,n)=>{if(!o)return null;const k=Object.keys(o).find(x=>x.toLowerCase()===n.toLowerCase());return k?o[k]:null};
