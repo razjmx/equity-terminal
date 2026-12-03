@@ -134,6 +134,14 @@ def at(pts, d):
     return best[1] if best and (d - best[0]).days <= 10 else None
 
 
+def at_last(pts, d):
+    best = None
+    for x, v in pts:
+        if x <= d: best = (x, v)
+        else: break
+    return best if best and (d - best[0]).days <= 10 else None
+
+
 def stats(pts):
     if len(pts) < 5: return {}
     last, nav = pts[-1]
@@ -143,6 +151,10 @@ def stats(pts):
         if v0 and v0 > 0:
             tot = nav / v0
             o[k] = round((tot ** (365 / days) - 1) * 100, 2) if days > 365 else round((tot - 1) * 100, 2)
+    b = at_last(pts, dt.date(last.year - 1, 12, 31))
+    if b and b[1] > 0:
+        o["yb"] = [b[0].isoformat(), b[1]]
+        o["ytd"] = round((nav / b[1] - 1) * 100, 2)
     w = [(d, v) for d, v in pts if (last - d).days <= 365 * 3]
     wk = {}
     for d, v in w: wk[d.isocalendar()[:2]] = v
@@ -198,6 +210,11 @@ def main():
             r["d1"] = round((h[-1][1] / prev - 1) * 100, 2) if prev else None
             for k in ("r1", "r3"):
                 if k in st: r[k] = st[k]
+            yb = r.get("yb")
+            if yb and int(yb[0][:4]) == h[-1][0].year - 1 and yb[1] > 0:
+                r["ytd"] = round((h[-1][1] / yb[1] - 1) * 100, 2)
+            else:
+                r.pop("yb", None); r.pop("ytd", None)
             n += 1
         idx["at"] = NOW
         json.dump(idx, open(f"{OUT}/index.json", "w"), separators=(",", ":"))
