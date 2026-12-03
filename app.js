@@ -1946,9 +1946,19 @@ function dailyQuote(){
   const bt=el.querySelector('.qbtn'),pp=el.querySelector('.qpop');
   const shut=()=>{pp.hidden=true;bt.setAttribute('aria-expanded','false')};
   bt.onclick=e=>{e.stopPropagation();if(!pp.hidden){shut();return}
-    pp.hidden=false;bt.setAttribute('aria-expanded','true');
+    pp.hidden=false;bt.setAttribute('aria-expanded','true');place();requestAnimationFrame(place)};
+  // place the popup beside the button; measured after it is shown, and corrected against where it really landed (a transformed ancestor would otherwise shift it on the first open)
+  const place=()=>{
+    if(pp.hidden)return;
     const r=bt.getBoundingClientRect(),w=Math.min(340,window.innerWidth-24);
-    pp.style.cssText=window.innerWidth>=861?`position:fixed;width:${w}px;left:${r.right+18}px;bottom:${Math.max(12,window.innerHeight-r.bottom)}px;top:auto`:`position:fixed;width:${w}px;left:${Math.max(12,Math.min(r.left,window.innerWidth-w-12))}px;top:${r.bottom+8}px`};
+    pp.style.cssText=`position:fixed;width:${w}px;left:0;top:0;bottom:auto;right:auto`;
+    const h=pp.offsetHeight,wide=window.innerWidth>=861;
+    const L=wide?r.right+18:Math.max(12,Math.min(r.left,window.innerWidth-w-12)),Tp=wide?Math.max(12,Math.min(window.innerHeight-h-12,r.bottom-h)):r.bottom+8;
+    pp.style.left=L+'px';pp.style.top=Tp+'px';
+    const q=pp.getBoundingClientRect();
+    if(Math.abs(q.left-L)>1||Math.abs(q.top-Tp)>1){pp.style.left=(L-(q.left-L))+'px';pp.style.top=(Tp-(q.top-Tp))+'px'}
+  };
+  window.addEventListener('resize',place);
   document.addEventListener('pointerdown',e=>{if(!pp.hidden&&!el.contains(e.target))shut()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')shut()});
 }
