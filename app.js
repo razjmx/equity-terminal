@@ -1628,7 +1628,7 @@ function aboutPage(){
   view.innerHTML=`<div class="rs" style="max-width:1240px;margin:0 auto;text-align:left">
    <h2 style="text-align:left">About</h2>
    <div class="abg"><div class="card ab1" style="margin-top:0"><h3>What this site is</h3>
-    <p>Analyst Cave is a research platform for Indian cash equities: the top 750 listed stocks. It shows the market at a glance, gives each company a page with financials, valuation models and peer comparison, and adds order-flow and quantitative research tools, all calculated from public end-of-day data.${c.author?` Built by ${esc(c.author)}.`:''}</p>
+    <p>Analyst Cave is a research platform for Indian stocks, mutual funds and ETFs. For stocks, it shows the market at a glance, gives each company a page with financials, valuation models and peer comparison, and adds order-flow and quantitative research tools. Full research covers the top 750 listed stocks, with prices and key ratios for 2,600+ others. For funds, use the MF &amp; ETF switch in the menu: about 1,800 direct-plan mutual funds and 350+ ETFs, with returns, risk, fund details, holdings and a SIP calculator. All of it is calculated from public data.${c.author?` Built by ${esc(c.author)}.`:''}</p>
     <ul class="mut" style="margin:6px 0 0 18px;line-height:1.7">
      <li><b>Market Overview:</b> indices, top gainers and losers, an NSE-style index heatmap (Broad, Sectoral, Thematic and Strategy indices, 1D to 1Y, click an index to see its stocks) and a stocks-by-industry heatmap.</li>
      <li><b>Company Research:</b> overview, financials, valuation (DCF, P/B, multiples, DDM, residual income, asset based, NAV and a summary) and peers.</li>
