@@ -1,0 +1,42 @@
+name: Fund managers and holdings
+on:
+  workflow_dispatch:
+    inputs:
+      n:
+        description: "How many of the biggest direct-plan funds"
+        default: "500"
+  schedule:
+    - cron: "40 3 * * 0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: groww-mf
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Fetch fund pages
+        env:
+          N: ${{ github.event.inputs.n || '500' }}
+        run: python scripts/fetch_groww_mf.py
+      - name: Commit data
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add data/mf/g data/mf/g_log.txt
+          git commit -m "Fund managers and holdings" || echo "No changes"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && break
+            sleep $((i*5))
+          done
