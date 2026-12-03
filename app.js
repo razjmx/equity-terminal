@@ -1895,7 +1895,8 @@ function attachSuggest(inp){
     const r=await mfSearchItems(q,3,6);if(inp.value.trim().toLowerCase()!==q)return;items=r;cur=items.length?0:-1;paint()};
   const find=()=>{if(MODE.cur==='m')return findMF();const q=inp.value.trim().toUpperCase();if(!q){items=[];cur=-1;paint();return}
     const U=(D.uni||[]).concat(EXT.list.filter(e=>!EXT.core.has(e.symbol)));const sc=u=>{const s=u.symbol.toUpperCase(),c=(u.company||'').toUpperCase();return s===q?0:s.startsWith(q)?1:c.startsWith(q)?2:s.includes(q)?3:c.includes(q)?4:9};
-    items=U.map(u=>[sc(u),u]).filter(x=>x[0]<9).sort((x,y)=>x[0]-y[0]||x[1].symbol.localeCompare(y[1].symbol)).slice(0,8).map(x=>x[1]);cur=items.length?0:-1;paint()};
+    items=U.map(u=>[sc(u),u]).filter(x=>x[0]<9).sort((x,y)=>x[0]-y[0]||x[1].symbol.localeCompare(y[1].symbol)).slice(0,6).map(x=>x[1]);cur=items.length?0:-1;paint();
+    if(q.length>=3)mfSearchItems(q,2,3).then(r=>{if(MODE.cur==='m'||inp.value.trim().toUpperCase()!==q||!r.length)return;items=items.concat(r).slice(0,8);if(cur<0)cur=0;paint()})};
   inp.addEventListener('input',()=>{extLoad().then(()=>{if(inp.value)find()});find()});
   inp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){cur=Math.min(items.length-1,cur+1);paint();e.preventDefault()}else if(e.key==='ArrowUp'){cur=Math.max(0,cur-1);paint();e.preventDefault()}else if(e.key==='Enter'&&items[cur]){go(items[cur].symbol)}else if(e.key==='Escape'){box.hidden=true}});
   const pick=e=>{const t=e.target.closest('.sgi');if(t&&!box.hidden){e.preventDefault();go(t.dataset.s)}};
@@ -3460,7 +3461,7 @@ async function stock(s,tab){
     view.innerHTML=`<div class="card" style="max-width:720px"><h3 style="margin-top:0">${esc(s)} is not covered yet</h3>
       <p><b>${esc(s)}</b> is not in our lists yet, so there is no price history, financials or models for it here. Full coverage (all nine models, order flow, quant) is for the top 750; other main-board NSE stocks get standard coverage. Recently listed companies are added when the lists are refreshed.</p>
       <p class="mut" style="font-size:13px">Check the spelling, or search by company name in the box on the left. Suggestions appear as you type, and only covered companies are listed.</p>
-      <p><a class="link" href="#/">Back to Company Research</a></p></div>`;return}
+      <p><a class="link" href="#/">Back to Company Research</a> &nbsp;·&nbsp; <a class="link" href="#/fundresearch">Looking for a mutual fund or ETF? Search funds</a></p></div>`;return}
   if(u.index==='ext'&&EXTONLY.includes(tab)){location.hash='#/stock/'+s+'/overview';return}
   const prices=pcsv?T.parseCSV(pcsv):[];
   let price=rsk?.price??dcf?.price??fin?.price??rl?.price;const price0=price;
