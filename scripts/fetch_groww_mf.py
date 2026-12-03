@@ -13,7 +13,7 @@ S = requests.Session(); S.headers.update(UA)
 IX = json.load(open("data/mf/index.json"))
 try: AUM = json.load(open("data/mf/extra.json")).get("aumc", {})
 except Exception: AUM = {}
-rows = [r for r in IX["rows"] if r.get("p") == "D"]
+rows = [r for r in IX["rows"] if r.get("p") == "D" and not re.search(r"\bETF\b", r["n"], re.I)]
 rows.sort(key=lambda r: -(AUM.get(r["c"]) or 0) if AUM.get(r["c"]) else 1e12 - (r.get("y3") or 0))
 rows = rows[:N]
 
