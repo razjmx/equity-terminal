@@ -1,5 +1,5 @@
-:root{--bg:#f5f6f8;--p:#fff;--b:#e3e6eb;--t:#18202b;--m:#667085;--brand:#0f6b4a;--brand2:#e7f3ee;--a:#b36b00;--g:#127a45;--r:#c62828;--sh:0 1px 2px rgba(16,24,40,.05);--hl:rgba(15,107,74,.14)}
-:root[data-theme=dark]{--bg:#0d1117;--p:#161b22;--b:#262d38;--t:#e6e9ee;--m:#8b94a3;--brand:#34c38f;--brand2:#12261f;--a:#f5a524;--g:#2ecc71;--r:#ff6b6b;--sh:none;--hl:rgba(52,195,143,.18)}
+:root{--bg:#f5f6f8;--p:#fff;--b:#e3e6eb;--t:#18202b;--m:#667085;--brand:#1f2933;--brand2:#eceff3;--a:#b36b00;--g:#127a45;--r:#c62828;--sh:0 1px 2px rgba(16,24,40,.05);--hl:rgba(31,41,51,.14)}
+:root[data-theme=dark]{--bg:#0d1117;--p:#161b22;--b:#262d38;--t:#e6e9ee;--m:#8b94a3;--brand:#6b7686;--brand2:#1c222b;--a:#f5a524;--g:#2ecc71;--r:#ff6b6b;--sh:none;--hl:rgba(107,118,134,.28)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--t);font:14px/1.5 -apple-system,"Segoe UI",Inter,system-ui,sans-serif}
 a{color:var(--brand);text-decoration:none}
@@ -342,15 +342,15 @@ input.ed.chg{background:rgba(42,111,219,.14);font-weight:600}
 .ffr.off{opacity:.45}
 .ffl{display:flex;gap:6px;align-items:center;line-height:1.2}
 .fft{position:relative;height:24px;background:rgba(139,148,163,.15);border-radius:4px}
-.ffb{position:absolute;top:4px;bottom:4px;background:var(--brand,#0f6b4a);opacity:.5;border-radius:3px}
-.ffm{position:absolute;top:1px;bottom:1px;width:3px;margin-left:-1px;background:var(--brand,#0f6b4a);border-radius:2px}
+.ffb{position:absolute;top:4px;bottom:4px;background:var(--brand,#1f2933);opacity:.5;border-radius:3px}
+.ffm{position:absolute;top:1px;bottom:1px;width:3px;margin-left:-1px;background:var(--brand,#1f2933);border-radius:2px}
 .ffp{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:#f5a524}
 .ffv{text-align:right;font-weight:600}
 .warnc{color:#b45309}
 @media(max-width:560px){.ffr{grid-template-columns:96px 1fr 58px;font-size:12px}.ffax{padding:0 66px 0 104px}}
 
 .assump2{margin:0 0 12px;border:1px solid var(--b,#e3e7ee);border-radius:10px;padding:8px 12px;background:var(--p,#fff)}
-.assump2>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--brand,#0f6b4a)}
+.assump2>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--brand,#1f2933)}
 .assump2 .ab{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:10px}
 .assump2 .ab label{font-size:13px;display:flex;gap:6px;align-items:center}
 .assump2 .ab input{width:74px}
@@ -362,7 +362,7 @@ footer.site{margin-top:40px;padding:34px 24px 24px;border-top:1px solid var(--b,
 footer.site .fmain{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:28px}
 footer.site .fcol h4{margin:0 0 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--t,#18202b)}
 footer.site .fcol a{display:block;color:var(--m,#667085);text-decoration:none;margin:0 0 9px}
-footer.site .fcol a:hover{color:var(--brand,#0f6b4a)}
+footer.site .fcol a:hover{color:var(--brand,#1f2933)}
 footer.site .fbrand p{color:var(--m,#667085);margin:10px 0 12px;max-width:340px;line-height:1.5}
 footer.site .fbrand .brand{display:inline-flex}
 footer.site .fmail{display:flex!important;align-items:center;gap:8px;color:var(--t,#18202b)!important}
@@ -1096,3 +1096,6 @@ body.sbc .top .modesw button{font-size:0;padding:8px 0;border-radius:11px;min-he
 body.sbc .top .modesw button::before{font-size:11px;font-weight:700;letter-spacing:.2px}
 body.sbc .top .modesw button[data-m="s"]::before{content:"STK"}
 body.sbc .top .modesw button[data-m="m"]::before{content:"MF"}
+
+/* neutral theme: links and accents on dark backgrounds need a lighter grey than the button fill */
+:root[data-theme=dark] a{color:#c3cbd6}
