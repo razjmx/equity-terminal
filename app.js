@@ -165,12 +165,12 @@ function setMode(m,go){
   const nav=document.getElementById('topnav');if(nav)nav.dataset.mode=m;
   document.querySelectorAll('#modesw button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
   const s=document.getElementById('search');if(s)s.placeholder=m==='m'?'Search fund or ETF':'Search company';
-  if(go){location.hash=m==='m'?'#/mf':'#/market'}
+  if(go){location.hash=m==='m'?'#/mf':'#/research'}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('#modesw button');if(b)setMode(b.dataset.m,b.dataset.m!==MODE.cur)});
 function route(){
-  const h=location.hash||'#/market';const p=h.split('/');
-  const key=p[1]==='stock'?'research':(p[1]==='sector'?'market':(p[1]||'market'));
+  const h=location.hash||'#/research';const p=h.split('/');
+  const key=p[1]==='stock'?'research':(p[1]==='sector'?'market':(p[1]||'research'));
   {const MK=/^(mf|etf|fundresearch|mfscreener|mfcompare)$/.test(key)?'m':(/^(research|market|data|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
   {const hk=key==='mfcompare'?'mfscreener':key;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.dataset.k===hk))}
   try{const on=document.querySelector('#topnav a.on'),pl=document.getElementById('pill');if(on&&pl){pl.style.left=on.offsetLeft+'px';pl.style.width=on.offsetWidth+'px';if(window.matchMedia('(min-width:861px)').matches){pl.style.top=on.offsetTop+'px';pl.style.height=on.offsetHeight+'px'}else{pl.style.top='';pl.style.height=''}pl.style.opacity=1}else if(pl)pl.style.opacity=0}catch(e){}
@@ -1936,7 +1936,7 @@ function extStock(s,X,tab){
   const TABS=[['overview','Overview'],['financials','Financials']],OFF=['Valuation','Peers','Order Flow','Quant','News','Compare','Shareholding'];
   const tabsH=`<div class="tabs">${TABS.map(t=>`<a href="#/stock/${esc(s)}/${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</a>`).join('')}${OFF.map(x=>`<span title="Available for the top 750 stocks only">${x}</span>`).join('')}<b class="mini">${esc(s)} <em>₹${T.fmt(px,2)}</em>${chg!=null?` <i class="${cls(chg)}">${chg>=0?'+':''}${T.fmt(chg,2)}%</i>`:''}</b></div>`;
   const ini=(X.n||s).split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
-  let h=tabsH+`<div class="crumb"><a href="#/market">Research</a> › ${esc(s)}</div>
+  let h=tabsH+`<div class="crumb"><a href="#/research">Research</a> › ${esc(s)}</div>
   <div class="card"><div class="sh"><div class="logo">${esc(ini)}</div>
    <div><h1>${esc(X.n||s)}</h1><div class="sub">${esc(s)}.NSE</div>${I.industry||I.sector?`<span class="tag">${esc(I.industry||I.sector)}</span>`:''}${mcCr!=null?`<span class="tag">${capOf(mcCr)}</span>`:''}<span class="tag" title="Prices, key ratios and statements are available for this company. The nine valuation models, order flow and quant tabs cover the top 750 only.">Standard coverage</span>${X.series==='BE'||X.series==='BZ'?'<span class="tag" title="Traded in the trade-for-trade segment, with surveillance restrictions.">Restricted segment</span>':''}</div></div>
    <div class="pricerow"><div><span class="bigp">₹${T.fmt(px,2)}</span>${chg!=null?`<span class="chg ${cls(chg)}">${chgAbs>=0?'+':''}${T.fmt(chgAbs,2)} (${chg>=0?'+':''}${T.fmt(chg,2)}%)</span>`:''}<div class="k" style="margin-top:6px">NSE · daily close${d.length?' as of '+esc(d[n-1]):''}</div></div>
@@ -3602,7 +3602,7 @@ async function stock(s,tab){
   const dl='';
   const TABS=[['overview','Overview'],['financials','Financials'],['valuation','Valuation'],['peers','Peers'],['orderflow','Order Flow'],['quant','Quant'],['news','News'],['compare','Compare'],['shareholding','Shareholding']];
   const tabsH=`<div class="tabs">${TABS.map(t=>EXTONLY.includes(t[0])&&u.index==='ext'?`<span title="Available for the top 750 stocks only">${t[1]}</span>`:`<a href="#/stock/${esc(s)}/${t[0]}" class="${tab===t[0]?'on':''}${LOCKED_TABS.includes(t[0])?' lk':''}">${t[1]}</a>`).join('')}${['Research Notes'].map(x=>`<span title="Coming later">${x}</span>`).join('')}<b class="mini">${esc(s)} <em>₹${T.fmt(price,2)}</em>${chg!=null?` <i class="${cls(chg)}">${chg>=0?'+':''}${T.fmt(chg,2)}%</i>`:''}</b></div>`;
-  let h=tabsH+`<div class="crumb"><a href="#/market">Research</a> › ${esc(s)}</div>
+  let h=tabsH+`<div class="crumb"><a href="#/research">Research</a> › ${esc(s)}</div>
    <div class="card"><div class="sh"><div class="logo">${esc(ini)}</div>
     <div><h1>${esc(u.company||s)}</h1><div class="sub">${esc(s)}.NSE</div><span class="tag">${esc((met&&met.industry)||u.industry||'')}</span>${V.market_cap_cr!=null?`<span class="tag">${capOf(V.market_cap_cr)}</span>`:''}${u.index==='microcap250'?'<span class="tag" title="In the Nifty Microcap 250, outside the Nifty 500. Data can be thinner and trading less liquid.">Microcap 250</span>':''}${met?`<span class="tag">${esc(met.type)}</span>`:''}</div>
     <div class="acts">${dl}</div></div>
