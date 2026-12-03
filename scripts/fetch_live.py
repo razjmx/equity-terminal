@@ -6,44 +6,9 @@ import csv, datetime, json, os, sys, time, traceback
 IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 OUT = os.environ.get("OUT", "/tmp/live_out")
 
-# Groww index symbol -> NSE index name used by the heatmap (Groww lists 23 NSE indices with a live price)
-GROWW_IDX = {"NIFTY": "Nifty 50", "BANKNIFTY": "Nifty Bank", "FINNIFTY": "Nifty Financial Services", "NIFTYIT": "Nifty IT",
-             "NIFTYMIDSELECT": "Nifty Midcap Select", "NIFTYPVTBANK": "Nifty Private Bank", "NIFTYMETAL": "Nifty Metal",
-             "NIFTYSMALLCAP250": "Nifty Smallcap 250", "NIFTYPHARMA": "Nifty Pharma", "NIFTYPSUBANK": "Nifty PSU Bank",
-             "NIFTYMIDCAP150": "Nifty Midcap 150", "NIFTYSMALL": "Nifty Smallcap 100", "NIFTYMIDCAP": "Nifty Midcap 100",
-             "NIFTYAUTO": "Nifty Auto", "NIFTYFMCG": "Nifty FMCG", "NIFTYCDTY": "Nifty Commodities", "NIFTYREALTY": "Nifty Realty",
-             "NIFTY500": "Nifty 500", "NIFTYMEDIA": "Nifty Media", "MIDCAP50": "Nifty Midcap 50", "NIFTYTOTALMCAP": "Nifty Total Market",
-             "NIFTY100": "Nifty 100", "INDIAVIX": "India VIX"}
-
 def r2(v):
     try: return round(float(v), 2)
     except Exception: return None
-
-def nse_indices():
-    """NSE's own live index levels (the feed behind NSE's Market Watch page): ~139 indices, every one the heatmap shows.
-    GitHub's servers can read it (checked with the NSE live probe). Returns {NSE index name: last level} or {} on failure."""
-    try:
-        import requests
-        s = requests.Session()
-        s.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
-                          "Accept": "application/json, text/plain, */*", "Accept-Language": "en-US,en;q=0.9",
-                          "Referer": "https://www.nseindia.com/market-data/live-market-indices"})
-        for u in ("https://www.nseindia.com/", "https://www.nseindia.com/market-data/live-market-indices"):
-            try: s.get(u, timeout=20)
-            except Exception: pass
-            time.sleep(1)
-        for _ in range(3):
-            r = s.get("https://www.nseindia.com/api/allIndices", timeout=25)
-            if r.status_code == 200:
-                out = {}
-                for x in r.json().get("data", []):
-                    nm, v = x.get("index"), r2(str(x.get("last", "")).replace(",", ""))
-                    if nm and v: out[nm] = v
-                return out
-            time.sleep(3)
-    except Exception as e:
-        return {"__error__": type(e).__name__ + " " + str(e)[:100]}
-    return {}
 
 def shape(v, d=0):
     if isinstance(v, dict): return "{" + ", ".join(f"{k}: {shape(x, d + 1)}" for k, x in list(v.items())[:25]) + "}" if d < 2 else "{...}"
@@ -66,7 +31,28 @@ def main():
         g = GrowwAPI(GrowwAPI.get_access_token(api_key=key, totp=pyotp.TOTP(sec).now()))
     except Exception as e:
         log.append("login FAILED: " + type(e).__name__ + " " + str(e)[:160].replace(key, "***").replace(sec, "***")); return done(log, None)
-    syms = [r["symbol"] for r in csv.DictReader(open("data/universe.csv", encoding="utf-8-sig"))]
+    # Tier 1 (every run, 5 minutes): the 750-stock universe plus the 250 most traded stocks outside it = top 1000.
+    # Tier 2 (every 15 minutes): all other listed stocks. Between those runs their last prices are carried over from the previous file.
+    top750 = [r["symbol"] for r in csv.DictReader(open("data/universe.csv", encoding="utf-8-sig"))]
+    try: allr = [r["symbol"] for r in csv.DictReader(open("data/universe_all.csv", encoding="utf-8-sig"))]
+    except Exception: allr = []
+    have = set(top750)
+    def adv(s):
+        try: return json.load(open(f"data/risk/{s}.json"))["liquidity"]["avg_daily_value_3m_cr"] or 0
+        except Exception: return 0
+    ext = sorted([s for s in allr if s not in have], key=adv, reverse=True)
+    TIER1 = int(os.environ.get("TIER1", "1000")); REST_EVERY = int(os.environ.get("REST_EVERY", "15"))
+    fast = top750 + ext[:max(0, TIER1 - len(top750))]; rest = ext[max(0, TIER1 - len(top750)):]
+    prev = {}
+    try: prev = json.load(open("/tmp/prev_live.json"))
+    except Exception: pass
+    prevs = prev.get("s") or {}
+    fresh_prev = bool(prevs) and bool(prev.get("tr"))
+    try: tr_age = (datetime.datetime.utcnow() - datetime.datetime.strptime(prev.get("tr", ""), "%Y-%m-%dT%H:%M:%SZ")).total_seconds() / 60
+    except Exception: tr_age = 9999
+    slow_tick = force or (now.minute % REST_EVERY) < 5 or not fresh_prev or tr_age >= REST_EVERY + 4
+    syms = fast + (rest if slow_tick else [])
+    log.append(f"tier 1: {len(fast)} stocks every run; tier 2: {len(rest)} stocks, {'refreshed now' if slow_tick else 'carried over from the last refresh'}")
     names = ["NIFTY"] + syms
     ltp, ohlc, errs = {}, {}, 0
     for i in range(0, len(names), 50):
@@ -77,34 +63,21 @@ def main():
                 errs += 1
                 if errs <= 3: log.append(f"call failed: {type(e).__name__}: {str(e)[:120]}")
             time.sleep(0.15)
-    ix = {}
-    try:
-        r_ = g.get_ltp(segment=g.SEGMENT_CASH, exchange_trading_symbols=tuple("NSE_" + k for k in GROWW_IDX))
-        for k, nm in GROWW_IDX.items():
-            v = r2(r_.get("NSE_" + k))
-            if v is not None: ix[nm] = v
-    except Exception as e:
-        log.append(f"index prices failed: {type(e).__name__}: {str(e)[:120]}")
     stocks, miss = {}, []
     for s in syms:
         p = ltp.get("NSE_" + s); o = ohlc.get("NSE_" + s) or {}
         if p is None: miss.append(s); continue
         stocks[s] = [r2(p), r2(o.get("open")), r2(o.get("high")), r2(o.get("low")), r2(o.get("close"))]
+    if not slow_tick:
+        for s_ in rest:
+            if s_ in prevs: stocks[s_] = prevs[s_]
     nf = ltp.get("NSE_NIFTY"); no = ohlc.get("NSE_NIFTY") or {}
-    out = {"t": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "n": [r2(nf), r2(no.get("open")), r2(no.get("high")), r2(no.get("low")), r2(no.get("close"))] if nf is not None else None, "s": stocks, "ix": ix}
-    log.append(f"index prices (Groww): {len(ix)} of {len(GROWW_IDX)}")
-    nx = nse_indices()
-    if nx.get("__error__"): log.append("NSE index prices failed: " + nx["__error__"]); nx = {}
-    elif not nx: log.append("NSE index prices: no data (blocked or closed)")
-    gk = {k.lower(): k for k in ix}
-    for nm, v in nx.items():
-        ix[gk.get(nm.lower(), nm)] = v          # NSE level wins; keeps the spelling already used for the Groww key
-    if nx: log.append(f"index prices (NSE): {len(nx)} indices; total in file {len(ix)}")
-    log.append(f"stocks priced: {len(stocks)} of {len(syms)}; failed calls: {errs}")
+    out = {"t": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "n": [r2(nf), r2(no.get("open")), r2(no.get("high")), r2(no.get("low")), r2(no.get("close"))] if nf is not None else None, "s": stocks, "tr": (datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ") if slow_tick else prev.get("tr"))}
+    log.append(f"stocks priced: {len(stocks)} of {len(fast) + len(rest)}; failed calls: {errs}")
     if miss: log.append("no price for: " + ", ".join(miss[:40]) + (" ..." if len(miss) > 40 else ""))
     # what does the OHLC 'close' mean? compare with our last end-of-day price (numbers only, no prices in the log)
     same = tot = 0
-    for s in syms[:60]:
+    for s in top750[:60]:
         try:
             eod = json.load(open(f"data/risk/{s}.json")).get("price"); c = stocks.get(s, [None] * 5)[4]
             if eod and c: tot += 1; same += abs(c / eod - 1) < 0.002
@@ -113,7 +86,7 @@ def main():
     # detailed quote (volume, buy/sell quantity, 5-level depth) for the TOP_N most traded stocks: one call each
     TOP_N = int(os.environ.get("TOP_N", "100"))
     liq = []
-    for s in syms:
+    for s in top750:
         try: liq.append((json.load(open(f"data/risk/{s}.json"))["liquidity"]["avg_daily_value_3m_cr"] or 0, s))
         except Exception: pass
     liq.sort(reverse=True)
