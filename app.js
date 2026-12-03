@@ -1202,10 +1202,13 @@ async function marketData(only){
     else{
       const nm=r=>esc(r.companyName||r.company||r.symbol||''),dt=(a,b)=>esc([a,b].filter(Boolean).join(' to '));
       const sec=(t,rows,hd,fn,none)=>`<div class="card"><h3>${t}</h3>${rows&&rows.length?`<div class="scroll"><table class="peer"><thead><tr>${hd.map((x,i)=>`<th${i>1?' class="num"':''}>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(fn).join('')}</tbody></table></div>`:`<p class="mut" style="margin:0">${none}</p>`}</div>`;
-      const SC={open:()=>sec('Open now',P.current,['Company','Series','Dates','Price','Issue size','Subscribed'],r=>`<tr><td><b>${nm(r)}</b></td><td>${esc(r.series||r.category||'')}</td><td class="num">${dt(r.issueStartDate,r.issueEndDate)}</td><td class="num">${esc(r.issuePrice||'–')}</td><td class="num">${esc(r.issueSize||'–')}</td><td class="num">${r.noOfTime!=null?esc(r.noOfTime)+'x':'–'}</td></tr>`,'No IPO is open right now.'),
-       up:()=>sec('Upcoming',P.upcoming,['Company','Segment','Dates','Price','Issue size','Status'],r=>`<tr><td><b>${nm(r)}</b></td><td>${esc(r.segment||r.series||'')}</td><td class="num">${dt(r.issueStartDate,r.issueEndDate)}</td><td class="num">${esc(r.issuePrice||'–')}</td><td class="num">${esc(r.issueSize||'–')}</td><td class="num">${esc(r.status||'')}</td></tr>`,'No upcoming IPO is announced.'),
-       past:()=>sec('Recent listings',P.past,['Company','Symbol','Listed on','Price band / issue price','Type'],r=>`<tr><td><b>${nm(r)}</b></td><td>${r.symbol?stk(r.symbol):''}</td><td class="num">${esc(r.listingDate||'–')}</td><td class="num">${esc(r.priceRange||r.issuePrice||'–')}</td><td class="num">${esc(r.securityType||'')}</td></tr>`,'No listings found.')};
-      h=(SC[IT]||SC.open)()+`<div class="card" style="padding:10px 16px">${src(P.at).slice(0,-4)}</p></div>`}
+      const isS=r=>/sme/i.test((r.segment||'')+' '+(r.series||'')+' '+(r.securityType||'')),G=window._ipg==='sme'?'sme':'main',f=(a,g)=>(a||[]).filter(r=>(g||G)==='sme'?isS(r):(!isS(r)&&(r.securityType==null||/^equity$/i.test(r.securityType))));
+      const SRC={open:P.current,up:P.upcoming,past:P.past};
+      const sub=`<div class="seg" style="margin:0 0 12px;border-radius:999px;padding:3px">${[['main','Mainboard'],['sme','SME']].map(([k,l])=>`<button type="button" data-ipg="${k}" class="${G===k?'on':''}" style="border-radius:999px;padding:6px 16px;font-size:13px">${l} <span class="mut">${f(SRC[IT]||SRC.open,k).length}</span></button>`).join('')}</div>`;
+      const SC={open:()=>sec('Open now',f(P.current),['Company','Series','Dates','Price','Issue size','Subscribed'],r=>`<tr><td><b>${nm(r)}</b></td><td>${esc(r.series||r.category||'')}</td><td class="num">${dt(r.issueStartDate,r.issueEndDate)}</td><td class="num">${esc(r.issuePrice||'–')}</td><td class="num">${esc(r.issueSize||'–')}</td><td class="num">${r.noOfTime!=null?esc(r.noOfTime)+'x':'–'}</td></tr>`,'No IPO is open right now.'),
+       up:()=>sec('Upcoming',f(P.upcoming),['Company','Segment','Dates','Price','Issue size','Status'],r=>`<tr><td><b>${nm(r)}</b></td><td>${esc(r.segment||r.series||'')}</td><td class="num">${dt(r.issueStartDate,r.issueEndDate)}</td><td class="num">${esc(r.issuePrice||'–')}</td><td class="num">${esc(r.issueSize||'–')}</td><td class="num">${esc(r.status||'')}</td></tr>`,'No upcoming IPO is announced.'),
+       past:()=>sec('Recent listings',f(P.past),['Company','Symbol','Listed on','Price band / issue price','Type'],r=>`<tr><td><b>${nm(r)}</b></td><td>${r.symbol?stk(r.symbol):''}</td><td class="num">${esc(r.listingDate||'–')}</td><td class="num">${esc(r.priceRange||r.issuePrice||'–')}</td><td class="num">${esc(r.securityType||'')}</td></tr>`,'No listings found.')};
+      h=sub+(SC[IT]||SC.open)()+`<div class="card" style="padding:10px 16px">${src(P.at).slice(0,-4)}</p></div>`}
   }else if(tab==='deals'){
     const Dl=await J('deals'),R=Dl&&Dl.rows||[];
     if(!R.length)h=empty();
@@ -1263,6 +1266,7 @@ async function marketData(only){
   on('dd',e=>{window._dd=e.target.value;marketData()});on('dk',e=>{window._dk=e.target.value;marketData()});
   const keep=(id,key)=>{const e=document.getElementById(id);if(!e)return;let t;e.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{try{sessionStorage.setItem(key,e.value)}catch(x){}const p=e.selectionStart;marketData().then(()=>{const n=document.getElementById(id);if(n){n.focus();n.setSelectionRange(p,p)}})},300)}};
   keep('dq','dq');keep('iq','iq');keep('fq','fq');
+  view.querySelectorAll('[data-ipg]').forEach(b=>b.onclick=()=>{window._ipg=b.dataset.ipg;marketData('ipo')});
   view.querySelectorAll('[data-ipt]').forEach(b=>b.onclick=()=>{window._ipt=b.dataset.ipt;marketData('ipo')});
   view.querySelectorAll('.fxb').forEach(b=>b.onclick=()=>{window._fx=b.dataset.k;marketData()});
 }
