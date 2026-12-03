@@ -1099,3 +1099,5 @@ body.sbc .top .modesw button[data-m="m"]::before{content:"MF"}
 
 /* navy theme: links and accents on dark backgrounds need a lighter grey than the button fill */
 :root[data-theme=dark] a{color:#9db8e0}
+
+.card.wide>.tiles{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
