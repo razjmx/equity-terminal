@@ -6,12 +6,18 @@
   fno.json     F&O: lot sizes, futures OI and build-up by underlying, put/call ratio, option chain for the main indices
 Each part runs on its own, so one feed failing does not stop the others. Prices and deals are public NSE data."""
 import csv, io, json, os, time, zipfile, datetime as dt
-import requests
+try:   # Chrome-like TLS fingerprint: NSE's bot filter often refuses plain python-requests from cloud IPs
+    from curl_cffi import requests as _cr
+    requests = _cr
+    _IMP = {"impersonate": "chrome124"}
+except Exception:
+    import requests
+    _IMP = {}
 
 OUT = "data/mkt"; os.makedirs(OUT, exist_ok=True)
 H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
      "Accept": "application/json, text/plain, */*", "Accept-Language": "en-US,en;q=0.9", "Referer": "https://www.nseindia.com/"}
-S = requests.Session(); S.headers.update(H)
+S = requests.Session(**_IMP); S.headers.update(H)
 NOW = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M")
 LOG = []
 
