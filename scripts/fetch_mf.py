@@ -6,7 +6,7 @@ Writes: data/mf/index.json            one compact row per scheme (name, fund hou
 MODE=full   (default) download every scheme's history from mfapi.in (slow, run weekly); recomputes everything
 MODE=daily  fast: reads AMFI's latest NAV and refreshes NAV, 1-day change, 1-month and 3-month return in index.json (longer returns refresh weekly)
 Env: LIMIT=N for a test run. Returns over 1 year are annualised (CAGR)."""
-import json, math, os, re, time, datetime as dt
+import json, math, os, re, time, csv, bisect, statistics, datetime as dt
 from concurrent.futures import ThreadPoolExecutor
 import requests
 
@@ -125,6 +125,106 @@ def dec(s):
     return [(EPOCH + dt.timedelta(days=x), v) for x, v in zip(s["d"], s["v"])]
 
 
+# ---- risk ratios (from 3 years of month-end NAVs) and rolling returns (from the full history) ----
+RF = 6.5          # risk-free rate, % a year
+BMK = {}
+BML = {"NIFTY50": "Nifty 50", "NIFTY500": "Nifty 500", "NIFTYMID150": "Nifty Midcap 150", "NIFTYSML250": "Nifty Smallcap 250", "SENSEX": "Sensex"}
+
+
+def load_bm():
+    for n in BML:
+        try:
+            rows = []
+            for ln in csv.DictReader(open(f"data/prices/{n}.csv")):
+                try: rows.append((dt.date.fromisoformat(ln["Date"][:10]), float(ln["Close"])))
+                except Exception: pass
+            if len(rows) > 200: BMK[n] = sorted(rows)
+        except Exception as e:
+            LOG.append(f"benchmark {n}: {e!r}"[:120])
+    LOG.append("benchmarks loaded: " + ", ".join(f"{k} {len(v)}" for k, v in BMK.items()))
+
+
+def bm_for(k, n):
+    k = (k or "").lower(); n = (n or "").lower()
+    if "sensex" in n and "next" not in n: return "SENSEX"
+    if "midcap 150" in n: return "NIFTYMID150"
+    if "smallcap 250" in n: return "NIFTYSML250"
+    if re.search(r"nifty ?500\b(?! (value|equal|momentum|quality|multicap))", n): return "NIFTY500"
+    if re.search(r"nifty ?50\b(?! (value|equal|arbitrage|momentum|quality|next|shariah|dividend))", n): return "NIFTY50"
+    if "large & mid" in k or "large and mid" in k: return "NIFTY500"
+    if "large cap" in k: return "NIFTY50"
+    if "mid cap" in k: return "NIFTYMID150"
+    if "small cap" in k: return "NIFTYSML250"
+    if k.startswith("equity scheme") or "elss" in k or "aggressive hybrid" in k: return "NIFTY500"
+    return None
+
+
+def mends(pts):
+    m = {}
+    for d, v in pts: m[(d.year, d.month)] = (d, v)
+    return sorted(m.items())
+
+
+def risk_stats(p, bm):
+    fm = mends(p)[-37:]
+    if len(fm) < 31: return None
+    pk = [x[0] for x in fm]
+    fr = [fm[i][1][1] / fm[i - 1][1][1] - 1 for i in range(1, len(fm))]
+    rf = RF / 100 / 12
+    mean = sum(fr) / len(fr); sd = statistics.stdev(fr)
+    o = {"mn": round(mean * 1200, 2), "sd": round(sd * math.sqrt(12) * 100, 2)}
+    if sd > 1e-9: o["sh"] = round((mean - rf) / sd * math.sqrt(12), 2)
+    dd = math.sqrt(sum(min(0, r - rf) ** 2 for r in fr) / len(fr))
+    if dd > 1e-9: o["so"] = round((mean - rf) / dd * math.sqrt(12), 2)
+    if bm:
+        bmm = {k: v for k, (d, v) in mends(bm)}
+        f2, b2 = [], []
+        for i in range(1, len(fm)):
+            a, b = bmm.get(pk[i - 1]), bmm.get(pk[i])
+            if a and b: f2.append(fr[i - 1]); b2.append(b / a - 1)
+        if len(f2) >= 24:
+            mf = sum(f2) / len(f2); mb = sum(b2) / len(b2)
+            vb = statistics.pvariance(b2); vf = statistics.pvariance(f2)
+            cov = sum((x - mf) * (y - mb) for x, y in zip(f2, b2)) / len(f2)
+            if vb > 1e-12:
+                beta = cov / vb
+                o["be"] = round(beta, 2)
+                o["al"] = round(((mf - rf) - beta * (mb - rf)) * 1200, 2)
+                if vf > 1e-12: o["r2"] = round(cov * cov / (vb * vf), 3)
+                ex = [x - y for x, y in zip(f2, b2)]
+                te = statistics.stdev(ex)
+                o["te"] = round(te * math.sqrt(12) * 100, 2)
+                if te > 1e-9: o["ir"] = round(sum(ex) / len(ex) / te * math.sqrt(12), 2)
+                up = [(x, y) for x, y in zip(f2, b2) if y > 0]; dn = [(x, y) for x, y in zip(f2, b2) if y < 0]
+                if len(up) >= 6: o["uc"] = round(sum(x for x, y in up) / sum(y for x, y in up) * 100, 1)
+                if len(dn) >= 6: o["dc"] = round(sum(x for x, y in dn) / sum(y for x, y in dn) * 100, 1)
+                o["m"] = len(f2)
+    return o
+
+
+def rolling(p):
+    ds = [d for d, _ in p]; vs = [v for _, v in p]; out = {}
+    me = mends(p)
+    for N in (1, 3, 5):
+        vals, days = [], []
+        for k, (d, v) in me:
+            try: t = d.replace(year=d.year - N)
+            except ValueError: t = d.replace(year=d.year - N, day=28)
+            i = bisect.bisect_right(ds, t) - 1
+            if i < 0 or (t - ds[i]).days > 7: continue
+            c = ((v / vs[i]) ** (1 / N) - 1) if N > 1 else (v / vs[i] - 1)
+            vals.append(c * 100); days.append((d - EPOCH).days)
+        if len(vals) < 12: continue
+        sv = sorted(vals); n = len(sv)
+        edges = [0, 8, 12, 15, 20]; b = [0] * 6
+        for x in vals: b[sum(1 for e in edges if x >= e)] += 1
+        o = {"n": n, "min": round(sv[0], 1), "max": round(sv[-1], 1), "med": round(sv[n // 2], 1), "avg": round(sum(vals) / n, 1),
+             "pos": round(100 * sum(1 for x in vals if x > 0) / n, 1), "b": [round(100 * x / n, 1) for x in b]}
+        if N > 1: o["d"] = days; o["v"] = [round(x, 1) for x in vals]
+        out["w%d" % N] = o
+    return out
+
+
 def at(pts, d):
     """last NAV on or before date d, only if it is no more than 10 days older"""
     best = None
@@ -228,6 +328,7 @@ def main():
         p = hist(x["c"]); time.sleep(0.2)
         return x, p
     cats, index, done, skipped = {}, [], 0, 0
+    RISK = {}; load_bm(); os.makedirs(f"{OUT}/roll", exist_ok=True); nroll = 0
     with ThreadPoolExecutor(max_workers=4) as ex:
         for x, p in ex.map(job, rows):
             done += 1
@@ -240,6 +341,16 @@ def main():
                 row = {"c": x["c"], "n": x["n"], "a": x["a"], "k": x["k"], "p": x["p"], "nav": p[-1][1], "d": p[-1][0].isoformat(), "i": x["isin"], "inc": p[0][0].isoformat(),
                        "d1": round((p[-1][1] / prev - 1) * 100, 2) if prev else None, **st}
                 index.append(row)
+                try:
+                    bmn = bm_for(x["k"], x["n"]); rs = risk_stats(p, BMK.get(bmn))
+                    if rs:
+                        if bmn and "be" in rs: rs["bm"] = BML[bmn]
+                        RISK[x["c"]] = rs
+                    if x["p"] == "D":
+                        ro = rolling(p)
+                        if ro: json.dump(ro, open(f"{OUT}/roll/{x['c']}.json", "w"), separators=(",", ":")); nroll += 1
+                except Exception as e:
+                    LOG.append(f"risk/rolling {x['c']}: {e!r}"[:140])
                 cats.setdefault(x["k"], []).append({"c": x["c"], **enc(small)})
             except Exception as e:
                 skipped += 1; LOG.append(f"skipped {x['c']}: {e!r}"[:140])
@@ -264,6 +375,8 @@ def main():
     for fn in os.listdir(OUT):
         if re.match(r"c_\d+\.json$", fn) and fn[:-5] not in keep: os.remove(f"{OUT}/{fn}")
     json.dump({"at": NOW, "n": len(index), "cats": clist, "rows": index}, open(f"{OUT}/index.json", "w"), separators=(",", ":"))
+    json.dump({"at": NOW, "rf": RF, "rows": RISK}, open(f"{OUT}/risk.json", "w"), separators=(",", ":"))
+    LOG.append(f"risk ratios: {len(RISK)} schemes ({sum(1 for v in RISK.values() if 'be' in v)} with beta and alpha); rolling returns: {nroll} direct-plan files")
     LOG.append(f"index: {len(index)} schemes in {len(clist)} categories; files {sum(os.path.getsize(f'{OUT}/{c['f']}.json') for c in clist) // 1000} KB")
 
 
