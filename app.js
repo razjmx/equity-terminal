@@ -7,6 +7,7 @@ let A=Object.assign({},DEF);
 try{const s=JSON.parse(localStorage.getItem('tl_assump')||'null');if(s&&s.rf!=null)A=s}catch(e){}
 // market-cap class, thresholds in ₹ crore
 const CAP_LARGE=105000,CAP_MID=35000;
+const BRC=()=>(getComputedStyle(document.documentElement).getPropertyValue('--brand')||'#1f2933').trim();
 const capOf=mc=>mc==null||!isFinite(mc)?'':mc>=CAP_LARGE?'Large cap':mc>=CAP_MID?'Mid cap':'Small cap';
 function saveA(){try{localStorage.setItem('tl_assump',JSON.stringify(A))}catch(e){}}
 async function get(path,type){
@@ -31,7 +32,7 @@ function lineChart(cv,series,opt={}){
   const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*dpr;cv.height=h*dpr;
   const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
   const css=getComputedStyle(document.documentElement);
-  const brand=(css.getPropertyValue('--brand')||'#0f6b4a').trim();const col=[brand,'#2f6fdb','#e08a00','#9b59d0'];
+  const brand=(css.getPropertyValue('--brand')||'#1f2933').trim();const col=[brand,'#2f6fdb','#e08a00','#9b59d0'];
   const L=48,R=8,Tp=8,B=20;
   const n=Math.max(...series.map(s=>s.y.length));
   let all=[].concat(...series.map(s=>s.y.filter(v=>v!=null)));
@@ -59,7 +60,7 @@ function priceChart(cv,rows,opt){
   const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*dpr;cv.height=h*dpr;
   const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
   const css=getComputedStyle(document.documentElement),gv=n=>css.getPropertyValue(n).trim();
-  const brand=gv('--brand')||'#0f6b4a',up=gv('--g')||'#127a45',dn=gv('--r')||'#c62828',mut=gv('--m')||'#667085',grid='rgba(139,148,163,.22)',panel=gv('--p')||'#fff',txt=gv('--t')||'#18202b';
+  const brand=gv('--brand')||BRC(),up=gv('--g')||'#127a45',dn=gv('--r')||'#c62828',mut=gv('--m')||'#667085',grid='rgba(139,148,163,.22)',panel=gv('--p')||'#fff',txt=gv('--t')||'#18202b';
   const n=rows.length;if(!n){ctx.clearRect(0,0,w,h);return}
   const L=54,R=12,Tp=12,B=22,VH=opt.volume?Math.min(64,h*.2):0,PH=h-Tp-B-VH-(VH?8:0);
   let lo=Infinity,hi=-Infinity;
@@ -239,7 +240,7 @@ function scatterChart(cv,pts,opt={}){   // pts: [{x,y,c,r,l}]
   for(let k=0;k<=4;k++){const v=x0+(x1-x0)*k/4;ctx.fillText(T.fmt(v,opt.dec??1)+(opt.unit??'%'),X(v)-14,h-14)}
   ctx.fillText(opt.xl||'',L,h-2);
   const line=pts.filter(p=>p.line);ctx.strokeStyle=opt.lc||'#2f6fdb';ctx.lineWidth=1.6;ctx.beginPath();line.forEach((p,i)=>i?ctx.lineTo(X(p.x),Y(p.y)):ctx.moveTo(X(p.x),Y(p.y)));ctx.stroke();
-  pts.filter(p=>!p.line).forEach(p=>{ctx.fillStyle=p.c||'#0f6b4a';ctx.beginPath();ctx.arc(X(p.x),Y(p.y),p.r||4,0,7);ctx.fill();if(p.l){ctx.fillStyle='#8b94a3';ctx.fillText(p.l,X(p.x)+6,Y(p.y)-5)}});
+  pts.filter(p=>!p.line).forEach(p=>{ctx.fillStyle=p.c||BRC();ctx.beginPath();ctx.arc(X(p.x),Y(p.y),p.r||4,0,7);ctx.fill();if(p.l){ctx.fillStyle='#8b94a3';ctx.fillText(p.l,X(p.x)+6,Y(p.y)-5)}});
 }
 // ----- near-live prices (Groww, via the Live prices workflow; delayed by 5 to 10 minutes) -----
 let LV=null;
@@ -491,7 +492,7 @@ async function quantTabs(s,tech){
     const v=Qd&&Qd.vol;if(!v)return qnone('Not enough price history to fit volatility models for this stock (needs about 120 daily returns).');
     const n=v.now||{},m=v.model,ser=v.ser||{};
     let h=`<div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${m?qtile('GARCH volatility',T.fmt(n.garch,1)+'%','annualised, model estimate for today'):''}${qtile('EWMA volatility',T.fmt(n.ewma,1)+'%','RiskMetrics, decay 0.94')}${qtile('Realised 21 days',T.fmt(n.real21,1)+'%')}${qtile('Realised 1 year',T.fmt(n.real252,1)+'%')}${n.pct_rank!=null?qtile('Percentile vs own history',T.fmt(n.pct_rank,0),'of the last '+T.fmt(v.n/252,1)+' years of GARCH volatility'):''}${n.parkinson21!=null?qtile('Parkinson 21 days',T.fmt(n.parkinson21,1)+'%','from daily high-low range'):''}</div>`;
-    h+=`<div class="card"><h3>Volatility over the last ${dates.length} sessions <span class="tag">annualised %</span></h3><canvas id="qvc" style="height:240px"></canvas>${qleg([['GARCH','#0f6b4a'],['EWMA','#2f6fdb'],['Realised 21d','#e08a00']])}</div>`;
+    h+=`<div class="card"><h3>Volatility over the last ${dates.length} sessions <span class="tag">annualised %</span></h3><canvas id="qvc" style="height:240px"></canvas>${qleg([['GARCH',BRC()],['EWMA','#2f6fdb'],['Realised 21d','#e08a00']])}</div>`;
     if(!m){h+=qnone(v.note||'GARCH was not fitted.');return h}
     h+=`<div class="card"><h3>Fitted model <span class="tag">${esc(m.name)}</span></h3><p class="mut" style="margin-top:0">Daily returns are modelled as volatility that reacts to yesterday's shock (α ${T.fmt(m.alpha,3)}${m.gamma?`, extra α for down days ${T.fmt(m.gamma,3)}`:''}) and decays slowly (β ${T.fmt(m.beta,3)}), with fat-tailed Student-t errors (${T.fmt(m.nu,1)} degrees of freedom; smaller = fatter tails). Persistence ${T.fmt(m.persistence,3)}: a volatility shock fades by half in about <b>${m.half_life!=null?T.fmt(m.half_life,0)+' days':'n/a'}</b>; the long-run level the model pulls toward is <b>${T.fmt(m.long_run_vol,1)}%</b>. ${m.converged?'':'<span class="warn">The optimiser did not report full convergence, treat with care.</span>'} The model picks plain or asymmetric (GJR) form by BIC: ${Object.entries(m.bic).map(([k,b])=>`${esc(k)} ${b==null?'–':T.fmt(b,0)}`).join(' vs ')} (lower is better).</p>
       <table class="stmt"><tr><th class="l">Forecast horizon</th>${v.fc.h.map(x=>`<th>${x} day${x>1?'s':''}</th>`).join('')}</tr><tr><td class="l">Expected volatility (annualised)</td>${v.fc.vol.map(x=>`<td>${T.fmt(x,1)}%</td>`).join('')}</tr></table></div>`;
@@ -507,7 +508,7 @@ async function quantTabs(s,tech){
   }
   after.vol=()=>{
     const v=Qd&&Qd.vol;if(!v)return;const ser=v.ser||{},x=dates.map(d=>d.slice(2));
-    const S=[];if(ser.garch)S.push({name:'GARCH',x,y:ser.garch,color:'#0f6b4a'});S.push({name:'EWMA',x,y:ser.ewma,color:'#2f6fdb'});S.push({name:'21d',x,y:ser.real21,color:'#e08a00'});
+    const S=[];if(ser.garch)S.push({name:'GARCH',x,y:ser.garch,color:BRC()});S.push({name:'EWMA',x,y:ser.ewma,color:'#2f6fdb'});S.push({name:'21d',x,y:ser.real21,color:'#e08a00'});
     const cv=$('#qvc');if(cv)lineChart(cv,S,{dec:0});
     const t=$('#qvar');if(!t||!v.var)return;
     const upd=()=>{const pos=parseFloat($('#qpos').value)||0;
@@ -526,7 +527,7 @@ async function quantTabs(s,tech){
     const vr=Object.entries(t.vr||{}).map(([q,d])=>`<tr><td class="l">${q} days</td><td>${T.fmt(d.vr,3)}</td><td>${T.fmt(d.z,2)}</td></tr>`).join('');
     const vc={trending:['Trending','pos','Multi-day returns have been moving in the same direction more than chance would explain.'],'mean-reverting':['Mean-reverting','neg','Multi-day moves have tended to partly reverse.'],'random-walk':['Random walk','mut','No statistically reliable pattern: past direction does not help predict the next move.']}[t.vr_class]||['–','mut',''];
     return `<div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">${qtile('Trend slope (60-day filter)',pfx(k6.slope),'annualised, smoothed',cls(k6.slope))}${qtile('Trend slope (120-day filter)',pfx(k12.slope),'annualised, smoothed',cls(k12.slope))}${qtile('Price vs 60-day trend',pfx(k6.gap),'above (+) or below (−) the filtered level',cls(k6.gap))}${qtile('Price behaviour',vc[0],'variance-ratio test',vc[1])}</div>
-    <div class="card"><h3>Price and filtered trend <span class="tag">last ${dates.length} sessions</span></h3><canvas id="qtc" style="height:260px"></canvas>${qleg([['Price','#8b94a3'],['Trend 60d','#0f6b4a'],['Trend 120d','#9b59d0']])}
+    <div class="card"><h3>Price and filtered trend <span class="tag">last ${dates.length} sessions</span></h3><canvas id="qtc" style="height:260px"></canvas>${qleg([['Price','#8b94a3'],['Trend 60d',BRC()],['Trend 120d','#9b59d0']])}
       <p class="mut" style="font-size:12px">The trend line is a Kalman filter on log price with a fixed smoothness (equivalent to a Hodrick-Prescott filter with a 60-day or 120-day cut-off). It separates a slowly moving level and slope from day-to-day noise, using only data up to each day. The smoothness is fixed rather than fitted because stock prices are close to a random walk and a fitted filter just chases every move. The slope is a description of recent direction, not a forecast.</p></div>
     <div class="card"><h3>Is the drift real? <span class="tag">Newey-West t-statistic</span></h3><table class="stmt"><tr><th class="l">Window</th><th>Annualised log return</th><th>t-stat</th><th>Reading</th></tr>${dr}</table><p class="mut" style="font-size:12px">Daily returns are noisy, so even a +30% year can have a t-statistic below 2. |t| of 2 or more is the usual bar for "not just luck", and the test is adjusted for volatility clustering and autocorrelation.</p></div>
     <div class="card"><h3>Trending or mean-reverting? <span class="tag">Lo-MacKinlay variance ratio</span></h3><table class="stmt"><tr><th class="l">Holding period</th><th>Variance ratio</th><th>z*</th></tr>${vr}</table>
@@ -534,7 +535,7 @@ async function quantTabs(s,tech){
       <p class="mut" style="font-size:12px">A ratio above 1 means multi-day moves are larger than daily volatility would imply (momentum); below 1 means they partly reverse. The label needs a z* beyond ±2.4 (a stricter bar because three horizons are tested together). Even so, about 1 stock in 20 is flagged by chance, so treat a single flag as a prompt to look, not a signal.</p></div>`;
   }
   after.trend=()=>{const t=Qd&&Qd.trend;if(!t||!$('#qtc'))return;const x=dates.map(d=>d.slice(2)),s=t.ser;
-    lineChart($('#qtc'),[{name:'Price',x,y:s.px,color:'#8b94a3'},{name:'60d',x,y:s.k60,color:'#0f6b4a'},{name:'120d',x,y:s.k120,color:'#9b59d0'}],{dec:0})};
+    lineChart($('#qtc'),[{name:'Price',x,y:s.px,color:'#8b94a3'},{name:'60d',x,y:s.k60,color:BRC()},{name:'120d',x,y:s.k120,color:'#9b59d0'}],{dec:0})};
   function qFac(){
     if(!F)return qnone(NOQ);const f=F.stocks[s];if(!f)return qnone('No factor data for this stock (no fundamentals or too little price history).');
     const comp=qComposite(F,QW)[s],r=f.raw;
@@ -558,7 +559,7 @@ async function quantTabs(s,tech){
     const lab=IN.labels,mx=Math.max(...IN.profile,...IN.own);
     const bars=lab.map((l,i)=>`<div class="qcol" title="${l}  stock ${T.fmt(IN.own[i]*100,1)}%  estimate ${T.fmt(IN.profile[i]*100,1)}%"><i class="o" style="height:${IN.own[i]/mx*100}%"></i><i class="e" style="height:${IN.profile[i]/mx*100}%"></i><span>${i%3===0?l:''}</span></div>`).join('');
     const tk=IN.trk;
-    return `<div class="card"><h3>Intraday volume profile <span class="tag">${IN.n} sessions, ${esc(IN.from)} to ${esc(IN.to)}</span></h3><div class="qprof">${bars}</div>${qleg([['This stock, raw average','#8b94a3'],['Estimate used (shrunk to the universe profile)','#0f6b4a']])}
+    return `<div class="card"><h3>Intraday volume profile <span class="tag">${IN.n} sessions, ${esc(IN.from)} to ${esc(IN.to)}</span></h3><div class="qprof">${bars}</div>${qleg([['This stock, raw average','#8b94a3'],['Estimate used (shrunk to the universe profile)',BRC()]])}
       <p class="mut" style="font-size:12px">Share of each day's volume traded in each 15-minute window (09:15 to 15:30). The estimate blends the stock's own average with the universe average, giving the stock's own history weight n/(n+5), so a short or noisy history does not dominate.</p></div>
     <div class="card"><h3>VWAP / TWAP schedule calculator</h3>
       <div class="qform"><label>Order quantity (shares)<input id="qq" type="number" min="1" value="${Math.max(1,Math.round(IN.adv*0.01/100)*100)}"></label><label>Typical daily volume<input value="${T.fmt(IN.adv,0)}" disabled></label><span id="qpart"></span></div>
@@ -608,7 +609,7 @@ async function quantTabs(s,tech){
       const tile=qtile,row=(c)=>`<td>${fx(c.price,3)} <span class="mut" style="font-size:11px">± ${fx(1.96*c.se,3)}</span></td>`;
       out.innerHTML=`<h4 style="margin:6px 0 4px">Possible prices over ${days} days <span class="tag">${n.toLocaleString('en-IN')} paths</span></h4>
        <div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">${tile('Median','₹'+fx(G.q[50],1),fx((G.q[50]/S-1)*100,1)+'% from today')}${tile('Middle 90% range','₹'+fx(G.q[5],0)+' to ₹'+fx(G.q[95],0),'5th to 95th percentile')}${tile('Chance of a loss',fx(G.pLoss*100,0)+'%','finish below today')}${tile('Down more than 10%',fx(G.pDown10*100,0)+'%','')}${tile('Up more than 10%',fx(G.pUp10*100,0)+'%','')}</div>
-       <canvas id="sfc" style="height:260px;margin-top:10px"></canvas>${qleg([['Median','#0f6b4a'],['25th / 75th','#2f6fdb'],['5th / 95th','#e08a00'],['A sample path','#8b94a3']])}
+       <canvas id="sfc" style="height:260px;margin-top:10px"></canvas>${qleg([['Median',BRC()],['25th / 75th','#2f6fdb'],['5th / 95th','#e08a00'],['A sample path','#8b94a3']])}
        <p class="mut" style="font-size:12px">The bands widen with the square root of time. Real stocks have jumps and fatter tails than this model, so extreme outcomes are more likely than the 5th and 95th lines suggest, and volatility is not constant.</p>
        <h4 style="margin:16px 0 4px">Where the paths end <span class="tag">green = option finishes in the money</span></h4><div class="qprof" style="height:110px;gap:1px">${hist}</div>
        <h4 style="margin:22px 0 4px">Monte Carlo option price <span class="tag">${call?'call':'put'}, strike ₹${fx(K,2)}, risk-neutral</span></h4>
@@ -618,7 +619,7 @@ async function quantTabs(s,tech){
        <h4 style="margin:16px 0 4px">How much to hold? <span class="tag">continuous Kelly</span></h4>
        <p style="margin:0">With the expected return and volatility above, the growth-optimal weight in this stock is <b>(μ − r) ÷ σ² = ${kf==null?'–':fx(kf*100,0)+'% of your capital'}</b>${kf!=null&&kf>1?', above 100%, which would need borrowing':''}${kf!=null&&kf<=0?', so no holding: the expected return does not beat the interest rate':''}. Half of that is the usual practical size. This is very sensitive to the expected return you type in, and small errors in it make the answer swing a lot: treat it as an upper bound, not a target. See Quant Lab → Position sizing for bet-by-bet Kelly.</p>`;
       const sm=G.bands,x=lab,cv=$('#sfc');
-      if(cv)lineChart(cv,[{name:'5th',x,y:sm.q05,color:'#e08a00'},{name:'25th',x,y:sm.q25,color:'#2f6fdb'},{name:'Median',x,y:sm.q50,color:'#0f6b4a'},{name:'75th',x,y:sm.q75,color:'#2f6fdb'},{name:'95th',x,y:sm.q95,color:'#e08a00'}].concat(G.paths.slice(0,4).map((pp,i)=>({name:'path '+(i+1),x,y:pp,color:'#8b94a3'}))),{dec:0});
+      if(cv)lineChart(cv,[{name:'5th',x,y:sm.q05,color:'#e08a00'},{name:'25th',x,y:sm.q25,color:'#2f6fdb'},{name:'Median',x,y:sm.q50,color:BRC()},{name:'75th',x,y:sm.q75,color:'#2f6fdb'},{name:'95th',x,y:sm.q95,color:'#e08a00'}].concat(G.paths.slice(0,4).map((pp,i)=>({name:'path '+(i+1),x,y:pp,color:'#8b94a3'}))),{dec:0});
     };
     ['smu','svo','sda','spa','sty','ske','srr','sqq'].forEach(id=>{const e=$('#'+id);if(e)e.oninput=upd});
     $('#sre').onclick=()=>{seed++;upd()};upd();
@@ -659,12 +660,12 @@ async function quantTabs(s,tech){
        <div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:8px">${tile('Delta',fx(R.delta,3),'₹ change per ₹1 in the stock')}${tile('Gamma',fx(R.gamma,4),'change in delta per ₹1')}${tile('Theta per day','₹'+fx(R.thetaDay,2),'time decay')}${tile('Vega','₹'+fx(R.vega,2),'per 1 point of volatility')}${tile('Rho','₹'+fx(R.rho,2),'per 1 point of interest rate')}</div>
        ${P.style==='american'?`<p class="mut" style="font-size:13px;margin:8px 0">Early exercise adds <b>₹${fx(R.earlyPremium,2)}</b> over the same European option (₹${fx(R.european,2)}). ${R.earlyPremium<0.005?'Here it is worth almost nothing: with no dividends a call is never better exercised early.':''}</p>`:`<p class="mut" style="font-size:13px;margin:8px 0">Black-Scholes gives ₹${fx(R.bs,2)} for this European option; the tree is within ₹${fx(Math.abs(R.price-R.bs),2)}.</p>`}
        ${mkt>0?(iv!=null?`<p style="margin:8px 0"><b>Implied volatility: ${fx(iv*100,1)}%</b> for a market premium of ₹${fx(mkt,2)}, against ${fx(P.vol*100,1)}% used above. ${iv>P.vol*1.15?'The market is pricing more movement than the model forecast.':iv<P.vol*0.85?'The market is pricing less movement than the model forecast.':'Close to the model forecast.'}</p>`:`<p class="warn" style="margin:8px 0">No volatility between 1% and 300% gives a premium of ₹${fx(mkt,2)} for these inputs. Check the strike, expiry and type.</p>`):''}
-       <h4 style="margin:14px 0 4px">Value against the stock price <span class="tag">today and at expiry</span></h4><canvas id="opc" style="height:230px"></canvas>${qleg([['Value today (tree)','#0f6b4a'],['Payoff at expiry','#8b94a3']])}
+       <h4 style="margin:14px 0 4px">Value against the stock price <span class="tag">today and at expiry</span></h4><canvas id="opc" style="height:230px"></canvas>${qleg([['Value today (tree)',BRC()],['Payoff at expiry','#8b94a3']])}
        <h4 style="margin:14px 0 4px">Does the tree converge? <span class="tag">price by number of steps</span></h4>
        <table class="stmt"><tr><th class="l">Steps</th>${conv.map(c=>`<th>${c[0]}</th>`).join('')}${P.style==='european'?'<th>Black-Scholes</th>':''}</tr><tr><td class="l">Option value ₹</td>${conv.map(c=>`<td>${c[1]!=null?fx(c[1],3):'–'}</td>`).join('')}${P.style==='european'?`<td>${fx(R.bs,3)}</td>`:''}</tr></table>
        <details style="margin-top:12px"><summary style="cursor:pointer"><b>How the tree works</b> (a 4-step example for this contract)</summary>${treeTbl}<p class="mut" style="font-size:12px">Each step the stock goes up by a factor u = ${fx(sm.u,4)} or down by d = ${fx(sm.d,4)} (here with 4 steps). The option value is worked out backwards from expiry: at the end it is the payoff, and at each earlier node it is the discounted average of the two nodes ahead, weighted by the risk-neutral probability of an up move (${fx(sm.pu*100,1)}%). For an American option each node also takes the larger of that value and exercising now.</p></details>
        <p class="mut" style="font-size:12px;margin-top:10px">Volatility starts at the model forecast (GARCH), which is not the market's implied volatility; change it to match a quoted price, or enter a market premium above to solve for it. Options on NSE stocks are European-style as far as I know, so use European for those; American is here for comparison. The dividend yield is a continuous rate, and discrete dividends, taxes, lot sizes and transaction costs are not modelled. This is a calculator for learning and for sanity-checking quotes, not trading advice.</p>`;
-      const cv=$('#opc');if(cv)lineChart(cv,[{name:'Value today',x:spots,y:pv,color:'#0f6b4a'},{name:'At expiry',x:spots,y:po,color:'#8b94a3'}],{dec:1,zero:true});
+      const cv=$('#opc');if(cv)lineChart(cv,[{name:'Value today',x:spots,y:pv,color:BRC()},{name:'At expiry',x:spots,y:po,color:'#8b94a3'}],{dec:1,zero:true});
     };
     ['opty','opst','opk','opd','opv','opr','opq','opn','opm'].forEach(id=>{const e=$('#'+id);if(e)e.oninput=upd});upd();
   };
@@ -689,13 +690,13 @@ async function quantTabs(s,tech){
       const lab=[];for(let k=0;k<=N;k++){const d=Math.floor(k/per),i=k%per;lab.push(k===N?'end':(Td>1?'D'+(d+1)+' ':'')+IN.labels[i])}
       $('#acout').innerHTML=`<div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${qtile('Order size',T.fmt(part,1)+'% of daily volume','₹'+T.fmt(val/1e7,2)+' crore')}${qtile('Expected cost',T.fmt(R.exp,1)+' bps',rs(R.exp/1e4*val)+' on this order',R.exp>25?'neg':'')}${qtile('Price-move risk (1 sd)',T.fmt(R.risk,0)+' bps','how far the result can drift from the expected cost')}${qtile('Bad case (about 1 in 20)',T.fmt(R.worst,0)+' bps',rs(R.worst/1e4*val))}</div>
       <p class="mut" style="font-size:12.5px;margin:8px 0">Expected cost splits into spread <b>${T.fmt(R.spr,1)}</b> bps, temporary impact <b>${T.fmt(R.temp,1)}</b> bps and permanent impact <b>${T.fmt(R.perm,1)}</b> bps. ${part>10?'<span class="warn">The order is large against daily volume, so the linear model understates the real cost. Use the numbers as a floor.</span>':''}</p>
-      <h4 style="margin:12px 0 4px">Shares still to trade <span class="tag">% of the order, over time</span></h4><canvas id="acsc" style="height:220px"></canvas>${qleg([['Equal slices (TWAP)','#8b94a3'],['Your urgency','#0f6b4a']])}
+      <h4 style="margin:12px 0 4px">Shares still to trade <span class="tag">% of the order, over time</span></h4><canvas id="acsc" style="height:220px"></canvas>${qleg([['Equal slices (TWAP)','#8b94a3'],['Your urgency',BRC()]])}
       <h4 style="margin:12px 0 4px">Cost against risk <span class="tag">efficient frontier</span></h4><canvas id="acfr" style="height:240px;margin-top:10px"></canvas>
       <table class="stmt" style="margin-top:10px"><tr><th class="l">Style</th><th>Expected cost (bps)</th><th>Risk, 1 sd (bps)</th><th>Bad case (bps)</th><th>First 15 min</th></tr>${row('Equal slices, urgency 0',0)}${row('Your urgency '+T.fmt(u,1),u)}${row('Moderate, urgency 3',3)}${row('Aggressive, urgency 6',6)}</table>
       <p class="mut" style="font-size:12px;margin-top:8px">The curve above is the efficient frontier: each point is the lowest expected cost for that level of risk, and urgency moves you along it. Urgency 0 is the cheapest but riskiest; a risk-averse trader (or one with a view that the price will move) front-loads. Method: Almgren and Chriss (2000) with linear impact, calibrated to Almgren, Thum, Hauptmann and Li (2005): permanent impact 0.314 σ per unit of daily volume, temporary 0.142 σ. Those constants come from US stocks and are an assumption here; use the multiplier to scale them. The half-spread is a rough default from the stock's traded value, not a measured number. Volatility is the model forecast (${T.fmt(volA,1)}% annual) and volume is the typical daily volume above. It ignores fees, taxes and the intraday volume pattern, and treats time in equal 15-minute steps.</p>`;
       const cv=$('#acsc'),cf=$('#acfr');
-      if(cv)lineChart(cv,[{name:'TWAP',x:lab,y:R0.x.map(v=>v*100),color:'#8b94a3'},{name:'Urgency '+T.fmt(u,1),x:lab,y:R.x.map(v=>v*100),color:'#0f6b4a'}],{dec:0});
-      if(cf)scatterChart(cf,fr.map(f=>({x:f.risk,y:f.exp,line:true})).concat([{x:R.risk,y:R.exp,c:'#0f6b4a',r:6,l:'you'},{x:R0.risk,y:R0.exp,c:'#8b94a3',r:4,l:'TWAP'}]),{unit:'',dec:0,xl:'Across: risk, 1 sd (bps)   Up: expected cost (bps)'});
+      if(cv)lineChart(cv,[{name:'TWAP',x:lab,y:R0.x.map(v=>v*100),color:'#8b94a3'},{name:'Urgency '+T.fmt(u,1),x:lab,y:R.x.map(v=>v*100),color:BRC()}],{dec:0});
+      if(cf)scatterChart(cf,fr.map(f=>({x:f.risk,y:f.exp,line:true})).concat([{x:R.risk,y:R.exp,c:BRC(),r:6,l:'you'},{x:R0.risk,y:R0.exp,c:'#8b94a3',r:4,l:'TWAP'}]),{unit:'',dec:0,xl:'Across: risk, 1 sd (bps)   Up: expected cost (bps)'});
     };
     ['acq','act','acu','acs','acm'].forEach(id=>{const e=$('#'+id);if(e)e.oninput=upd});upd();
   }
@@ -747,7 +748,7 @@ function labMr(b,MR,redraw){
   <p class="mut" style="font-size:12px;margin:8px 0 0">Trades overlap in time and many start together in market-wide sell-offs, so the t-statistics are generous. Survivorship bias applies: only today's constituents are tested, so stocks that kept falling and were removed are missing, which flatters a buy-the-dip rule. Illiquid stocks may not be tradable at the close price.</p></div>`;
   b.querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>{QLS.mrs=e.dataset.s;QLS.mr=0;redraw()});
   const paint=()=>{const p=P[QLS.mr];if(!p)return;$('#mrt').textContent=`${p.s}: z ${p.z>0?'+':''}${T.fmt(p.z,2)} against its 60-day average`;const zs=p.zs.map(v=>v==null?0:v),x=zs.map((_,i)=>String(i-zs.length+1));
-    lineChart($('#mrc'),[{name:'z',x,y:zs,color:'#0f6b4a'},{name:'+2',x,y:zs.map(()=>2),color:'#c62828'},{name:'-2',x,y:zs.map(()=>-2),color:'#c62828'}],{dec:1,zero:true})};
+    lineChart($('#mrc'),[{name:'z',x,y:zs,color:BRC()},{name:'+2',x,y:zs.map(()=>2),color:'#c62828'},{name:'-2',x,y:zs.map(()=>-2),color:'#c62828'}],{dec:1,zero:true})};
   b.querySelectorAll('tr[data-m]').forEach(r=>r.onclick=()=>{QLS.mr=+r.dataset.m;b.querySelectorAll('tr[data-m]').forEach(q=>q.classList.toggle('on',q===r));paint()});
   paint();
 }
@@ -770,7 +771,7 @@ function labKelly(b){
    <table class="stmt"><tr><th class="l">Stake</th><th>Per bet</th><th>Median final</th><th>Bad case (10th pct)</th><th>Good case (90th pct)</th><th>Ends below start</th><th>A 50% drawdown on the way</th></tr>${runs.map(r=>`<tr><td class="l"><b>${r[0]}</b></td><td>${pc(r[1])}</td><td>${fx(r[2].median,2)}×</td><td>${fx(r[2].p10,2)}×</td><td>${fx(r[2].p90,2)}×</td><td>${fx(r[2].pLoss*100,0)}%</td><td>${fx(r[2].pDD50*100,0)}%</td></tr>`).join('')}</table>
    <p class="mut" style="font-size:12px;margin:10px 0 0">Full Kelly has the best median growth but large swings: it often halves the capital at some point on the way. That is why most people use half or a quarter of it. The probability p and the payoffs are never known exactly, and an overestimated edge makes Kelly overbet, so treat the answer as an upper limit.</p></div>`:`<div class="card"><p style="margin:0"><b>No edge, no bet.</b> With a ${fx(p*100,0)}% chance of winning ${fx(g*100,0)}% against losing ${fx(l*100,0)}%, the expected value is not positive, so the Kelly fraction is zero. Raise the win probability or the payoff to see a stake.</p></div>`}`;
   const bind=(id,k)=>{const e=$('#'+id);e.onchange=()=>{QLS.kp[k]=parseFloat(e.value);labKelly(b)}};bind('kp','p');bind('kg','g');bind('kl','l');bind('kn','n');
-  const cv=$('#kcv');if(cv)lineChart(cv,[{name:'Growth',x:xs,y:ys.map(v=>v==null?-50:v),color:'#0f6b4a'}],{dec:2,zero:true});
+  const cv=$('#kcv');if(cv)lineChart(cv,[{name:'Growth',x:xs,y:ys.map(v=>v==null?-50:v),color:BRC()}],{dec:2,zero:true});
 }
 function labPairs(b,SA){
   if(!SA||!SA.pairs){b.innerHTML=qnone('Pairs data is not available yet. Run the Quant models workflow once.');return}
@@ -793,7 +794,7 @@ function labPairs(b,SA){
   <p style="margin:10px 0 0">${added==null?'Too few trades to compare.':(S.t!=null&&S.t>=2&&added>=15)?'<b>Reading:</b> pairs chosen by cointegration did '+bps(added)+' per trade better than random pairs on data they were not chosen from.':added<=-15?'<b>Reading:</b> choosing by cointegration did worse than random pairs on the hold-out ('+bps(added)+' per trade).':'<b>Reading:</b> choosing pairs by cointegration made no meaningful difference: the gap to random same-industry pairs is only '+bps(added)+' per trade, well inside the noise. Any gain comes from the entry rule, not from the pair selection, so treat the list above as a screen to study, not an edge.'}</p>
   <p class="mut" style="font-size:12px;margin:8px 0 0">${H.n_selected} of ${T.fmt(SA.pairs_tested,0)} pairs passed on the formation window. Trades overlap in time and share stocks, so the t-statistics are generous. No short-selling cost, borrow or margin is included.</p></div>`;
   const paint=()=>{const p=P[QLS.sp];$('#spt').textContent=`Spread of ${p.a} vs ${p.b}  (z ${p.z>0?'+':''}${T.fmt(p.z,2)})`;const zs=p.zs.map(v=>v==null?0:v),x=zs.map((_,i)=>String(i-zs.length+1));
-    lineChart($('#spc'),[{name:'z',x,y:zs,color:'#0f6b4a'},{name:'+2',x,y:zs.map(()=>2),color:'#c62828'},{name:'-2',x,y:zs.map(()=>-2),color:'#c62828'}],{dec:1,zero:true})};
+    lineChart($('#spc'),[{name:'z',x,y:zs,color:BRC()},{name:'+2',x,y:zs.map(()=>2),color:'#c62828'},{name:'-2',x,y:zs.map(()=>-2),color:'#c62828'}],{dec:1,zero:true})};
   b.querySelectorAll('tr[data-p]').forEach(r=>r.onclick=()=>{QLS.sp=+r.dataset.p;b.querySelectorAll('tr[data-p]').forEach(q=>q.classList.toggle('on',q===r));paint()});
   paint();
 }
@@ -815,11 +816,11 @@ function labBt(b,F){
   if(!B[QLS.bt])QLS.bt=keys[0];const x=B[QLS.bt];
   b.innerHTML=`<div class="subtabs">${keys.map(k=>`<button data-b="${k}" class="${k===QLS.bt?'on':''}">${esc(B[k].label)}</button>`).join('')}</div>
   <div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${qtile('Long-short, annualised',pfx(x.ls_ann),'top fifth minus bottom fifth',cls(x.ls_ann))}${qtile('t-statistic',T.fmt(x.ls_t,2),Math.abs(x.ls_t)>=2?'statistically significant':'not significant',Math.abs(x.ls_t)>=2?(x.ls_t>0?'pos':'neg'):'')}${qtile('Months with a gain',T.fmt(x.ls_hit,0)+'%',x.periods+' monthly periods')}${qtile('Average rank IC',T.fmt(x.ic,3),'t = '+T.fmt(x.ic_t,2))}${qtile('Long-short volatility',T.fmt(x.ls_vol,1)+'%','annualised')}</div>
-  <div class="card"><h3>Growth of ₹1 <span class="tag">${esc(x.from)} to ${esc(x.to)} · ${F.bt_universe} liquid stocks · monthly rebalance</span></h3><canvas id="qbc" style="height:280px"></canvas>${qleg([['Top fifth (Q5)','#0f6b4a'],['Bottom fifth (Q1)','#c62828'],['Long-short','#2f6fdb']])}</div>
+  <div class="card"><h3>Growth of ₹1 <span class="tag">${esc(x.from)} to ${esc(x.to)} · ${F.bt_universe} liquid stocks · monthly rebalance</span></h3><canvas id="qbc" style="height:280px"></canvas>${qleg([['Top fifth (Q5)',BRC()],['Bottom fifth (Q1)','#c62828'],['Long-short','#2f6fdb']])}</div>
   <div class="card"><h3>Return by factor quintile <span class="tag">annualised, equal-weighted</span></h3><table class="stmt"><tr><th class="l"></th>${x.q_ann.map((_,i)=>`<th>Q${i+1}${i===0?' (lowest)':i===4?' (highest)':''}</th>`).join('')}</tr><tr><td class="l">Annualised return</td>${x.q_ann.map(v=>`<td class="${cls(v)}">${pfx(v)}</td>`).join('')}</tr></table>
   <p class="mut" style="font-size:12px"><b>Read this with care.</b> Stocks are sorted into fifths by the factor on each month-end using only data up to that day; the next month's equal-weighted returns are recorded. The universe is today's constituents with at least 3 years of history, so stocks that were delisted or fell out of the indices are missing (survivorship bias flatters long-only results). No transaction costs or impact are deducted, and microcaps are costly to trade. The t-statistic is Newey-West adjusted. A rank IC around 0.02 to 0.05 is typical for a real factor; a t-statistic below 2 means the result could be noise. Only price-based factors are tested; value, quality and growth need point-in-time fundamentals which this repository does not hold.</p></div>`;
   b.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{QLS.bt=e.dataset.b;labBt(b,F)});
-  const c=x.cum,xs=c.d.map(d=>d.slice(2));lineChart($('#qbc'),[{name:'Q5',x:xs,y:c.q5,color:'#0f6b4a'},{name:'Q1',x:xs,y:c.q1,color:'#c62828'},{name:'L-S',x:xs,y:c.ls,color:'#2f6fdb'}],{dec:2});
+  const c=x.cum,xs=c.d.map(d=>d.slice(2));lineChart($('#qbc'),[{name:'Q5',x:xs,y:c.q5,color:BRC()},{name:'Q1',x:xs,y:c.q1,color:'#c62828'},{name:'L-S',x:xs,y:c.ls,color:'#2f6fdb'}],{dec:2});
 }
 function labPca(b,P,nm){
   if(!P){b.innerHTML=qnone(NOQ);return}
@@ -952,17 +953,17 @@ function showPort(p,M,nm,r){
   <div class="card scroll"><h3>Weights and risk contribution <span class="tag">${r.syms.length} stocks · ${esc(r.from)} to ${esc(r.to)}</span></h3><table class="stmt"><tr><th class="l">Stock</th><th style="width:40%">Weight</th><th>Weight %</th><th>Share of risk %</th></tr>${rows.map(x=>`<tr class="row" onclick="location.hash='#/stock/${esc(x.s)}/quant'"><td class="l"><b>${esc(x.s)}</b><div class="mut" style="font-size:11px">${esc((nm[x.s]||'').slice(0,28))}</div></td><td><div class="qpb"><i class="g" style="width:${mxw>0?x.w/mxw*100:0}%"></i></div></td><td>${T.fmt(x.w*100,1)}</td><td>${T.fmt(x.rc*100,1)}</td></tr>`).join('')}</table>
   <p class="mut" style="font-size:12px">Share of risk shows how much of the portfolio's volatility each stock accounts for; equal-risk methods aim to even it out. Weights come from the last ${p.look} days only and the estimates are noisy, so treat the output as a starting point and look at the walk-forward test below before trusting a method.</p></div>
   <div class="card"><h3>All methods side by side</h3><table class="stmt"><tr><th class="l">Method</th><th>Expected volatility</th><th>Largest weight</th><th>Effective stocks</th><th>Sharpe (shrunk, rf 0)</th></tr>${Object.keys(M).map(k=>{const q=r.stt[k],w=r.W[k];return `<tr class="${k===p.method?'sel':''}"><td class="l">${M[k]}</td><td>${T.fmt(q.vol*100,1)}%</td><td>${T.fmt(Math.max(...w)*100,1)}%</td><td>${T.fmt(1/w.reduce((a,x)=>a+x*x,0),1)}</td><td>${T.fmt(q.sharpe,2)}</td></tr>`}).join('')}</table></div>
-  ${r.fr?`<div class="card"><h3>Efficient frontier <span class="tag">position limit ${p.cap}%</span></h3><canvas id="pffc" style="height:280px"></canvas>${qleg([['Frontier','#2f6fdb'],['Chosen method (big dot)','#0f6b4a'],['Other methods','#8b94a3']])}<p class="mut" style="font-size:12px">Highest expected return for each level of risk, using the shrunk return estimates. Expected returns are the weakest input in portfolio theory, so a portfolio far up the frontier mostly reflects past winners.</p></div>`:''}
+  ${r.fr?`<div class="card"><h3>Efficient frontier <span class="tag">position limit ${p.cap}%</span></h3><canvas id="pffc" style="height:280px"></canvas>${qleg([['Frontier','#2f6fdb'],['Chosen method (big dot)',BRC()],['Other methods','#8b94a3']])}<p class="mut" style="font-size:12px">Highest expected return for each level of risk, using the shrunk return estimates. Expected returns are the weakest input in portfolio theory, so a portfolio far up the frontier mostly reflects past winners.</p></div>`:''}
   <div class="card" id="pfrisk"><h3>Where the risk comes from</h3><div class="skel" style="height:120px"></div></div>
   <div class="card" id="pfbl"></div>
   <div class="card" id="pfwf"><h3>Walk-forward test <span class="tag">re-estimated every 21 days</span></h3><div class="skel" style="height:120px"></div></div>`;
-  if(r.fr){const pts=r.fr.map(f=>({x:f.vol*100,y:f.ret*100,line:true}));Object.keys(M).forEach(k=>{const q=r.stt[k];pts.push({x:q.vol*100,y:q.ret*100,c:k===p.method?'#0f6b4a':'#8b94a3',r:k===p.method?6:4,l:k===p.method?'':({equal:'Equal',minvar:'Min var',maxsharpe:'Max Sharpe',rp:'Risk parity',hrp:'HRP'})[k]})});scatterChart($('#pffc'),pts,{xl:'volatility (annualised) →'})}
+  if(r.fr){const pts=r.fr.map(f=>({x:f.vol*100,y:f.ret*100,line:true}));Object.keys(M).forEach(k=>{const q=r.stt[k];pts.push({x:q.vol*100,y:q.ret*100,c:k===p.method?BRC():'#8b94a3',r:k===p.method?6:4,l:k===p.method?'':({equal:'Equal',minvar:'Min var',maxsharpe:'Max Sharpe',rp:'Risk parity',hrp:'HRP'})[k]})});scatterChart($('#pffc'),pts,{xl:'volatility (annualised) →'})}
   riskCard(p,nm,r);blCard(p,nm,r);
   if(r.wf)showWf(p,M,r.wf,null);
 }
 function showWf(p,M,wf,dates){
   const el=$('#pfwf');if(!el)return;const ks=['equal','minvar','hrp','rp','maxsharpe'].filter(k=>wf[k]);
-  const col={equal:'#8b94a3',minvar:'#2f6fdb',hrp:'#0f6b4a',rp:'#9b59d0',maxsharpe:'#e08a00'};
+  const col={equal:'#8b94a3',minvar:'#2f6fdb',hrp:BRC(),rp:'#9b59d0',maxsharpe:'#e08a00'};
   const n=wf[ks[0]].n;
   el.innerHTML=`<h3>Walk-forward test <span class="tag">${T.fmt(n/252,1)} years out of sample · 10 bps cost per unit of turnover</span></h3><canvas id="pfwc" style="height:260px"></canvas>${qleg(ks.map(k=>[M[k],col[k]]))}
   <table class="stmt"><tr><th class="l">Method</th><th>Return p.a.</th><th>Volatility</th><th>Sharpe (rf 6.5%)</th><th>Max drawdown</th><th>Turnover / rebalance</th></tr>${ks.map(k=>{const q=wf[k];return `<tr class="${k===p.method?'sel':''}"><td class="l">${M[k]}</td><td class="${cls(q.ann)}">${pfx(q.ann*100)}</td><td>${T.fmt(q.vol*100,1)}%</td><td>${T.fmt(q.sharpe,2)}</td><td class="neg">${T.fmt(q.maxdd*100,1)}%</td><td>${T.fmt(q.turnover*100,0)}%</td></tr>`}).join('')}</table>
@@ -1136,13 +1137,13 @@ async function ofExtra(s,box){
   if(dl&&dl.dp&&dl.dp.length>=30){
     const dp=dl.dp,n=dp.length,last=dp[n-1],a20=dp.slice(-20).reduce((a,b)=>a+(b||0),0)/Math.min(20,n),a1y=dp.slice(-250).reduce((a,b)=>a+(b||0),0)/Math.min(250,n);
     const pr=dp.filter(v=>v!=null&&v<=last).length/n*100;
-    h+=`<div class="mtiles" style="margin-bottom:8px">${qtile('Delivery % latest',T.fmt(last,1)+'%',esc(dl.d[n-1]))}${qtile('20-session average',T.fmt(a20,1)+'%')}${qtile('1-year average',T.fmt(a1y,1)+'%')}${qtile('Latest vs own history','percentile '+T.fmt(pr,0),'of '+n+' sessions')}</div><canvas id="ofdc" style="height:190px"></canvas>${qleg([['Delivery %','#8b94a3'],['20-session average','#0f6b4a']])}`;
+    h+=`<div class="mtiles" style="margin-bottom:8px">${qtile('Delivery % latest',T.fmt(last,1)+'%',esc(dl.d[n-1]))}${qtile('20-session average',T.fmt(a20,1)+'%')}${qtile('1-year average',T.fmt(a1y,1)+'%')}${qtile('Latest vs own history','percentile '+T.fmt(pr,0),'of '+n+' sessions')}</div><canvas id="ofdc" style="height:190px"></canvas>${qleg([['Delivery %','#8b94a3'],['20-session average',BRC()]])}`;
   }
   if(!h)return;
   box.insertAdjacentHTML('beforeend',`<div class="card" id="ofx"><h3>Delivery and foreign holding <span class="mut" style="font-weight:400;font-size:12px">NSE official figures</span></h3>${h}<p class="mut" style="font-size:12px;margin:8px 0 0">Delivery % is the share of traded shares actually taken into demat accounts rather than squared off in the day. A rise against the stock's own history means more investing and less day trading, but it does not say whether buyers or sellers were behind it. FII / FPI holding is quarterly, from the shareholding filings: it shows the change in the share of the company foreigners hold, not daily buying or selling.</p></div>`);
   const cv=box.querySelector('#ofdc');
   if(cv){const dp=dl.dp.slice(-250),x=dl.d.slice(-250).map(z=>z.slice(2)),ma=dp.map((_,i)=>{const w=dp.slice(Math.max(0,i-19),i+1).filter(v=>v!=null);return w.length>=10?w.reduce((a,b)=>a+b,0)/w.length:null});
-    lineChart(cv,[{name:'Delivery %',x,y:dp,color:'#8b94a3'},{name:'20d',x,y:ma,color:'#0f6b4a'}],{dec:0})}
+    lineChart(cv,[{name:'Delivery %',x,y:dp,color:'#8b94a3'},{name:'20d',x,y:ma,color:BRC()}],{dec:0})}
 }
 const OFP={u:'all',sec:null,tf:'1d',ft:'add',bt:'bullish'};
 const RSS={w:'3m',b:'turn',sec:'',bm:'NIFTY500'};
@@ -2056,7 +2057,7 @@ const MH={data:null,range:'1D',idx:null,mode:'count',sort:{k:'r1m',d:-1},charts:
 const RANGES={'1D':2,'1W':6,'1M':22,'3M':64,'6M':127,'1Y':253};
 const fMon=d=>new Date(d+'T00:00:00').toLocaleDateString('en-GB',{month:'short',year:'2-digit'});
 const fDay=d=>new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
-function mcol(){const c=getComputedStyle(document.documentElement),g=n=>c.getPropertyValue(n).trim();return {g:g('--g')||'#127a45',r:g('--r')||'#c62828',m:g('--m')||'#667085',p:g('--p')||'#fff',t:g('--t')||'#18202b',b:g('--brand')||'#0f6b4a'}}
+function mcol(){const c=getComputedStyle(document.documentElement),g=n=>c.getPropertyValue(n).trim();return {g:g('--g')||'#127a45',r:g('--r')||'#c62828',m:g('--m')||'#667085',p:g('--p')||'#fff',t:g('--t')||'#18202b',b:g('--brand')||BRC()}}
 function mchart(cv,spec,anim){
   const C=mcol(),dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
   cv.width=w*dpr;cv.height=h*dpr;const ctx=cv.getContext('2d');
@@ -3022,7 +3023,7 @@ async function compareTab(s){
     RS.stocks.forEach(r=>{if(by[r.s]){by[r.s].rs3=r.v[i3]!=null?r.v[i3]-b0:null;by[r.s].rs1=r.v[i1]!=null?r.v[i1]-b0:null}})}
   const me=by[s];if(!me){box.innerHTML='<div class="card"><p class="mut">This stock is not in the comparison data.</p></div>';return}
   const st=CMP[s]||(CMP[s]={o:P.stocks.filter(x=>x.ind===me.ind&&x.s!==s).sort((a,b)=>(b.mc||0)-(a.mc||0)).slice(0,3).map(x=>x.s),tf:252});
-  const COL=['#0f6b4a','#2f6fdb','#e9a23b','#c2410c','#7c3aed'];
+  const COL=[BRC(),'#2f6fdb','#e9a23b','#c2410c','#7c3aed'];
   const px={};
   const load=async syms=>{await Promise.all(syms.filter(x=>!px[x]).map(async x=>{try{const t=await get(`data/prices/${x}.csv`);px[x]=t?T.parseCSV(t).map(r=>[r.Date,+r.Close]).filter(r=>isFinite(r[1])):[]}catch(e){px[x]=[]}}))};
   const draw=async()=>{
