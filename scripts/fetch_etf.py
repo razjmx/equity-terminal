@@ -39,6 +39,7 @@ if not etfs:
     log.append("NSE ETF list unavailable, used a short built-in list")
 # official scheme names from AMFI, matched by ISIN (NSE's own names are short codes)
 amfi = {}
+code_by_isin = {}
 try:
     ra = requests.get("https://www.amfiindia.com/spages/NAVAll.txt", headers=H, timeout=90)
     for line in ra.content.decode("utf-8", "replace").replace("\r", "").split("\n"):
@@ -46,13 +47,14 @@ try:
         if len(p) >= 6 and p[0].isdigit():
             nm = max([q for q in p[1:-2] if q and not re.match(r"IN[A-Z0-9]{10}$", q) and q != "-"] or [""], key=len)
             for q in p[1:-2]:
-                if re.match(r"IN[A-Z0-9]{10}$", q): amfi[q] = nm
+                if re.match(r"IN[A-Z0-9]{10}$", q): amfi[q] = nm; code_by_isin[q] = p[0]
     log.append(f"AMFI names by ISIN: {len(amfi)}")
 except Exception as e:
     log.append(f"AMFI names failed: {e!r}"[:120])
 for s_, o in etfs.items():
     fn = amfi.get(o.get("isin", ""), "")
     o["fn"] = fn
+    o["code"] = code_by_isin.get(o.get("isin", ""), "")
     o["g"], o["ix"] = classify(s_, fn) if fn else classify(s_, o["n"])
     o["matched"] = bool(fn)
 log.append(f"matched to an official name: {sum(1 for o in etfs.values() if o['matched'])} of {len(etfs)}")
@@ -78,7 +80,7 @@ for i in range(0, len(syms), 40):
             if len(lr) > 30:
                 m = sum(lr) / len(lr); vol = round((sum((x - m) ** 2 for x in lr) / (len(lr) - 1)) ** 0.5 * math.sqrt(252) * 100, 2)
             tv = round(sum(c[j] * v[j] for j in range(len(c) - 63, len(c))) / 63 / 1e7, 2) if len(c) > 63 else None
-            rows.append({"s": s, "n": etfs[s]["fn"] or etfs[s]["n"], "u": etfs[s]["u"], "g": etfs[s]["g"], "ix": etfs[s]["ix"], "px": round(c[-1], 2), "d": str(sub.index[-1])[:10], "chg": r(1), "r1m": r(21), "r6m": r(126),
+            rows.append({"s": s, "n": etfs[s]["fn"] or etfs[s]["n"], "u": etfs[s]["u"], "g": etfs[s]["g"], "ix": etfs[s]["ix"], "c": etfs[s]["code"], "px": round(c[-1], 2), "d": str(sub.index[-1])[:10], "chg": r(1), "r1m": r(21), "r6m": r(126),
                          "r1y": r(252), "r3y": r3, "vol": vol, "tv": tv, "y": [round(x, 2) for x in c[-120:]]})
         except Exception:
             continue
