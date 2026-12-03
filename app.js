@@ -1449,6 +1449,7 @@ async function mfScheme(code,tab){
   const dcode=r.p==='D'?r.c:(sib&&sib.c)||'x';
   const [G,RO,RK0]=await Promise.all([get(`data/mf/g/${dcode}.json`,'json'),get(`data/mf/roll/${dcode}.json`,'json'),get('data/mf/risk.json','json')]);
   const K=RK0&&RK0.rows&&RK0.rows[r.c];
+  const [NWF,NWG]=tab==='news'?await Promise.all([get(`data/mf/news/${dcode}.json`,'json'),get('data/mf/news/_general.json','json')]):[null,null];
   const X=await get('data/mf/extra.json','json'),nz=q=>(q||'').toLowerCase().replace(/[^a-z0-9]/g,'');
   const fd=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
   const shiftM=m=>{const t=new Date(r.d+'T00:00:00Z');t.setUTCMonth(t.getUTCMonth()-m);return t.toISOString().slice(0,10)};
@@ -1517,7 +1518,8 @@ ${vscard}</div><div><div class="card" id="sipc"><h3>What if you had invested?</h
     risk:`<div class="ov"><div><div class="card"><h3>Risk <span class="mut" style="font-weight:400;font-size:12px">3 years, weekly NAV</span></h3><div class="tiles">${tn('Volatility',r.vol,1)}${tn('Max drawdown',r.dd,1)}${tile('Return per unit of risk',r.sh!=null?T.fmt(r.sh,2):'–')}</div><p class="mut" style="font-size:12px;margin:8px 0 0">Return per unit of risk is the 3-year return above a 6.5% risk-free rate divided by volatility. Higher is better.</p></div>
 </div><div>${soon('Riskometer','The official SEBI riskometer rating comes from the fund house factsheet and is not in our free data feeds yet. The risk level on the Overview tab is our own estimate from 3-year volatility.')}</div></div>${ratioCard}`,
     portfolio:portCard,
-    news:soon('Fund news','Fund-level news and AMC notices (SIP changes, manager changes, NFO dates) are planned. For now, see the fund house website.'),
+    news:(()=>{const fi=(NWF&&NWF.items)||[],gi=(NWG&&NWG.items)||[];
+      return `<div class="card"><h3>News on ${esc(nm)} <span class="tag">${fi.length} headlines</span></h3>${fi.length?'<div class="nscroll">'+newsList(fi)+'</div>':'<p class="mut" style="margin:0">'+(NWG?'No recent headlines found for this fund. News is collected for the 500 biggest funds.':'News has not been collected yet. Run the <b>Fund news</b> workflow once from the Actions tab.')+'</p>'}</div>`+(gi.length?`<div class="card"><h3>Mutual fund industry news</h3><div class="nscroll">${newsList(gi.slice(0,25))}</div></div>`:'')+`<p class="mut" style="font-size:12px;margin:0 0 14px">Headlines and links only, collected from Google News. Each link opens the publisher's own page.${NWG&&NWG.updated?' Last collected '+esc(NWG.updated)+' UTC.':''} Not investment advice.</p>`})(),
     others:`${detailsCard}${naCard}`
   };
   view.innerHTML=`<div class="crumb"><a href="#/mf">Mutual funds</a> › ${esc(nm)}</div>
