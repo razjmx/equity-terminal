@@ -1,5 +1,9 @@
 targets: [('open_eq', 'MATANGI', 'EQ'), ('open_sme', 'AJPACK', 'SME'), ('up', 'ENCUBE', 'EQ'), ('past_sme', 'SHREESIDHI', 'SME'), ('past_equity', 'MAHACOAL', 'EQ')]
 
+=== CONTROL: feeds we already use ===
+[control_current] 403 text/html 402 bytes  https://www.nseindia.com/api/ipo-current-issue
+[control_upcoming] 403 text/html 409 bytes  https://www.nseindia.com/api/all-upcoming-issues?category=ipo
+
 === open_eq MATANGI (EQ) ===
 [open_eq_detail] 403 text/html 396 bytes  https://www.nseindia.com/api/ipo-detail?symbol=MATANGI&series=EQ
 [open_eq_detail2] 403 text/html 396 bytes  https://www.nseindia.com/api/ipo-detail?symbol=MATANGI
@@ -51,6 +55,9 @@ targets: [('open_eq', 'MATANGI', 'EQ'), ('open_sme', 'AJPACK', 'SME'), ('up', 'E
 [past_equity_anchor] 403 text/html 408 bytes  https://www.nseindia.com/api/ipo-anchor-details?symbol=MAHACOAL&series=EQ
 
 === BSE ===
-[bse_ipo_list] 403 text/html 392 bytes  https://api.bseindia.com/BseIndiaAPI/api/GetIPOData/w?Type=1&scripcode=&issuetype=&status=Active
-[bse_ipo_list2] 403 text/html 420 bytes  https://api.bseindia.com/BseIndiaAPI/api/IPOIssuesByStatus/w?status=Active
-[bse_ipo_cat] 403 text/html 431 bytes  https://api.bseindia.com/BseIndiaAPI/api/IPOCategorywiseDataBySCode/w?scripcode=&type=1
+[bse_ipo_list] 200 text/html 1814 bytes  https://api.bseindia.com/BseIndiaAPI/api/GetIPOData/w?Type=1&scripcode=&issuetype=&status=Active
+   not JSON; starts: '\r\n\r\n<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">\r\n\r\n<html xmlns="http://www.w3.org/'
+[bse_ipo_list2] 200 text/html 1814 bytes  https://api.bseindia.com/BseIndiaAPI/api/IPOIssuesByStatus/w?status=Active
+   not JSON; starts: '\r\n\r\n<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">\r\n\r\n<html xmlns="http://www.w3.org/'
+[bse_ipo_cat] 200 text/html 1814 bytes  https://api.bseindia.com/BseIndiaAPI/api/IPOCategorywiseDataBySCode/w?scripcode=&type=1
+   not JSON; starts: '\r\n\r\n<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">\r\n\r\n<html xmlns="http://www.w3.org/'
