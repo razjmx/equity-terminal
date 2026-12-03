@@ -95,16 +95,30 @@ def main():
         try: return float(x.get("quantity", x.get("qty", 0))) if isinstance(x, dict) else float(x[1])
         except Exception: return 0.0
     qd, qerr = {}, 0
-    for s in top:
+    today = now.strftime("%Y-%m-%d")
+    cc = {k: v for k, v in (prev.get("c") or {}).items() if isinstance(v, list) and len(v) > 2 and v[2] == today}   # circuit limits, set before the open, so they hold all day
+    ROT = int(os.environ.get("CIRCUIT_ROT", "150"))
+    todo = [x for x in fast + rest if x in stocks and x not in set(top) and x not in cc][:ROT]
+    def lt(x):
+        try:
+            v = int(x or 0)
+            return v // 1000 if v > 10 ** 11 else v
+        except Exception: return 0
+    for s in top + todo:
         try:
             q = g.get_quote(exchange="NSE", segment=g.SEGMENT_CASH, trading_symbol=s)
-            d = q.get("depth") or {}
-            qd[s] = [int(q.get("volume") or 0), int(q.get("total_buy_quantity") or 0), int(q.get("total_sell_quantity") or 0),
-                     int(sum(qty(x) for x in (d.get("buy") or []))), int(sum(qty(x) for x in (d.get("sell") or [])))]
+            if q.get("upper_circuit_limit") is not None and q.get("lower_circuit_limit") is not None:
+                cc[s] = [r2(q.get("upper_circuit_limit")), r2(q.get("lower_circuit_limit")), today]
+            if s in set(top):
+                d = q.get("depth") or {}
+                qd[s] = [int(q.get("volume") or 0), int(q.get("total_buy_quantity") or 0), int(q.get("total_sell_quantity") or 0),
+                         int(sum(qty(x) for x in (d.get("buy") or []))), int(sum(qty(x) for x in (d.get("sell") or []))), lt(q.get("last_trade_time"))]
         except Exception as e:
             qerr += 1
             if qerr <= 2: log.append(f"quote failed for {s}: {type(e).__name__}: {str(e)[:100]}")
         time.sleep(0.15)
+    out["c"] = cc
+    log.append(f"circuit limits known for {len(cc)} stocks ({len(todo)} fetched this run)")
     out["q"] = qd
     log.append(f"detailed quotes: {len(qd)} of {len(top)} stocks; failed {qerr}")
     if os.environ.get("PROBE") == "1":
