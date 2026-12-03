@@ -18,7 +18,7 @@ concurrency:
 jobs:
   live:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,6 +27,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install growwapi pyotp
+      - name: Previous live file (for stocks refreshed every 15 minutes)
+        run: |
+          git fetch --depth=1 origin live 2>/dev/null && git show FETCH_HEAD:live.json > /tmp/prev_live.json 2>/dev/null || echo '{}' > /tmp/prev_live.json
       - name: Fetch prices
         env:
           GROWW_TOTP_TOKEN: ${{ secrets.GROWW_TOTP_TOKEN }}
