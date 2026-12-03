@@ -1205,7 +1205,7 @@ async function marketData(only){
       const dfx=x=>{const m=/(\d{1,2})-([A-Za-z]{3})[a-z]*-(\d{4})/.exec(x||'');return m?new Date(Date.UTC(+m[3],MONS[m[2].toUpperCase()],+m[1])).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'–'};
       const bandOf=x=>{const n=String(x||'').match(/\d+(?:\.\d+)?/g);return n?[+n[0],+n[n.length-1]]:[null,null]};
       const priceTxt=x=>{const [lo,hi]=bandOf(x);return lo==null?'–':lo===hi?'₹'+T.fmt(hi,0):'₹'+T.fmt(lo,0)+' – ₹'+T.fmt(hi,0)};
-      const crOf=r=>{const sh=parseFloat(r.issueSize||r.noOfSharesOffered),hi=bandOf(r.issuePrice)[1];return sh&&hi?'₹'+T.fmt(sh*hi/1e7,1)+' Cr':'–'};
+      const crOf=r=>{const sh=parseFloat(r.tot||r.issueSize||r.noOfSharesOffered),hi=bandOf(r.issuePrice)[1];return sh&&hi?'₹'+T.fmt(sh*hi/1e7,1)+' Cr':'–'};
       const fld=(k,v)=>`<div><div class="k" style="font-size:11px;color:var(--m);text-transform:uppercase;letter-spacing:.03em">${k}</div><div style="font-weight:600;margin-top:2px">${v}</div></div>`;
       const badge=t=>t?`<span class="tag">${esc(t)}</span>`:'';
       const ipc=(r,tag,fields,extra)=>`<div role="link" tabindex="0" onclick="if(!event.target.closest('a')&&'${r.symbol?encodeURIComponent(r.symbol):''}')location.hash='#/ipo/${r.symbol?encodeURIComponent(r.symbol):''}'" style="cursor:pointer;border:1px solid var(--b);border-radius:14px;padding:16px;background:var(--p);display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><div style="font-weight:700;font-size:15px;line-height:1.3">${nm(r)}</div>${r.symbol?`<div class="mut" style="font-size:12px;margin-top:2px">${stk(r.symbol)}</div>`:''}</div>${badge(tag)}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 16px">${fields}</div>${extra||''}<div style="font-size:12px;font-weight:600;color:var(--brand)">View details →</div></div>`;
@@ -1213,7 +1213,7 @@ async function marketData(only){
       const isS=r=>/sme/i.test((r.segment||'')+' '+(r.series||'')+' '+(r.securityType||'')),G=window._ipg==='sme'?'sme':'main',f=(a,g)=>(a||[]).filter(r=>(g||G)==='sme'?isS(r):(!isS(r)&&(r.securityType==null||/^equity$/i.test(r.securityType))));
       const SRC={open:P.current,up:P.upcoming,past:P.past};
       const sub=`<div class="seg" style="margin:0 0 14px;border-radius:999px;padding:3px">${[['main','Mainboard'],['sme','SME']].map(([k,l])=>`<button type="button" data-ipg="${k}" class="${G===k?'on':''}" style="border-radius:999px;padding:6px 16px;font-size:13px">${l} <span class="mut">${f(SRC[IT]||SRC.open,k).length}</span></button>`).join('')}</div>`;
-      const SC={open:()=>sec('Open now',f(P.current),r=>ipc(r,r.series||r.category||'',fld('Open date',dfx(r.issueStartDate))+fld('Close date',dfx(r.issueEndDate))+fld('Price band',priceTxt(r.issuePrice))+fld('Issue size',crOf(r))+fld('Subscribed',r.noOfTime!=null&&isFinite(parseFloat(r.noOfTime))?T.fmt(parseFloat(r.noOfTime),1)+'x':'–')),'No IPO is open right now.'),
+      const SC={open:()=>sec('Open now',f(P.current),r=>ipc(r,r.series||r.category||'',fld('Open date',dfx(r.issueStartDate))+fld('Close date',dfx(r.issueEndDate))+fld('Price band',priceTxt(r.issuePrice))+fld('Issue size',crOf(r))+fld('Subscribed',(r.x!=null?r.x:parseFloat(r.noOfTime))>=0?T.fmt(r.x!=null?r.x:parseFloat(r.noOfTime),1)+'x':'–')),'No IPO is open right now.'),
        up:()=>sec('Upcoming',f(P.upcoming),r=>ipc(r,r.status||'',fld('Open date',dfx(r.issueStartDate))+fld('Close date',dfx(r.issueEndDate))+fld('Price band',priceTxt(r.issuePrice))+fld('Issue size',crOf(r))+fld('Segment',esc(r.segment||r.series||'–'))),'No upcoming IPO is announced.'),
        past:()=>sec('Recent listings',f(P.past),r=>ipc(r,r.securityType||'',fld('Open date',dfx(r.ipoStartDate))+fld('Close date',dfx(r.ipoEndDate))+fld('Listing date',dfx(r.listingDate))+fld('Price band / issue price',r.priceRange?priceTxt(r.priceRange):(r.issuePrice?'₹'+T.fmt(parseFloat(r.issuePrice),0):'–'))),'No listings found.')};
       const detail=async()=>{
@@ -1229,7 +1229,7 @@ async function marketData(only){
         const C=D.cat||[],cg=sr=>C.find(c=>c.sr===sr)||{},T0=cg('T'),offered=T0.off||0,total=offered+(anc||0)||null;
         const crv=s=>s!=null&&hi?'₹'+T.fmt(s*hi/1e7,1)+' Cr':'–';
         const rup=v=>'₹'+T.fmt(v,0),lak=v=>T.fmt(v/1e5,2),xs=v=>v==null?'–':T.fmt(v,1)+'x';
-        const xAll=D.x_all!=null?D.x_all:T0.x;
+        const xAll=T0.x!=null?T0.x:D.x_all;
         const per=(iv(/^Issue Period/)||'').split(/\s+to\s+/i);
         const box=(k,v,s)=>`<div style="border:1px solid var(--b);border-radius:12px;padding:12px 14px;background:var(--p)"><div class="k" style="font-size:11px;color:var(--m);text-transform:uppercase;letter-spacing:.03em">${k}</div><div style="font-weight:700;font-size:17px;margin-top:3px">${v}</div>${s?`<div class="mut" style="font-size:12px;margin-top:2px">${s}</div>`:''}</div>`;
         const grid=(a,w)=>`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(${w||200}px,1fr));gap:12px">${a.join('')}</div>`;
