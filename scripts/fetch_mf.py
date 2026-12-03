@@ -78,6 +78,46 @@ def select(rows):
     return out
 
 
+OPT_NOISE = re.compile(r"\b(direct|regular|plan|option|growth|idcw|income distribution|cum capital withdrawal|capital withdrawal|dividend|payout|pay out|re-?investment|re-?invest|bonus|daily|weekly|fortnightly|monthly|quarterly|half[- ]?yearly|semi[- ]?annual|annual|annually|yearly|periodic|sweep|transfer|of|and)\b", re.I)
+OPT_BAD = re.compile(r"SEGREGATED|UNCLAIMED|FIXED MATURITY|FMP|INTERVAL|CAPITAL PROTECTION|CLOSE ENDED", re.I)
+
+
+def opt_key(x):
+    return x["a"] + "|" + re.sub(r"[^a-z0-9]", "", OPT_NOISE.sub(" ", x["f"].lower()))
+
+
+def opt_label(f):
+    if re.search(r"BONUS", f, re.I): return "Bonus"
+    if re.search(r"IDCW|INCOME DISTRIBUTION|DIVIDEND", f, re.I):
+        fr = re.search(r"(daily|weekly|fortnightly|monthly|quarterly|half[- ]?yearly|semi[- ]?annual|annual|yearly)", f, re.I)
+        kind = "Reinvest" if re.search(r"RE-?INVEST", f, re.I) else ("Payout" if re.search(r"PAY ?OUT", f, re.I) else "")
+        fq = fr.group(1).title().replace("Half Yearly", "Half-yearly").replace("Halfyearly", "Half-yearly") if fr else ""
+        return " ".join(x for x in ["IDCW", fq, kind] if x)
+    if re.search(r"PAYOUT|REINVEST", f, re.I): return "IDCW Reinvest" if re.search(r"REINVEST", f, re.I) else "IDCW Payout"
+    return None
+
+
+def build_options(all_rows, selected):
+    """Other options (IDCW payout/reinvest, bonus) of each growth scheme, from the same AMFI file: code, label, latest NAV."""
+    today = dt.date.today()
+    grow = {}
+    for x in selected: grow[(opt_key(x), x["p"])] = x["c"]
+    out = {}
+    for x in all_rows:
+        m = re.match(r"(Open Ended)\s*Schemes?", x["cat"], re.I)
+        if not m or OPT_BAD.search(x["f"] + " " + x["cat"]): continue
+        if (today - dt.date.fromisoformat(x["d"])).days > 14: continue
+        lab = opt_label(x["f"])
+        if not lab: continue
+        p = "D" if re.search(r"DIRECT", x["f"], re.I) else "R"
+        g = grow.get((opt_key(x), p))
+        if not g or g == x["c"]: continue
+        out.setdefault(g, []).append({"c": x["c"], "o": lab, "nav": x["nav"], "d": x["d"]})
+    for g in out: out[g].sort(key=lambda e: (e["o"], e["c"]))
+    json.dump({"at": NOW, "rows": out}, open(f"{OUT}/options.json", "w"), separators=(",", ":"))
+    LOG.append(f"options: {sum(len(v) for v in out.values())} IDCW/bonus options linked to {len(out)} growth schemes")
+
+
 LASTERR = [""]
 
 
@@ -288,7 +328,10 @@ def load_cat_files():
 
 
 def main():
-    rows = select(parse_amfi())
+    allr = parse_amfi()
+    rows = select(allr)
+    try: build_options(allr, rows)
+    except Exception as e: LOG.append(f"options failed: {e!r}"[:300])
     if LIMIT: rows = rows[:LIMIT]
     LOG.append(f"AMFI: {len(rows)} open-ended growth schemes with a recent NAV")
     if not rows: raise SystemExit("no schemes selected, see log")
