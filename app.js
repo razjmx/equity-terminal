@@ -1164,82 +1164,6 @@ const RSS={w:'3m',b:'turn',sec:'',bm:'NIFTY500'};
 const RS_W=[['1w','1W'],['3m','3M'],['6m','6M'],['1y','1Y']],RS_TOL={'1w':2,'3m':5,'6m':7,'1y':10};
 const RS_B=[['turn','Turning up','Below 0 but rising and close to 0'],['up','Just crossed above 0','Moved from below to above 0 in the last 5 sessions'],['above','Above 0','Outperforming the benchmark'],['fade','Fading','Above 0 but falling and close to 0'],['below','Below 0','Underperforming the benchmark']];
 
-// ---------- IPOs: open now, upcoming and listed (NSE feed in data/mkt/ipo.json; prices from data/ext and data/prices) ----------
-const IPS={tab:'open',seg:'All',q:'',sort:{},exp:null,loaded:false,loading:false,R:{}};
-async function ipoPage(box,P){
-  if(!box)return;
-  const MON={JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11};
-  const pd=x=>{const m=/(\d{1,2})-([A-Za-z]{3})[a-z]*-(\d{4})/.exec(x||'');return m?Date.UTC(+m[3],MON[m[2].toUpperCase()],+m[1]):null};
-  const tdy=(()=>{const [y,m,d]=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}).split('-').map(Number);return Date.UTC(y,m-1,d)})();
-  const dd=t=>t==null?'–':new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-  const dsh=t=>t==null?'–':new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'UTC'});
-  const iso=t=>new Date(t).toISOString().slice(0,10);
-  const band=x=>{const n=String(x||'').match(/\d+(?:\.\d+)?/g);return n?[+n[0],+n[n.length-1]]:[null,null]};
-  const segOf=r=>/sme/i.test((r.segment||'')+' '+(r.series||'')+' '+(r.securityType||''))?'SME':'Mainboard';
-  const num=x=>{const n=parseFloat(x);return isFinite(n)?n:null};
-  const mk=(r,st)=>{const [lo,hi]=band(r.issuePrice),sz=num(r.issueSize||r.noOfSharesOffered);
-    return {sym:r.symbol||'',name:r.companyName||r.company||r.symbol||'',seg:segOf(r),st,start:pd(r.issueStartDate||r.ipoStartDate),end:pd(r.issueEndDate||r.ipoEndDate),lo,hi,sz,cr:sz&&hi?sz*hi/1e7:null,times:num(r.noOfTime),bid:num(r.noOfsharesBid),off:num(r.noOfSharesOffered),status:r.status||'',list:pd(r.listingDate),issue:num(r.issuePrice)||hi}};
-  const OPEN=(P.current||[]).filter(r=>!r.category||/total/i.test(r.category)).map(r=>mk(r,'open'));
-  const UP=(P.upcoming||[]).map(r=>mk(r,'up'));
-  const seen=new Set();
-  const LST=(P.past||[]).filter(r=>/^(equity|sme)$/i.test(r.securityType||'')).map(r=>mk(r,'list')).filter(r=>{if(/^\d/.test(r.sym)||(r.issue||0)>=5000)return false;const k=r.sym+'|'+r.list;if(seen.has(k))return false;seen.add(k);return true});
-  const counts={open:OPEN.length,up:UP.length,list:LST.length};
-  const pc=v=>v==null?'–':`<span class="${cls(v)}">${v>0?'+':''}${T.fmt(v,1)}%</span>`;
-  const fcr=v=>v==null?'–':'₹'+T.fmt(v,v<100?1:0)+' Cr';
-  const inD=t=>{const n=Math.round((t-tdy)/864e5);return n};
-  // price history for listed issues (lazy)
-  const getPx=async sym=>{
-    if(IPS.R[sym]!==undefined)return IPS.R[sym];
-    let ser=null;
-    try{const x=await get('data/ext/'+encodeURIComponent(sym)+'.json','json');if(x&&x.px&&x.px.d)ser=x.px.d.map((d,i)=>[d,+x.px.c[i]]).filter(r=>isFinite(r[1]))}catch(e){}
-    if(!ser){try{const t=await get('data/prices/'+encodeURIComponent(sym)+'.csv');if(t)ser=T.parseCSV(t).map(r=>[r.Date,+r.Close]).filter(r=>isFinite(r[1]))}catch(e){}}
-    IPS.R[sym]=ser&&ser.length?ser:null;return IPS.R[sym]};
-  const calc=r=>{const S=IPS.R[r.sym];if(!S||r.list==null)return null;const li=iso(r.list),k=S.findIndex(x=>x[0]>=li);if(k<0)return null;
-    const lc=S[k][1],lv=window.liveSrc&&liveSrc(),lp=lv&&lv.s&&lv.s[r.sym]&&lv.s[r.sym][0],cur=lp||S[S.length-1][1],ser=S.slice(k);
-    return {lc,cur,gain:r.issue?(lc/r.issue-1)*100:null,since:r.issue?(cur/r.issue-1)*100:null,hi:Math.max(...ser.map(x=>x[1])),lo:Math.min(...ser.map(x=>x[1])),ser,days:ser.length}};
-  const loadAll=async()=>{
-    if(IPS.loaded||IPS.loading)return;IPS.loading=true;let done=0;const q=LST.map(r=>r.sym).filter((x,i,a)=>x&&a.indexOf(x)===i);
-    const wk=async()=>{while(q.length){const s=q.shift();await getPx(s);done++;const e=document.getElementById('ipld');if(e)e.textContent=`Loading prices ${done} of ${done+q.length}…`}};
-    await Promise.all([wk(),wk(),wk(),wk(),wk(),wk()]);IPS.loaded=true;IPS.loading=false;draw()};
-  const spark=(S,issue)=>{if(!S||S.length<2)return '<p class="mut">Not enough price history yet.</p>';const W=560,H=150,p=6,v=S.map(x=>x[1]),mn=Math.min(...v,issue||Infinity),mx=Math.max(...v,issue||-Infinity),X=i=>p+(W-2*p)*i/(S.length-1),Y=y=>H-p-(H-2*p)*(y-mn)/((mx-mn)||1);
-    const up=v[v.length-1]>=(issue||v[0]);
-    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:640px;height:auto;display:block"><polyline fill="none" stroke="var(${up?'--g':'--r'})" stroke-width="2" points="${v.map((y,i)=>X(i).toFixed(1)+','+Y(y).toFixed(1)).join(' ')}"/>${issue?`<line x1="${p}" x2="${W-p}" y1="${Y(issue)}" y2="${Y(issue)}" stroke="var(--m)" stroke-dasharray="4 4"/><text x="${W-p}" y="${Y(issue)-4}" text-anchor="end" font-size="11" fill="var(--m)">issue ₹${T.fmt(issue,0)}</text>`:''}</svg>`};
-  const meter=t=>{if(t==null)return '<span class="mut">–</span>';const w=Math.min(100,t/10*100);return `<div style="display:flex;align-items:center;gap:8px;justify-content:flex-end"><div style="width:90px;height:8px;border-radius:5px;background:var(--bg);overflow:hidden"><div style="width:${w}%;height:100%;background:var(${t>=1?'--g':'--r'})"></div></div><b style="min-width:52px;text-align:right">${T.fmt(t,2)}x</b></div>`};
-  const closes=r=>{if(r.end==null)return '';const n=inD(r.end);return r.st==='open'?(n<0?'closed':n===0?'closes today':'closes in '+n+' d'):(r.start!=null&&inD(r.start)<=0?'open now':'opens in '+inD(r.start)+' d')};
-  const cmp=(a,b,k)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return typeof x==='string'?x.localeCompare(y):x-y};
-  function draw(){
-    const t=IPS.tab,seg=IPS.seg,q=IPS.q.trim().toLowerCase();
-    let rows=(t==='open'?OPEN:t==='up'?UP:LST).slice();
-    if(t==='list')rows.forEach(r=>{const c=calc(r);r.c=c;r.gain=c&&c.gain;r.since=c&&c.since;r.now=c&&c.cur;r.lc=c&&c.lc});
-    rows=rows.filter(r=>(seg==='All'||r.seg===seg)&&(!q||r.name.toLowerCase().includes(q)||r.sym.toLowerCase().includes(q)));
-    const so=IPS.sort[t]||(t==='list'?{k:'list',d:-1}:{k:'start',d:t==='open'?1:1});
-    rows.sort((a,b)=>cmp(a,b,so.k)*so.d);
-    const L=t==='list'?LST.filter(r=>r.gain!=null):[];
-    const lr=t==='list'?LST.map(r=>calc(r)).filter(Boolean):[];
-    const avg=lr.length?lr.reduce((a,c)=>a+(c.gain||0),0)/lr.length:null,win=lr.length?lr.filter(c=>c.gain>0).length/lr.length*100:null,sinceAvg=lr.length?lr.reduce((a,c)=>a+(c.since||0),0)/lr.length:null;
-    const tile=(k,v,sub)=>`<div class="stat"><div class="k">${k}</div><div class="sv">${v}</div>${sub?`<div class="k" style="margin-top:2px">${sub}</div>`:''}</div>`;
-    const tabs=[['open','Open now'],['up','Upcoming'],['list','Listed']];
-    const hd=(k,l,num)=>{const on=so.k===k;return `<th class="${num?'num ':''}sortable" data-k="${k}" style="cursor:pointer;user-select:none">${l}${on?(so.d>0?' ▲':' ▼'):''}</th>`};
-    let tb='';
-    if(t==='list'){
-      tb=`<table class="peer"><thead><tr>${hd('name','Company')}${hd('seg','Type')}${hd('list','Listed on',1)}${hd('issue','Issue price',1)}${hd('lc','Listing-day close',1)}${hd('gain','Listing gain',1)}${hd('now','Now',1)}${hd('since','Since issue',1)}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="row ipr" data-s="${esc(r.sym)}" data-l="${r.list}" style="cursor:pointer"><td><b>${esc(r.name)}</b><div class="mut" style="font-size:11px">${esc(r.sym)}</div></td><td>${r.seg}</td><td class="num">${dd(r.list)}</td><td class="num">${r.issue!=null?'₹'+T.fmt(r.issue,2):'–'}</td><td class="num">${r.lc!=null?'₹'+T.fmt(r.lc,2):IPS.loaded?'–':'…'}</td><td class="num">${r.gain!=null?pc(r.gain):IPS.loaded?'–':'…'}</td><td class="num">${r.now!=null?'₹'+T.fmt(r.now,2):IPS.loaded?'–':'…'}</td><td class="num">${r.since!=null?pc(r.since):IPS.loaded?'–':'…'}</td></tr>${IPS.exp===r.sym+'|'+r.list?`<tr><td colspan="8" style="background:var(--bg)">${r.c?`<div style="display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:20px;align-items:center;padding:6px 0"><div>${spark(r.c.ser,r.issue)}<div class="mut" style="font-size:12px">Closing price since listing · dashed line is the issue price</div></div><div><div class="mut">High since listing</div><b>₹${T.fmt(r.c.hi,2)}</b> <span class="mut">(${pc((r.c.hi/r.issue-1)*100)} vs issue)</span><div class="mut" style="margin-top:8px">Low since listing</div><b>₹${T.fmt(r.c.lo,2)}</b> <span class="mut">(${pc((r.c.lo/r.issue-1)*100)})</span><div class="mut" style="margin-top:8px">Trading days</div><b>${r.c.days}</b><div style="margin-top:10px">${r.sym?'<a class="link" href="#/stock/'+esc(r.sym)+'">Open company page</a>':''}</div></div></div>`:'<p class="mut" style="margin:4px 0">No price history found for this issue yet.</p>'}</td></tr>`:''}`).join('')||'<tr><td colspan="8" class="mut">Nothing matches.</td></tr>'}</tbody></table>`}
-    else{
-      const open=t==='open';
-      tb=`<table class="peer"><thead><tr>${hd('name','Company')}${hd('seg','Type')}${hd('start','Dates',1)}${hd('hi','Price band',1)}${hd('cr','Issue size',1)}${open?hd('times','Subscription',1):hd('status','Status',1)}${hd('end','Timing',1)}</tr></thead><tbody>${rows.map(r=>`<tr class="row ipr" data-s="${esc(r.sym)}" data-l="${r.start}" style="cursor:pointer"><td><b>${esc(r.name)}</b><div class="mut" style="font-size:11px">${esc(r.sym)}</div></td><td>${r.seg}</td><td class="num">${dsh(r.start)} – ${dd(r.end)}</td><td class="num">${r.lo!=null?(r.lo===r.hi?'₹'+T.fmt(r.hi,0):'₹'+T.fmt(r.lo,0)+' – ₹'+T.fmt(r.hi,0)):'–'}</td><td class="num">${fcr(r.cr)}</td><td class="num">${open?meter(r.times):esc(r.status||'')}</td><td class="num">${closes(r)}</td></tr>${IPS.exp===r.sym+'|'+r.start?`<tr><td colspan="7" style="background:var(--bg)"><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr));padding:6px 0">${tile('Opens',dd(r.start))}${tile('Closes',dd(r.end))}${tile('Price band',r.lo!=null?(r.lo===r.hi?'₹'+T.fmt(r.hi,0):'₹'+T.fmt(r.lo,0)+' – ₹'+T.fmt(r.hi,0)):'–')}${tile('Shares offered',r.sz!=null?T.fmt(r.sz,0):'–')}${tile('Issue size (at upper band)',fcr(r.cr))}${open?tile('Shares bid for',r.bid!=null?T.fmt(r.bid,0):'–',r.off?'against '+T.fmt(r.off,0)+' offered':''):''}${open?tile('Subscribed',r.times!=null?T.fmt(r.times,2)+'x':'–',r.times!=null&&r.times<1?'not yet fully subscribed':r.times!=null?'fully subscribed':''):''}${tile('Listing',r.end!=null?'about '+dsh(r.end+3*864e5)+' (T+3)':'–')}</div></td></tr>`:''}`).join('')||`<tr><td colspan="7" class="mut">${t==='open'?'No IPO is open right now.':'No upcoming IPO is announced.'}</td></tr>`}</tbody></table>`}
-    box.innerHTML=`<div class="card"><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))">${tile('Open now',counts.open)}${tile('Upcoming',counts.up)}${tile('Listed (recent)',counts.list)}${lr.length?tile('Avg listing-day gain',pc(avg),T.fmt(win,0)+'% closed above issue'):''}${lr.length?tile('Avg since issue',pc(sinceAvg),'across '+lr.length+' listings'):''}</div></div>
-    <div class="card"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><div class="seg" id="ipt">${tabs.map(([k,l])=>`<button data-k="${k}" class="${t===k?'on':''}">${l} <span class="mut">${counts[k]}</span></button>`).join('')}</div><div class="seg" id="ips">${['All','Mainboard','SME'].map(x=>`<button data-k="${x}" class="${seg===x?'on':''}">${x}</button>`).join('')}</div><input id="ipq" placeholder="Search company or symbol" value="${esc(IPS.q)}" style="min-width:220px"><span class="mut" id="ipld" style="font-size:12px">${t==='list'&&IPS.loading?'Loading prices…':''}</span></div>
-    <div class="scroll">${tb}</div>
-    <p class="mut" style="font-size:12px;margin:8px 0 0">${t==='list'?'Listing-day close is the first close on the listing date; returns use the issue price (upper band where a band is given). Prices come from our own price files, so an issue appears only once it has them. Debt issues are left out. ':'Click a row for details. Issue size is shares offered × upper band. '}Click a column heading to sort.</p><p class="mut" style="font-size:12px;margin:4px 0 0">Source: NSE public data, updated ${istTxt(P.at)}. For information only, not investment advice.</p></div>`;
-    box.querySelectorAll('#ipt button').forEach(b=>b.onclick=()=>{IPS.tab=b.dataset.k;IPS.exp=null;draw();if(IPS.tab==='list')loadAll()});
-    box.querySelectorAll('#ips button').forEach(b=>b.onclick=()=>{IPS.seg=b.dataset.k;draw()});
-    const qi=box.querySelector('#ipq');qi.oninput=()=>{IPS.q=qi.value;const p=qi.selectionStart;draw();const n=box.querySelector('#ipq');n.focus();n.setSelectionRange(p,p)};
-    box.querySelectorAll('th.sortable').forEach(th=>th.onclick=()=>{const k=th.dataset.k,cur=IPS.sort[t]||so;IPS.sort[t]={k,d:cur.k===k?-cur.d:(k==='name'||k==='seg'?1:-1)};draw()});
-    box.querySelectorAll('tr.ipr').forEach(tr=>tr.onclick=()=>{const k=tr.dataset.s+'|'+tr.dataset.l;IPS.exp=IPS.exp===k?null:k;draw()});
-  }
-  draw();
-  if(IPS.tab==='list')loadAll();
-}
-
 // ---------- Market data: FII/DII, IPOs, deals, insider, F&O (files in data/mkt, written by scripts/fetch_market_extra.py) ----------
 async function marketData(only){
   let tab=only||(location.hash.split('/')[2]||'deals').toLowerCase();
@@ -1274,7 +1198,13 @@ async function marketData(only){
         <div class="card"><h3>Daily figures</h3><div class="scroll"><table class="peer"><thead><tr><th>Date</th><th class="num">FII buy</th><th class="num">FII sell</th><th class="num">FII net</th><th class="num">DII buy</th><th class="num">DII sell</th><th class="num">DII net</th></tr></thead><tbody>${R.slice().reverse().slice(0,60).map(r=>`<tr><td>${dfmt(r.d)}</td><td class="num">${T.fmt(r.fii_buy,0)}</td><td class="num">${T.fmt(r.fii_sell,0)}</td><td class="num ${col(r.fii_net)}">${T.fmt(r.fii_net,0)}</td><td class="num">${T.fmt(r.dii_buy,0)}</td><td class="num">${T.fmt(r.dii_sell,0)}</td><td class="num ${col(r.dii_net)}">${T.fmt(r.dii_net,0)}</td></tr>`).join('')}</tbody></table></div><p class="mut" style="font-size:12px;margin:8px 0 0">₹ crore, provisional NSE and BSE cash-market figures. History builds up from the day this feed was switched on.</p>${src(F.at)}</div>`}
   }else if(tab==='ipo'){
     const P=await J('ipo');
-    if(!P)h=empty();else{window._ipoP=P;h='<div id="ipox"></div>'}
+    if(!P)h=empty();
+    else{
+      const nm=r=>esc(r.companyName||r.company||r.symbol||''),dt=(a,b)=>esc([a,b].filter(Boolean).join(' to '));
+      const sec=(t,rows,hd,fn,none)=>`<div class="card"><h3>${t}</h3>${rows&&rows.length?`<div class="scroll"><table class="peer"><thead><tr>${hd.map((x,i)=>`<th${i>1?' class="num"':''}>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(fn).join('')}</tbody></table></div>`:`<p class="mut" style="margin:0">${none}</p>`}</div>`;
+      h=sec('Open now',P.current,['Company','Series','Dates','Price','Issue size','Subscribed'],r=>`<tr><td><b>${nm(r)}</b></td><td>${esc(r.series||r.category||'')}</td><td class="num">${dt(r.issueStartDate,r.issueEndDate)}</td><td class="num">${esc(r.issuePrice||'–')}</td><td class="num">${esc(r.issueSize||'–')}</td><td class="num">${r.noOfTime!=null?esc(r.noOfTime)+'x':'–'}</td></tr>`,'No IPO is open right now.')
+       +sec('Upcoming',P.upcoming,['Company','Segment','Dates','Price','Issue size','Status'],r=>`<tr><td><b>${nm(r)}</b></td><td>${esc(r.segment||r.series||'')}</td><td class="num">${dt(r.issueStartDate,r.issueEndDate)}</td><td class="num">${esc(r.issuePrice||'–')}</td><td class="num">${esc(r.issueSize||'–')}</td><td class="num">${esc(r.status||'')}</td></tr>`,'No upcoming IPO is announced.')
+       +sec('Recent listings',P.past,['Company','Symbol','Listed on','Price band / issue price','Type'],r=>`<tr><td><b>${nm(r)}</b></td><td>${r.symbol?stk(r.symbol):''}</td><td class="num">${esc(r.listingDate||'–')}</td><td class="num">${esc(r.priceRange||r.issuePrice||'–')}</td><td class="num">${esc(r.securityType||'')}</td></tr>`,'No listings found.')+`<div class="card" style="padding:10px 16px">${src(P.at).slice(0,-4)}</p></div>`}
   }else if(tab==='deals'){
     const Dl=await J('deals'),R=Dl&&Dl.rows||[];
     if(!R.length)h=empty();
@@ -1328,7 +1258,6 @@ async function marketData(only){
       <div class="card"><h3>All F&O stocks and indices</h3><div style="margin-bottom:10px"><input id="fq" placeholder="Search symbol" value="${esc(q)}"></div><div class="scroll" style="max-height:560px;overflow:auto"><table class="peer"><thead><tr><th>Symbol</th><th class="num">Futures price</th><th class="num">Price chg</th><th class="num">Open interest</th><th class="num">OI chg</th><th class="num">Put/call</th><th class="num">Lot size</th><th>Signal</th></tr></thead><tbody>${rows.map(u=>`<tr><td>${u.i?`<b>${esc(u.s)}</b>`:stk(u.s)}</td><td class="num">${T.fmt(u.px,2)}</td><td class="num">${pc(u.chg)}</td><td class="num">${T.fmt(u.oi,0)}</td><td class="num">${pc(u.oic)}</td><td class="num">${u.pcr!=null?T.fmt(u.pcr,2):'–'}</td><td class="num">${u.lot||'–'}</td><td>${esc(u.sig||'')}</td></tr>`).join('')}</tbody></table></div>${src(F.at)}</div>`}
   }
   view.innerHTML=th+h;
-  if(tab==='ipo'&&window._ipoP)ipoPage(document.getElementById('ipox'),window._ipoP);
   const on=(id,fn)=>{const e=document.getElementById(id);if(e)e.onchange=e.oninput=fn};
   on('dd',e=>{window._dd=e.target.value;marketData()});on('dk',e=>{window._dk=e.target.value;marketData()});
   const keep=(id,key)=>{const e=document.getElementById(id);if(!e)return;let t;e.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{try{sessionStorage.setItem(key,e.value)}catch(x){}const p=e.selectionStart;marketData().then(()=>{const n=document.getElementById(id);if(n){n.focus();n.setSelectionRange(p,p)}})},300)}};
