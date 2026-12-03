@@ -121,6 +121,26 @@ def build_options(all_rows, selected):
 LASTERR = [""]
 
 
+def clean(pts):
+    """Drop bad NAV points in the source history. 1) a point far from both neighbours that agree with each other is a typo; 2) a lasting level jump of over 40% in a day (unadjusted bonus, merger, scale change) cuts the history there, so returns never span it."""
+    if len(pts) < 3: return pts
+    keep = [pts[0]]
+    for i in range(1, len(pts) - 1):
+        a, b, c = keep[-1][1], pts[i][1], pts[i + 1][1]
+        if a > 0 and c > 0 and b > 0 and (b / a > 1.5 or b / a < 0.67) and 0.8 < c / a < 1.25: continue
+        keep.append(pts[i])
+    keep.append(pts[-1])
+    cut = 0
+    for i in range(1, len(keep)):
+        a, b = keep[i - 1][1], keep[i][1]
+        if a > 0 and b > 0 and (b / a > 1.4 or b / a < 0.71): cut = i
+    CLEANED[0] += (len(pts) - len(keep)) > 0 or cut > 0
+    return keep[cut:]
+
+
+CLEANED = [0]
+
+
 def hist(code):
     for i in range(3):
         try:
@@ -134,7 +154,7 @@ def hist(code):
                     try: pts.append((dt.datetime.strptime(q["date"], "%d-%m-%Y").date(), float(q["nav"])))
                     except Exception: pass
                 pts.sort()
-                return pts
+                return clean(pts)
         except Exception as e: LASTERR[0] = repr(e)[:160]
         time.sleep(1.5 * (i + 1))
     return None
@@ -397,6 +417,7 @@ def main():
                 cats.setdefault(x["k"], []).append({"c": x["c"], **enc(small)})
             except Exception as e:
                 skipped += 1; LOG.append(f"skipped {x['c']}: {e!r}"[:140])
+    LOG.append(f"NAV history cleaned (bad point removed or cut at a jump): {CLEANED[0]} schemes")
     LOG.append(f"full: history for {len(index)} of {len(rows)} schemes ({skipped} skipped)")
     # category medians and rank for 1y, 3y and 5y (within the same plan)
     by = {}
