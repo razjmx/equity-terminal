@@ -1338,7 +1338,7 @@ async function mfPage(){
   // AUM donut (only when fund-size data exists)
   let donut='';
   if(X&&X.aumc&&Object.keys(X.aumc).length){
-    const sums={};P.forEach(r=>{const a=AUM(r);if(a)sums[catName(r.k)]=(sums[catName(r.k)]||0)+a});
+    const sums={};P.forEach(r=>{const a=(X.aumc_plan?(X.aumc_plan[r.c]||0)/100:AUM(r));if(a)sums[catName(r.k)]=(sums[catName(r.k)]||0)+a});
     const L=Object.entries(sums).sort((a,b)=>b[1]-a[1]),tot=L.reduce((s,x)=>s+x[1],0),top7=L.slice(0,7),rest=tot-top7.reduce((s,x)=>s+x[1],0),COL=['#0f766e','#2563eb','#d97706','#7c3aed','#db2777','#16a34a','#0891b2','#94a3b8'];
     const parts=rest>0?[...top7,['Others',rest]]:top7;let acc=0;
     const arcs=parts.map((p,i)=>{const f=p[1]/tot,a0=acc*2*Math.PI,a1=(acc+f)*2*Math.PI;acc+=f;const R=52,r0=34,pt=(a,r)=>[60+r*Math.sin(a),60-r*Math.cos(a)],big=f>.5?1:0,[x0,y0]=pt(a0,R),[x1,y1]=pt(a1,R),[x2,y2]=pt(a1,r0),[x3,y3]=pt(a0,r0);return `<path d="M${x0},${y0} A${R},${R} 0 ${big} 1 ${x1},${y1} L${x2},${y2} A${r0},${r0} 0 ${big} 0 ${x3},${y3}Z" fill="${COL[i]}"/>`}).join('');
@@ -1348,10 +1348,10 @@ async function mfPage(){
   const cats=CATS.slice().sort((a,b)=>a.k.localeCompare(b.k));
   const rows=P.filter(r=>inG(r)&&(!MFS.cat||r.k===MFS.cat)&&(!q||r.n.toUpperCase().includes(q)||r.a.toUpperCase().includes(q))).sort((SO[MFS.sort]||SO.y3)[1]);
   const hasAum=!!(X&&X.aumc&&Object.keys(X.aumc).length),hasTer=!!(X&&X.ter&&Object.keys(X.ter).length);
-  const avgTer=hasTer?mean(P.filter(inG).map(TER)):null,aumTot=hasAum?P.filter(inG).reduce((s,r)=>s+(AUM(r)||0),0):null;
+  const avgTer=hasTer?mean(P.filter(inG).map(TER)):null,AUMS=r=>{const v=X&&X.aumc_plan&&X.aumc_plan[r.c];return v?v/100:(X&&X.aumc_plan?0:AUM(r))},aumTot=hasAum?P.filter(inG).reduce((s,r)=>s+(AUMS(r)||0),0):null;
   const tile=(k,v,s)=>`<div class="stat"><div class="k">${k}</div><div class="sv">${v}</div>${s?`<div class="k">${s}</div>`:''}</div>`;
   view.innerHTML=tabs+`<div class="card"><h3>Mutual funds <span class="tag">${MFS.plan==='D'?'Direct':'Regular'} growth plans</span></h3>
-   <div class="stats">${tile('Funds',P.filter(inG).length.toLocaleString('en-IN'))}${hasAum?tile('Total fund size','₹'+T.fmt(aumTot/100000,1)+' lakh Cr','as reported by AMFI'):''}${tile('Average 1Y return',mfPc(mean(P.filter(inG).map(r=>r.y1))),'across funds shown')}${tile('Average 3Y CAGR',mfPc(mean(P.filter(inG).map(r=>r.y3))))}${hasTer?tile('Average expense ratio',avgTer!=null?T.fmt(avgTer,2)+'%':'–'):''}${tile('Fund houses',new Set(P.filter(inG).map(r=>r.a)).size)}</div>
+   <div class="stats">${tile('Funds',P.filter(inG).length.toLocaleString('en-IN'))}${hasAum?tile('Total fund size ('+(MFS.plan==='R'?'Regular':'Direct')+' plans)','₹'+T.fmt(aumTot/100000,1)+' lakh Cr','this plan type only, as reported by AMFI'):''}${tile('Average 1Y return',mfPc(mean(P.filter(inG).map(r=>r.y1))),'across funds shown')}${tile('Average 3Y CAGR',mfPc(mean(P.filter(inG).map(r=>r.y3))))}${hasTer?tile('Average expense ratio',avgTer!=null?T.fmt(avgTer,2)+'%':'–'):''}${tile('Fund houses',new Set(P.filter(inG).map(r=>r.a)).size)}</div>
    <div class="chips" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${['All',...GRP].map(g=>`<button class="btn mfg${g===gsel?' on':''}" data-g="${esc(g)}">${esc(g)} <span class="mut">${g==='All'?P.length:P.filter(r=>GK(r)===g).length}</span></button>`).join('')}<span style="margin-left:auto"><select id="mp"><option value="D"${MFS.plan==='D'?' selected':''}>Direct plans</option><option value="R"${MFS.plan==='R'?' selected':''}>Regular plans</option></select></span></div></div>
    <div class="card"><h3>Explore by category <span class="tag">${CATS.length}</span></h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px">${catCards||'<span class="mut">No categories.</span>'}</div>${CATS.length>16?`<p style="margin:10px 0 0"><button class="btn" id="ccmore">${CC?'Show fewer':'Show all '+CATS.length+' categories'}</button></p>`:''}</div>
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:14px">
