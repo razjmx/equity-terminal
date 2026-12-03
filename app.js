@@ -171,7 +171,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#modesw button')
 function route(){
   const h=location.hash||'#/research';const p=h.split('/');
   const key=p[1]==='stock'?'research':(p[1]==='sector'?'market':(p[1]||'research'));
-  {const MK=/^(mf|etf|fundresearch|mfscreener|mfcompare)$/.test(key)?'m':(/^(research|market|data|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
+  {const MK=/^(mf|etf|fundresearch|mfscreener|mfcompare)$/.test(key)?'m':(/^(research|market|data|fiidii|ipo|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
   {const hk=key==='mfcompare'?'mfscreener':key;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.dataset.k===hk))}
   try{const on=document.querySelector('#topnav a.on'),pl=document.getElementById('pill');if(on&&pl){pl.style.left=on.offsetLeft+'px';pl.style.width=on.offsetWidth+'px';if(window.matchMedia('(min-width:861px)').matches){pl.style.top=on.offsetTop+'px';pl.style.height=on.offsetHeight+'px'}else{pl.style.top='';pl.style.height=''}pl.style.opacity=1}else if(pl)pl.style.opacity=0}catch(e){}
   if(route.last!==h){window.scrollTo(0,0);route.last=h}
@@ -190,6 +190,8 @@ function route(){
   if(p[1]==='about')return aboutPage();
   if(p[1]==='contact')return contactPage();
   if(p[1]==='health')return window.HEALTH?HEALTH.page(view):(view.innerHTML='<div class="card"><p class="mut">Data health page is not installed.</p></div>');
+  if(p[1]==='fiidii')return marketData('fii');
+  if(p[1]==='ipo')return marketData('ipo');
   if(p[1]==='data')return marketData();
   if(p[1]==='mf'){if(!(p[2]&&/^\d+$/.test(p[2])))MFS.tab='funds';return mfPage()}
   if(p[1]==='fundresearch')return fundResearch();
@@ -1162,10 +1164,12 @@ const RSS={w:'3m',b:'turn',sec:'',bm:'NIFTY500'};
 const RS_W=[['1w','1W'],['3m','3M'],['6m','6M'],['1y','1Y']],RS_TOL={'1w':2,'3m':5,'6m':7,'1y':10};
 const RS_B=[['turn','Turning up','Below 0 but rising and close to 0'],['up','Just crossed above 0','Moved from below to above 0 in the last 5 sessions'],['above','Above 0','Outperforming the benchmark'],['fade','Fading','Above 0 but falling and close to 0'],['below','Below 0','Underperforming the benchmark']];
 // ---------- Market data: FII/DII, IPOs, deals, insider, F&O (files in data/mkt, written by scripts/fetch_market_extra.py) ----------
-async function marketData(){
-  const tab=(location.hash.split('/')[2]||'fii').toLowerCase();
-  const TABS=[['fii','FII / DII'],['ipo','IPOs'],['deals','Bulk & block deals'],['insider','Insider trades'],['fno','F&O'],['global','Global markets'],['fx','Currency & commodities'],['rates','Bonds & rates'],['reit','REITs / InvITs']];
-  const th=`<div class="tabs">${TABS.map(t=>`<a href="#/data/${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</a>`).join('')}</div>`;
+async function marketData(only){
+  let tab=only||(location.hash.split('/')[2]||'deals').toLowerCase();
+  if(!only&&(tab==='fii'||tab==='ipo')){location.replace('#/'+(tab==='fii'?'fiidii':'ipo'));return}
+  if(tab==='insider')tab='deals';
+  const TABS=[['deals','Bulk & block deals'],['fno','F&O'],['global','Global markets'],['fx','Currency & commodities'],['rates','Bonds & rates'],['reit','REITs / InvITs']];
+  const th=only?`<h2 style="margin:4px 0 14px">${only==='fii'?'FII / DII activity':'IPOs'}</h2>`:`<div class="tabs">${TABS.map(t=>`<a href="#/data/${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</a>`).join('')}</div>`;
   view.innerHTML=th+SKEL;
   const J=n=>get(`data/mkt/${n}.json`,'json');
   const empty=m=>`<div class="card"><p class="mut" style="margin:0">${m||'This data has not been loaded yet. It updates every weekday evening after NSE publishes its files.'}</p></div>`;
