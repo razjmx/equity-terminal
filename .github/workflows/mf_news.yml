@@ -1,0 +1,42 @@
+name: Fund news
+on:
+  workflow_dispatch:
+    inputs:
+      n:
+        description: "How many of the biggest direct-plan funds"
+        default: "500"
+  schedule:
+    - cron: "20 4,10 * * 1-5"   # 09:50 and 15:50 IST on weekdays
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mf-news
+  cancel-in-progress: false
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Fetch headlines
+        env:
+          N: ${{ github.event.inputs.n || '500' }}
+        run: python scripts/fetch_mf_news.py
+      - name: Commit data
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add data/mf/news data/mf/news_log.txt
+          git commit -m "Fund news" || echo "No changes"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && break
+            sleep $((i*5))
+          done
