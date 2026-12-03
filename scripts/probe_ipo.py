@@ -14,7 +14,7 @@ def log(*a):
     s = " ".join(str(x) for x in a); print(s, flush=True); LOG.append(s)
 
 
-def warm(urls=("https://www.nseindia.com/", "https://www.nseindia.com/market-data/all-upcoming-issues-ipo")):
+def warm(urls=("https://www.nseindia.com/", "https://www.nseindia.com/market-data/live-equity-market")):
     for u in urls:
         try: S.get(u, timeout=25)
         except Exception: pass
@@ -35,10 +35,17 @@ def keys(o, d=0, maxd=3):
 def probe(tag, url, ref=None, host="nse"):
     hd = dict(H)
     if ref: hd["Referer"] = ref
-    try:
-        r = S.get(url, headers=hd, timeout=40)
-    except Exception as e:
-        log(f"[{tag}] ERROR {type(e).__name__}: {str(e)[:120]}  {url}"); return None
+    if host == "bse": hd.update({"Origin": "https://www.bseindia.com", "Referer": "https://www.bseindia.com/"})
+    r = None
+    for i in range(3):
+        try:
+            r = S.get(url, headers=hd, timeout=40)
+            if r.status_code == 200: break
+        except Exception as e:
+            log(f"[{tag}] ERROR {type(e).__name__}: {str(e)[:120]}  {url}"); r = None
+        time.sleep(2 + 2 * i)
+        if i == 1 and host == "nse": warm()
+    if r is None: return None
     ct = r.headers.get("content-type", "")
     log(f"[{tag}] {r.status_code} {ct[:40]} {len(r.content)} bytes  {url}")
     if r.status_code != 200: return None
@@ -73,11 +80,13 @@ def pick():
 def main():
     warm()
     tg = pick(); log("targets:", tg)
+    log("\n=== CONTROL: feeds we already use ===")
+    probe("control_current", "https://www.nseindia.com/api/ipo-current-issue")
+    probe("control_upcoming", "https://www.nseindia.com/api/all-upcoming-issues?category=ipo")
     for tag, sym, ser in tg:
         log(f"\n=== {tag} {sym} ({ser}) ===")
         base = "https://www.nseindia.com/api/"
         ref = f"https://www.nseindia.com/market-data/issue-information?symbol={sym}&series={ser}&type=Active"
-        S.get(ref, timeout=25); time.sleep(1)
         for name, path in [
             ("detail", f"ipo-detail?symbol={sym}&series={ser}"),
             ("detail2", f"ipo-detail?symbol={sym}"),
@@ -98,7 +107,7 @@ def main():
         ("bse_ipo_list2", "https://api.bseindia.com/BseIndiaAPI/api/IPOIssuesByStatus/w?status=Active"),
         ("bse_ipo_cat", "https://api.bseindia.com/BseIndiaAPI/api/IPOCategorywiseDataBySCode/w?scripcode=&type=1"),
     ]:
-        probe(name, u, bh); time.sleep(1)
+        probe(name, u, bh, host="bse"); time.sleep(1)
     open(f"{OUT}/ipo_probe_log.txt", "w").write("\n".join(LOG))
 
 
