@@ -170,8 +170,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('#modesw button')
 function route(){
   const h=location.hash||'#/market';const p=h.split('/');
   const key=p[1]==='stock'?'research':(p[1]==='sector'?'market':(p[1]||'market'));
-  {const MK=/^(mf|etf|fundresearch)$/.test(key)?'m':(/^(research|market|data|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
-  document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.dataset.k===key));
+  {const MK=/^(mf|etf|fundresearch|mfscreener|mfcompare)$/.test(key)?'m':(/^(research|market|data|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
+  {const hk=key==='mfcompare'?'mfscreener':key;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.dataset.k===hk))}
   try{const on=document.querySelector('#topnav a.on'),pl=document.getElementById('pill');if(on&&pl){pl.style.left=on.offsetLeft+'px';pl.style.width=on.offsetWidth+'px';if(window.matchMedia('(min-width:861px)').matches){pl.style.top=on.offsetTop+'px';pl.style.height=on.offsetHeight+'px'}else{pl.style.top='';pl.style.height=''}pl.style.opacity=1}else if(pl)pl.style.opacity=0}catch(e){}
   if(route.last!==h){window.scrollTo(0,0);route.last=h}
   if(isLocked()){
@@ -192,6 +192,8 @@ function route(){
   if(p[1]==='data')return marketData();
   if(p[1]==='mf'){if(!(p[2]&&/^\d+$/.test(p[2])))MFS.tab='funds';return mfPage()}
   if(p[1]==='fundresearch')return fundResearch();
+  if(p[1]==='mfscreener')return mfScreener();
+  if(p[1]==='mfcompare')return mfCompare(p[2]);
   if(p[1]==='etf'){if(p[2])return etfPage(decodeURIComponent(p[2]),p[3]);MFS.tab='etf';return mfPage()}
   if(p[1]==='rs')return relStrength();
   if(p[1]==='orderflow')return orderFlowPage();
@@ -1378,6 +1380,98 @@ async function mfPage(){
   ['sa','sy','sr'].forEach(i=>document.getElementById(i).oninput=sip);sip();
   const mq=document.getElementById('mq');let t;mq.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{MFS.q=mq.value;MFS.n=50;const p=mq.selectionStart;mfPage().then(()=>{const n=document.getElementById('mq');n&&(n.focus(),n.setSelectionRange(p,p))})},250)};
   const mm=document.getElementById('mmore');if(mm)mm.onclick=()=>{MFS.n+=100;mfPage()};
+}
+
+// ---------- Mutual fund screener and compare ----------
+const MSC={plan:'D',grp:'All',cat:'',house:'',q:'',f:{size:'',ter:'',y1:'',y3:'',y5:'',sh:'',vol:'',age:'',top:false},sort:'y3',dir:-1,n:50,sel:[]};
+const MSC_GK=r=>/index fund|etf|fund of fund/i.test(r.k)?'Index':/^Equity/i.test(r.k)?'Equity':/^Debt/i.test(r.k)?'Debt':/^Hybrid/i.test(r.k)?'Hybrid':/^Solution/i.test(r.k)?'Solution oriented':'Others';
+const MSC_PRESETS=[
+  ['Low-cost index funds',{grp:'Index',f:{ter:'0.3'}}],
+  ['Large funds that beat peers',{grp:'Equity',f:{size:'5000',top:true,y3:'12'}}],
+  ['Consistent compounders',{grp:'Equity',f:{y5:'15',sh:'1',age:'5'}}],
+  ['Lower-risk equity',{grp:'Equity',f:{vol:'14',y3:'12'}}],
+  ['Steady debt funds',{grp:'Debt',f:{vol:'3',y1:'6'}}]];
+async function mfScreener(){
+  view.innerHTML=SKEL;
+  const [IX,X,RK0]=await Promise.all([get('data/mf/index.json','json'),get('data/mf/extra.json','json'),get('data/mf/risk.json','json')]);
+  if(!IX){view.innerHTML='<div class="card"><p class="mut" style="margin:0">Mutual fund data has not been loaded yet.</p></div>';return}
+  const nz=s=>(s||'').toLowerCase().replace(/[^a-z0-9]/g,''),catName=k=>k.replace(/^.*? - /,'');
+  const TER=r=>{const t=X&&X.ter&&X.ter[nz(r.n)];return t?t[r.p]:null},AUM=r=>{const v=X&&X.aumc&&X.aumc[r.c];return v?v/100:null},RK=r=>RK0&&RK0.rows&&RK0.rows[r.c];
+  const agey=r=>r.inc?(Date.now()-new Date(r.inc))/(365.25*864e5):null;
+  const all=IX.rows.map(r=>{const k=RK(r)||{};return Object.assign({},r,{_g:MSC_GK(r),_size:AUM(r),_ter:TER(r),_sh:k.sh!=null?k.sh:r.sh,_sd:k.sd!=null?k.sd:null,_age:agey(r)})});
+  const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+  const apply=()=>{const F=MSC.f,q=MSC.q.trim().toLowerCase();
+    return all.filter(r=>{if(r.p!==MSC.plan)return false;if(MSC.grp!=='All'&&r._g!==MSC.grp)return false;if(MSC.cat&&r.k!==MSC.cat)return false;if(MSC.house&&r.a!==MSC.house)return false;
+      if(q&&!q.split(/\s+/).every(t=>(r.n+' '+r.a).toLowerCase().includes(t)))return false;
+      const ge=(v,m)=>m==null||(v!=null&&v>=m),le=(v,m)=>m==null||(v!=null&&v<=m);
+      return ge(r._size,num(F.size))&&le(r._ter,num(F.ter))&&ge(r.y1,num(F.y1))&&ge(r.y3,num(F.y3))&&ge(r.y5,num(F.y5))&&ge(r._sh,num(F.sh))&&le(r.vol,num(F.vol))&&ge(r._age,num(F.age))&&(!F.top||(r.y3r&&r.y3n&&r.y3r/r.y3n<=0.25))}).sort((a,b)=>{const k=MSC.sort,va=a[k],vb=b[k];if(va==null&&vb==null)return 0;if(va==null)return 1;if(vb==null)return -1;return typeof va==='string'?MSC.dir*-1*va.localeCompare(vb)*-1:MSC.dir*(vb-va)*-1})};
+  const houses=[...new Set(all.map(r=>r.a))].sort(),inp=(k,l,ph)=>`<label class="mscf">${l}<input data-f="${k}" type="number" step="any" placeholder="${ph||''}" value="${esc(MSC.f[k])}"></label>`;
+  const catsOf=()=>[...new Set(all.filter(r=>MSC.grp==='All'||r._g===MSC.grp).map(r=>r.k))].sort();
+  const GROUPS=['All','Equity','Debt','Hybrid','Solution oriented','Index','Others'];
+  view.innerHTML=`<div class="card"><h2 style="margin:0 0 4px">Fund screener</h2><p class="mut" style="margin:0 0 12px">Filter about ${T.fmt(all.filter(r=>r.p==='D').length,0)} mutual funds by size, cost, returns and risk. Leave a box empty to ignore it.</p>
+   <div id="mscp" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><span class="mut" style="align-self:center;font-size:12px">Quick screens:</span>${MSC_PRESETS.map((p,i)=>`<button class="btn" data-p="${i}">${esc(p[0])}</button>`).join('')}</div>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><select id="mscplan"><option value="D">Direct plans</option><option value="R">Regular plans</option></select><select id="mscgrp">${GROUPS.map(g=>`<option>${g}</option>`).join('')}</select><select id="msccat"></select><select id="mschouse"><option value="">All fund houses</option>${houses.map(h=>`<option value="${esc(h)}">${esc(h.replace(/ Mutual Fund$/i,''))}</option>`).join('')}</select><input id="mscq" placeholder="Search name or fund house" style="min-width:220px"></div>
+   <div id="mscn" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">${inp('size','Min fund size (₹ Cr)','5000')}${inp('ter','Max expense ratio (%)','0.5')}${inp('y1','Min 1Y return (%)')}${inp('y3','Min 3Y CAGR (%)')}${inp('y5','Min 5Y CAGR (%)')}${inp('sh','Min Sharpe','1')}${inp('vol','Max volatility (%)','15')}${inp('age','Min age (years)','5')}<label class="mscf" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="msctop"> Top quartile by 3Y in its category</label><button class="btn" id="mscreset">Reset</button></div></div>
+   <div id="mscbar"></div><div class="card" id="mscres"></div>
+   <p class="mut" style="font-size:12px;margin:0">Returns, ranks and volatility are from AMFI NAV history. Fund size and expense ratio are from AMFI and show a dash where the name did not match. Sharpe uses a 6.5% risk-free rate. Past performance does not indicate future returns. Not investment advice.</p>`;
+  const sync=()=>{$('#mscplan').value=MSC.plan;$('#mscgrp').value=MSC.grp;$('#msccat').innerHTML='<option value="">All categories</option>'+catsOf().map(k=>`<option value="${esc(k)}"${k===MSC.cat?' selected':''}>${esc(catName(k))}</option>`).join('');$('#mschouse').value=MSC.house;$('#mscq').value=MSC.q;$('#msctop').checked=!!MSC.f.top;view.querySelectorAll('#mscn input[data-f]').forEach(i=>i.value=MSC.f[i.dataset.f]||'')};
+  const th=(k,l,left)=>`<th class="${left?'':'num'} srt" data-s="${k}" style="cursor:pointer;${left?'text-align:left':''}">${l}${MSC.sort===k?(MSC.dir<0?' ▼':' ▲'):''}</th>`;
+  const bar=()=>{const n=MSC.sel.length;$('#mscbar').innerHTML=n?`<div class="card" style="position:sticky;top:8px;z-index:5;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b>Compare ${n} of 4</b><span class="mut" style="flex:1;min-width:120px">${MSC.sel.map(c=>esc((all.find(r=>r.c===c)||{}).n||c).replace(/ - (Direct|Regular) Plan.*$/i,'').replace(/\s*-\s*Growth.*$/i,'')).join(' · ')}</span><button class="btn pri" id="mscgo"${n<2?' disabled':''}>Compare</button><button class="btn" id="mscclr">Clear</button></div>`:'';
+    const g=$('#mscgo');if(g)g.onclick=()=>{location.hash='#/mfcompare/'+MSC.sel.join(',')};const c=$('#mscclr');if(c)c.onclick=()=>{MSC.sel=[];bar();draw()}};
+  const draw=()=>{const R=apply(),box=$('#mscres');
+    const rows=R.slice(0,MSC.n).map(r=>`<tr class="row"><td><input type="checkbox" class="mscs" data-c="${r.c}"${MSC.sel.includes(r.c)?' checked':''} aria-label="Compare"></td><td style="text-align:left" data-go="${r.c}"><b>${esc(r.n.replace(/ - (Direct|Regular) Plan.*$/i,'').replace(/\s*-\s*Growth.*$/i,''))}</b><div class="k">${esc(r.a.replace(/ Mutual Fund$/i,''))}</div></td><td style="text-align:left"><span class="tag">${esc(catName(r.k))}</span></td><td class="num">${r._size!=null?T.fmt(r._size,0):'–'}</td><td class="num">${r._ter!=null?T.fmt(r._ter,2)+'%':'–'}</td><td class="num">${mfPc(r.y1)}</td><td class="num">${mfPc(r.y3)}</td><td class="num">${mfPc(r.y5)}</td><td class="num">${r._sh!=null?T.fmt(r._sh,2):'–'}</td><td class="num">${r.vol!=null?T.fmt(r.vol,1)+'%':'–'}</td><td class="num">${r.dd!=null?T.fmt(r.dd,1)+'%':'–'}</td><td class="num">${r._age!=null?T.fmt(r._age,1)+'y':'–'}</td></tr>`).join('');
+    box.innerHTML=`<h3 style="margin-top:0">${T.fmt(R.length,0)} funds match</h3><div style="overflow-x:auto"><table class="peer"><thead><tr><th></th>${th('n','Fund',1)}${th('k','Category',1)}${th('_size','Size (₹ Cr)')}${th('_ter','Expense')}${th('y1','1Y')}${th('y3','3Y CAGR')}${th('y5','5Y CAGR')}${th('_sh','Sharpe')}${th('vol','Volatility')}${th('dd','Max drawdown')}${th('_age','Age')}</tr></thead><tbody>${rows||'<tr><td colspan="12" class="mut">No fund matches these filters. Loosen one of them.</td></tr>'}</tbody></table></div>${R.length>MSC.n?`<p style="text-align:center;margin:12px 0 0"><button class="btn" id="mscmore">Show 50 more</button></p>`:''}`;
+    box.querySelectorAll('.srt').forEach(h=>h.onclick=()=>{const k=h.dataset.s;if(MSC.sort===k)MSC.dir*=-1;else{MSC.sort=k;MSC.dir=(k==='n'||k==='k'||k==='_ter'||k==='vol'||k==='_age')?1:-1}draw()});
+    box.querySelectorAll('td[data-go]').forEach(td=>td.onclick=()=>location.hash='#/mf/'+td.dataset.go);
+    box.querySelectorAll('.mscs').forEach(cb=>cb.onchange=()=>{const c=cb.dataset.c;if(cb.checked){if(MSC.sel.length>=4){cb.checked=false;return}MSC.sel.push(c)}else MSC.sel=MSC.sel.filter(x=>x!==c);bar()});
+    const m=$('#mscmore');if(m)m.onclick=()=>{MSC.n+=50;draw()}};
+  $('#mscplan').onchange=e=>{MSC.plan=e.target.value;MSC.sel=[];bar();draw()};
+  $('#mscgrp').onchange=e=>{MSC.grp=e.target.value;MSC.cat='';sync();draw()};
+  $('#msccat').onchange=e=>{MSC.cat=e.target.value;draw()};
+  $('#mschouse').onchange=e=>{MSC.house=e.target.value;draw()};
+  $('#mscq').oninput=e=>{MSC.q=e.target.value;MSC.n=50;draw()};
+  view.querySelectorAll('#mscn input[data-f]').forEach(i=>i.oninput=()=>{MSC.f[i.dataset.f]=i.value;MSC.n=50;draw()});
+  $('#msctop').onchange=e=>{MSC.f.top=e.target.checked;draw()};
+  $('#mscreset').onclick=()=>{Object.assign(MSC,{grp:'All',cat:'',house:'',q:'',n:50,f:{size:'',ter:'',y1:'',y3:'',y5:'',sh:'',vol:'',age:'',top:false}});sync();draw()};
+  view.querySelectorAll('#mscp [data-p]').forEach(b=>b.onclick=()=>{const p=MSC_PRESETS[+b.dataset.p];Object.assign(MSC,{grp:p[1].grp||'All',cat:'',house:'',q:'',n:50,f:Object.assign({size:'',ter:'',y1:'',y3:'',y5:'',sh:'',vol:'',age:'',top:false},p[1].f)});sync();draw()});
+  sync();bar();draw();
+}
+async function mfCompare(list){
+  view.innerHTML=SKEL;
+  const codes=(list||'').split(',').filter(x=>/^\d+$/.test(x)).slice(0,4);
+  const [IX,X,RK0]=await Promise.all([get('data/mf/index.json','json'),get('data/mf/extra.json','json'),get('data/mf/risk.json','json')]);
+  const R=IX?codes.map(c=>IX.rows.find(r=>r.c===c)).filter(Boolean):[];
+  if(R.length<2){view.innerHTML='<div class="card"><h3 style="margin-top:0">Compare funds</h3><p class="mut">Pick at least two funds in the <a class="link" href="#/mfscreener">fund screener</a> and press Compare.</p></div>';return}
+  const nz=s=>(s||'').toLowerCase().replace(/[^a-z0-9]/g,''),catName=k=>k.replace(/^.*? - /,'');
+  const ck=x=>x.a+'|'+x.k+'|'+x.n.toLowerCase().replace(/\b(direct|regular|growth|option|plan|idcw)\b/g,'').replace(/[^a-z0-9]/g,'');
+  const dcode=r=>r.p==='D'?r.c:((IX.rows.find(x=>x.p==='D'&&ck(x)===ck(r))||{}).c||'x');
+  const cache={},cat=async k=>{const cf=IX.cats.find(c=>c.k===k);if(!cf)return null;return cache[cf.f]||(cache[cf.f]=await get(`data/mf/${cf.f}.json`,'json'))};
+  const [GS,CS]=await Promise.all([Promise.all(R.map(r=>get(`data/mf/g/${dcode(r)}.json`,'json'))),Promise.all(R.map(r=>cat(r.k)))]);
+  const E0=Date.UTC(2000,0,1),SER=R.map((r,i)=>{const s=CS[i]&&CS[i].s.find(x=>x.c===r.c);if(!s)return [];const o=s.d.map((x,j)=>({t:E0+x*864e5,v:s.v[j]}));if(o.length&&Date.parse(r.d)>o[o.length-1].t)o.push({t:Date.parse(r.d),v:r.nav});return o});
+  const COL=['#2563eb','#ea580c','#16a34a','#9333ea'],nm=r=>r.n.replace(/ - (Direct|Regular) Plan.*$/i,'').replace(/\s*-\s*Growth.*$/i,'')+(r.p==='D'?'':' (Regular)');
+  const TER=r=>{const t=X&&X.ter&&X.ter[nz(r.n)];return t?t[r.p]:null},AUM=r=>{const v=X&&X.aumc&&X.aumc[r.c];return v?v/100:null},K=r=>(RK0&&RK0.rows&&RK0.rows[r.c])||{};
+  const pc=v=>v==null?'–':`<span class="${cls(v)}">${v>0?'+':''}${T.fmt(v,2)}%</span>`,n2=v=>v==null?'–':T.fmt(v,2);
+  const ROWS=[['Fund house',r=>esc(r.a.replace(/ Mutual Fund$/i,''))],['Category',r=>esc(catName(r.k))],['Latest NAV',r=>'₹'+T.fmt(r.nav,2)],['Inception',(r,i)=>r.inc?esc(r.inc)+' ('+T.fmt((Date.now()-new Date(r.inc))/(365.25*864e5),1)+' y)':'–'],
+   ['Fund size (₹ Cr)',r=>AUM(r)!=null?T.fmt(AUM(r),0):'–',r=>AUM(r),1],['Expense ratio',r=>TER(r)!=null?T.fmt(TER(r),2)+'%':'–',r=>TER(r),-1],
+   ['Returns',null],['1 month',r=>pc(r.r1),r=>r.r1,1],['6 months',r=>pc(r.r6),r=>r.r6,1],['Year to date',r=>pc(r.ytd),r=>r.ytd,1],['1 year',r=>pc(r.y1),r=>r.y1,1],['3 years (CAGR)',r=>pc(r.y3),r=>r.y3,1],['5 years (CAGR)',r=>pc(r.y5),r=>r.y5,1],['3Y rank in category',r=>r.y3r?r.y3r+' of '+r.y3n:'–',r=>r.y3r?-r.y3r/r.y3n:null,1],
+   ['Risk',null],['Volatility',r=>r.vol!=null?T.fmt(r.vol,1)+'%':'–',r=>r.vol,-1],['Max drawdown',r=>r.dd!=null?T.fmt(r.dd,1)+'%':'–',r=>r.dd,1],['Sharpe ratio',r=>n2(K(r).sh),r=>K(r).sh,1],['Sortino ratio',r=>n2(K(r).so),r=>K(r).so,1],['Beta',r=>n2(K(r).be),null],['Alpha (a year)',r=>K(r).al!=null?pc(K(r).al):'–',r=>K(r).al,1],['Upside capture',r=>K(r).uc!=null?T.fmt(K(r).uc,0)+'%':'–',r=>K(r).uc,1],['Downside capture',r=>K(r).dc!=null?T.fmt(K(r).dc,0)+'%':'–',r=>K(r).dc,-1],
+   ['Other',null],['Fund manager(s)',(r,i)=>{const g=GS[i];return g&&g.mgr&&g.mgr.length?esc(g.mgr.map(x=>x.person_name).join(', ')):'–'}],['Exit load',(r,i)=>{const g=GS[i];return g&&g.m&&g.m.exit_load?esc(g.m.exit_load):'–'}],['Benchmark',(r,i)=>{const g=GS[i];return (g&&g.m&&g.m.benchmark)||K(r).bm?esc((g&&g.m&&g.m.benchmark)||K(r).bm):'–'}]];
+  const best=(f,d)=>{const v=R.map(f);const ok=v.filter(x=>x!=null);if(ok.length<2)return -1;const b=d>0?Math.max(...ok):Math.min(...ok);return v.indexOf(b)};
+  const tbl=`<table class="peer"><thead><tr><th style="text-align:left"></th>${R.map((r,i)=>`<th style="text-align:left;min-width:170px"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${COL[i]};margin-right:6px"></span><a class="link" href="#/mf/${r.c}">${esc(nm(r))}</a></th>`).join('')}</tr></thead><tbody>${ROWS.map(([l,f,v,d])=>{if(!f)return `<tr><td colspan="${R.length+1}" style="text-align:left;font-weight:700;background:var(--bg)">${l}</td></tr>`;const b=v?best(v,d):-1;return `<tr><td style="text-align:left" class="mut">${l}</td>${R.map((r,i)=>`<td style="text-align:left${i===b?';font-weight:700':''}">${f(r,i)}</td>`).join('')}</tr>`}).join('')}</tbody></table>`;
+  let rng='3Y';
+  const chart=()=>{const yrs={'1Y':1,'3Y':3,'5Y':5}[rng],last=Math.max(...SER.map(s=>s.length?s[s.length-1].t:0)),from=last-yrs*365.25*864e5;
+    const start=Math.max(from,...SER.map(s=>s.length?s[0].t:Infinity));if(!isFinite(start)||start>=last)return '<p class="mut">Not enough common history for this period.</p>';
+    const at=(s,t)=>{let b=null;for(const x of s){if(x.t<=t)b=x;else break}return b},N=120,ts=Array.from({length:N},(_,i)=>start+(last-start)*i/(N-1));
+    const L=SER.map(s=>{const b0=at(s,start);if(!b0)return null;return ts.map(t=>{const p=at(s,t);return p?p.v/b0.v*100:null})});
+    const vals=L.flat().filter(v=>v!=null);if(!vals.length)return '';let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*.08||1;lo-=pad;hi+=pad;
+    const W=900,H=320,ML=46,MR=12,MT=10,MB=28,x=i=>ML+(W-ML-MR)*i/(N-1),y=v=>MT+(H-MT-MB)*(1-(v-lo)/(hi-lo));
+    const grid=[0,1,2,3,4].map(k=>{const v=lo+(hi-lo)*k/4;return `<line x1="${ML}" x2="${W-MR}" y1="${y(v)}" y2="${y(v)}" stroke="var(--b)"/><text x="${ML-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--m)">${T.fmt(v,0)}</text>`}).join('');
+    const xl=[0,.33,.66,1].map(f=>{const t=start+(last-start)*f;return `<text x="${x(f*(N-1))}" y="${H-8}" text-anchor="${f===0?'start':f===1?'end':'middle'}" font-size="11" fill="var(--m)">${new Date(t).toLocaleDateString('en-IN',{month:'short',year:'2-digit'})}</text>`}).join('');
+    const lines=L.map((a,i)=>a?`<polyline fill="none" stroke="${COL[i]}" stroke-width="2" points="${a.map((v,j)=>v==null?'':x(j).toFixed(1)+','+y(v).toFixed(1)).filter(Boolean).join(' ')}"/>`:'').join('');
+    const fin=L.map((a,i)=>a?`<span style="margin-right:14px"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${COL[i]};margin-right:5px"></span>${esc(nm(R[i]))} <b>${T.fmt(a[a.length-1],0)}</b></span>`:'').join('');
+    return `<div style="margin:6px 0 8px;font-size:13px">${fin}</div><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Growth of 100 rupees">${grid}${xl}${lines}</svg><p class="mut" style="font-size:12px;margin:6px 0 0">Growth of ₹100 invested at the start of the period shared by all funds. ${new Date(start).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})} to ${new Date(last).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}.</p>`};
+  view.innerHTML=`<div class="crumb"><a href="#/mfscreener">Fund screener</a> › Compare</div><div class="card"><h3 style="margin-top:0">Compare funds<span class="range" style="float:right" id="crng">${['1Y','3Y','5Y'].map(x=>`<button data-r="${x}" class="${x===rng?'on':''}">${x}</button>`).join('')}</span></h3><div id="cchart">${chart()}</div></div><div class="card"><div style="overflow-x:auto">${tbl}</div><p class="mut" style="font-size:12px;margin:10px 0 0">Bold marks the best value in a row where higher or lower is clearly better. Sources: AMFI, mfapi.in, and public fund pages for managers and exit load. Past performance does not indicate future returns. Not investment advice.</p></div>`;
+  view.querySelectorAll('#crng button').forEach(b=>b.onclick=()=>{rng=b.dataset.r;view.querySelectorAll('#crng button').forEach(x=>x.classList.toggle('on',x===b));$('#cchart').innerHTML=chart()});
 }
 
 async function etfPage(sym,tab){
