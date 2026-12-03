@@ -5,7 +5,7 @@ import pandas as pd
 import requests
 import yfinance as yf
 
-os.makedirs("data/mf", exist_ok=True)
+os.makedirs("data/mf/etf", exist_ok=True)
 NOW = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M")
 H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"}
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -80,6 +80,13 @@ for i in range(0, len(syms), 40):
             if len(lr) > 30:
                 m = sum(lr) / len(lr); vol = round((sum((x - m) ** 2 for x in lr) / (len(lr) - 1)) ** 0.5 * math.sqrt(252) * 100, 2)
             tv = round(sum(c[j] * v[j] for j in range(len(c) - 63, len(c))) / 63 / 1e7, 2) if len(c) > 63 else None
+            idx = [x.date() for x in sub.index]
+            E0 = dt.date(2000, 1, 1)
+            keep = {}
+            for j, (dd, cc) in enumerate(zip(idx, c)):
+                keep[j if j >= len(c) - 260 else dd.isocalendar()[:2]] = (dd, cc)
+            pts = sorted(keep.values())
+            json.dump({"s": s, "d": [(dd - E0).days for dd, _ in pts], "c": [round(cc, 3) for _, cc in pts]}, open(f"data/mf/etf/{s}.json", "w"), separators=(",", ":"))
             rows.append({"s": s, "n": etfs[s]["fn"] or etfs[s]["n"], "u": etfs[s]["u"], "g": etfs[s]["g"], "ix": etfs[s]["ix"], "c": etfs[s]["code"], "px": round(c[-1], 2), "d": str(sub.index[-1])[:10], "chg": r(1), "r1m": r(21), "r6m": r(126),
                          "r1y": r(252), "r3y": r3, "vol": vol, "tv": tv, "y": [round(x, 2) for x in c[-120:]]})
         except Exception:
