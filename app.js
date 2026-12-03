@@ -3060,30 +3060,57 @@ async function compareTab(s){
   const st=CMP[s]||(CMP[s]={o:P.stocks.filter(x=>x.ind===me.ind&&x.s!==s).sort((a,b)=>(b.mc||0)-(a.mc||0)).slice(0,3).map(x=>x.s),tf:252});
   const COL=[BRC(),'#2f6fdb','#e9a23b','#c2410c','#7c3aed'];
   const px={};
-  const load=async syms=>{await Promise.all(syms.filter(x=>!px[x]).map(async x=>{try{const t=await get(`data/prices/${x}.csv`);px[x]=t?T.parseCSV(t).map(r=>[r.Date,+r.Close]).filter(r=>isFinite(r[1])):[]}catch(e){px[x]=[]}}))};
+  const [IXc,ETc]=await Promise.all([get('data/mf/index.json','json').catch(()=>null),get('data/mf/etf.json','json').catch(()=>null)]);
+  const E0c=Date.UTC(2000,0,1),dd=d=>new Date(E0c+d*864e5).toISOString().slice(0,10);
+  ((ETc&&ETc.rows)||[]).forEach(r=>{by['E:'+r.s]={s:'E:'+r.s,n:r.n,ind:'ETF · '+(r.g||''),px:r.px,r1m:r.r1m,r1y:r.r1y,lab:r.s,h:'#/etf/'+r.s}});
+  ((IXc&&IXc.rows)||[]).filter(r=>r.p==='D').forEach(r=>{const nm=r.n.replace(/\s*-\s*(Direct|Regular) Plan.*$/i,'').replace(/\s*-\s*Growth.*$/i,'');by['M:'+r.c]={s:'M:'+r.c,n:nm,ind:'Mutual fund · '+(r.k||'').replace(/^.*? - /,''),px:r.nav,r1y:r.y1,lab:nm.slice(0,24),h:'#/mf/'+r.c}});
+  const lab=x=>(by[x]&&by[x].lab)||x,href=x=>(by[x]&&by[x].h)||'#/stock/'+x;
+  const load=async syms=>{await Promise.all(syms.filter(x=>!px[x]).map(async x=>{try{
+    if(x.startsWith('E:')){const j=await get(`data/mf/etf/${encodeURIComponent(x.slice(2))}.json`,'json');px[x]=j&&j.d?j.d.map((d,i)=>[dd(d),+j.c[i]]).filter(r=>isFinite(r[1])):[]}
+    else if(x.startsWith('M:')){const c=x.slice(2),r=IXc&&IXc.rows.find(y=>y.c===c),cf=r&&IXc.cats.find(k=>k.k===r.k),CF=cf&&await get(`data/mf/${cf.f}.json`,'json'),S=CF&&CF.s.find(y=>y.c===c);px[x]=S?S.d.map((d,i)=>[dd(d),+S.v[i]]).filter(r=>isFinite(r[1])):[]}
+    else{const t=await get(`data/prices/${x}.csv`);px[x]=t?T.parseCSV(t).map(r=>[r.Date,+r.Close]).filter(r=>isFinite(r[1])):[]}}catch(e){px[x]=[]}}))};
   const draw=async()=>{
     const syms=[s].concat(st.o);await load(syms);
-    const opts=P.stocks.filter(x=>!syms.includes(x.s)).map(x=>`<option value="${esc(x.s)}">${esc(x.n||'')}</option>`).join('');
     // chart: rebase to 100 at the first date every stock has
-    const cs=syms.filter(x=>(px[x]||[]).length>20),ser=cs.map(x=>px[x]);let chart='';
+    let CH=null;const cs=syms.filter(x=>(px[x]||[]).length>20),ser=cs.map(x=>px[x]);let chart='';
     if(cs.length>1&&cs.includes(s)){
-      const n=Math.min(st.tf,Math.min(...ser.map(a=>a.length))),cut=ser.map(a=>a.slice(a.length-n));
+      const d0=ser.map(a=>a[0][0]).sort().pop(),dates=ser[cs.indexOf(s)].map(r=>r[0]).filter(d=>d>=d0);
+      const al=ser.map(a=>{let k=0,last=null;return dates.map(d=>{while(k<a.length&&a[k][0]<=d){last=a[k][1];k++}return [d,last]})});
+      const n=Math.min(st.tf,dates.length),cut=al.map(a=>a.slice(a.length-n));
       const lines=cut.map(a=>a.map(r=>r[1]/a[0][1]*100)),all=[].concat(...lines),lo=Math.min(...all),hi=Math.max(...all),W=900,H=280,pl=44,pr=10,pt=10,pb=22;
       const X=i=>pl+(W-pl-pr)*i/(n-1),Y=v=>pt+(H-pt-pb)*(1-(v-lo)/((hi-lo)||1));
       const ticks=[lo,(lo+hi)/2,hi].map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--b)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--m)">${T.fmt(v,0)}</text>`).join('');
       const base=`<line x1="${pl}" x2="${W-pr}" y1="${Y(100)}" y2="${Y(100)}" stroke="var(--m)" stroke-dasharray="3 3" opacity=".6"/>`;
       chart=`<div class="card"><h3>Price, rebased to 100<span class="mut" style="font-weight:400;font-size:12px">same starting date for all · ${cut[0][0][0]} to ${cut[0][n-1][0]}</span><span class="seg" id="cmptf" style="margin-left:auto">${[['6M',126],['1Y',252],['3Y',756],['5Y',1260]].map(([l,v])=>`<button data-v="${v}" class="${st.tf===v?'on':''}">${l}</button>`).join('')}</span></h3>
-       <div class="shleg">${cs.map((x,i)=>`<span><b style="background:${COL[syms.indexOf(x)]}"></b>${esc(x)} <span class="${cls(lines[i][n-1]-100)}">${(lines[i][n-1]-100>=0?'+':'')+T.fmt(lines[i][n-1]-100,1)}%</span></span>`).join('')}</div>
-       <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${ticks}${base}${lines.map((l,i)=>`<polyline fill="none" stroke="${COL[syms.indexOf(cs[i])]}" stroke-width="${cs[i]===s?2.4:1.6}" points="${l.map((v,j)=>X(j).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`).join('')}</svg></div>`;
+       <div class="shleg">${cs.map((x,i)=>`<span><b style="background:${COL[syms.indexOf(x)]}"></b>${esc(lab(x))} <span class="${cls(lines[i][n-1]-100)}">${(lines[i][n-1]-100>=0?'+':'')+T.fmt(lines[i][n-1]-100,1)}%</span></span>`).join('')}</div>
+       <div style="position:relative" id="cmpwrap"><div id="cmptip" hidden style="position:absolute;pointer-events:none;background:var(--p);border:1px solid var(--b);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 6px 18px rgba(16,24,40,.18);z-index:5;white-space:nowrap"></div>
+       <svg id="cmpsvg" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block"><line id="cmpvl" y1="${pt}" y2="${H-pb}" stroke="var(--m)" opacity=".5" display="none"/>${ticks}${base}${lines.map((l,i)=>`<polyline fill="none" stroke="${COL[syms.indexOf(cs[i])]}" stroke-width="${cs[i]===s?2.4:1.6}" points="${l.map((v,j)=>X(j).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`).join('')}</svg></div></div>`;
+      CH={cs,cut,lines,n,W,pl,pr};
     }
     const best=r=>{if(!r[3])return null;const v=syms.map(x=>by[x]&&by[x][r[1]]).map((x,i)=>x==null||!isFinite(x)||(r[3]==='lo'&&x<=0)?null:x);const ok=v.filter(x=>x!=null);if(ok.length<2)return null;const t=r[3]==='hi'?Math.max(...ok):Math.min(...ok);return v.indexOf(t)};
-    const tbl=`<div class="card"><h3>Side by side<span class="mut" style="font-weight:400;font-size:12px">best value in each row is shaded · for P/E, P/B, EV/EBITDA and debt, lower counts as better, but compare like with like</span></h3><div class="scroll"><table class="peer cmpt"><thead><tr><th></th>${syms.map((x,i)=>`<th class="num"><span class="cd" style="background:${COL[i]}"></span><a href="#/stock/${esc(x)}">${esc(x)}</a>${i?` <button class="cx" data-x="${esc(x)}" title="Remove">×</button>`:''}<div class="mut" style="font-weight:400;font-size:11px">${esc((by[x]&&by[x].n||'').slice(0,22))}</div></th>`).join('')}</tr></thead><tbody>
+    const tbl=`<div class="card"><h3>Side by side<span class="mut" style="font-weight:400;font-size:12px">best value in each row is shaded · for P/E, P/B, EV/EBITDA and debt, lower counts as better, but compare like with like</span></h3><div class="scroll"><table class="peer cmpt"><thead><tr><th></th>${syms.map((x,i)=>`<th class="num"><span class="cd" style="background:${COL[i]}"></span><a href="${esc(href(x))}">${esc(lab(x))}</a>${i?` <button class="cx" data-x="${esc(x)}" title="Remove">×</button>`:''}<div class="mut" style="font-weight:400;font-size:11px">${esc((by[x]&&by[x].n||'').slice(0,22))}</div></th>`).join('')}</tr></thead><tbody>
       <tr><td class="l mut">Industry</td>${syms.map(x=>`<td class="num mut" style="font-size:12px">${esc(by[x]&&by[x].ind||'–')}</td>`).join('')}</tr>
       ${CMP_ROWS.map(r=>{const b=best(r);return `<tr><td class="l">${r[0]}</td>${syms.map((x,i)=>{const v=by[x]&&by[x][r[1]];return `<td class="num ${b===i?'cbest':''}">${v==null||(typeof v==='number'&&!isFinite(v))?'–':r[2](v)}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div></div>`;
-    box.innerHTML=`<div class="card"><h3>Compare with<span class="mut" style="font-weight:400;font-size:12px">up to 4 other stocks · ${esc(me.ind||'')} peers are pre-selected</span></h3>
-      <div class="bar" style="margin:0"><input id="cmpadd" list="cmpl" placeholder="Type a symbol, e.g. TCS" style="width:200px"><datalist id="cmpl">${opts}</datalist><button id="cmpgo"${st.o.length>=4?' disabled':''}>Add</button><button id="cmpreset">Reset to peers</button></div></div>${chart}${tbl}`;
-    const add=()=>{const v=($('#cmpadd').value||'').trim().toUpperCase();if(by[v]&&!syms.includes(v)&&st.o.length<4){st.o.push(v);draw()}};
-    $('#cmpgo').onclick=add;$('#cmpadd').onkeydown=e=>{if(e.key==='Enter')add()};
+    box.innerHTML=`<div class="card"><h3>Compare with<span class="mut" style="font-weight:400;font-size:12px">up to 4 others: stocks, ETFs or mutual funds · ${esc(me.ind||'')} peers are pre-selected</span></h3>
+      <div class="bar" style="margin:0"><span style="position:relative;display:inline-block"><input id="cmpadd" autocomplete="off" placeholder="Type a name or symbol, e.g. TCS, NIFTYBEES, Parag Parikh" style="width:340px;max-width:100%"><div class="sgl" id="cmpsg" hidden style="max-height:320px;overflow-y:auto"></div></span><button id="cmpgo"${st.o.length>=4?' disabled':''}>Add</button><button id="cmpreset">Reset to peers</button></div></div>${chart}${tbl}`;
+    const addK=v=>{if(by[v]&&!syms.includes(v)&&st.o.length<4){st.o.push(v);draw()}};
+    const inp=$('#cmpadd'),sg=$('#cmpsg');let hits=[],cur=-1;
+    const find=()=>{const q=inp.value.trim().toLowerCase();if(!q){hits=[];sg.hidden=true;return}const tk=q.split(/\s+/);
+      const sc=x=>{const a=(x.lab||x.s).toLowerCase(),n=(x.n||'').toLowerCase();return a===q?0:a.startsWith(q)?1:n.startsWith(q)?2:tk.every(t=>(a+' '+n).includes(t))?3:9};
+      hits=Object.values(by).filter(x=>!syms.includes(x.s)).map(x=>[sc(x),x]).filter(a=>a[0]<9).sort((a,b)=>a[0]-b[0]||((b[1].mc||0)-(a[1].mc||0))).slice(0,8).map(a=>a[1]);cur=hits.length?0:-1;paint()};
+    const paint=()=>{sg.innerHTML=hits.map((x,i)=>`<div class="sgi${i===cur?' on':''}" data-k="${esc(x.s)}"><b>${esc(x.lab||x.s)}</b><span>${esc((x.s.startsWith('E:')?'ETF · ':x.s.startsWith('M:')?'Fund · ':'')+(x.n||''))}</span></div>`).join('');sg.hidden=!hits.length};
+    inp.oninput=find;
+    inp.onkeydown=e=>{if(e.key==='ArrowDown'){cur=Math.min(hits.length-1,cur+1);paint();e.preventDefault()}else if(e.key==='ArrowUp'){cur=Math.max(0,cur-1);paint();e.preventDefault()}else if(e.key==='Enter'){e.preventDefault();if(hits[cur])addK(hits[cur].s);else addK(inp.value.trim().toUpperCase())}else if(e.key==='Escape')sg.hidden=true};
+    sg.onmousedown=e=>{const t=e.target.closest('.sgi');if(t){e.preventDefault();addK(t.dataset.k)}};
+    inp.onblur=()=>setTimeout(()=>sg.hidden=true,200);
+    $('#cmpgo').onclick=()=>{if(hits[cur])addK(hits[cur].s);else addK(inp.value.trim().toUpperCase())};
+    const svg=$('#cmpsvg');
+    if(svg&&CH){const tip=$('#cmptip'),vl=$('#cmpvl'),{cs:C,cut:CU,lines:LN,n:N,W:WW,pl:PL,pr:PR}=CH;
+      svg.onmousemove=e=>{const b=svg.getBoundingClientRect(),vx=(e.clientX-b.left)/b.width*WW,j=Math.max(0,Math.min(N-1,Math.round((vx-PL)/(WW-PL-PR)*(N-1)))),xx=PL+(WW-PL-PR)*j/(N-1);
+        vl.setAttribute('x1',xx);vl.setAttribute('x2',xx);vl.setAttribute('display','');
+        tip.innerHTML=`<b>${CU[0][j][0]}</b>`+C.map((x,i)=>`<div><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${COL[syms.indexOf(x)]};margin-right:6px"></span>${esc(lab(x))}: <b>${T.fmt(LN[i][j],1)}</b> <span class="mut">(₹${T.fmt(CU[i][j][1],2)})</span></div>`).join('');tip.hidden=false;
+        const px0=xx/WW*b.width,tw=tip.offsetWidth;tip.style.left=(px0+14+tw>b.width?px0-tw-14:px0+14)+'px';tip.style.top='8px'};
+      svg.onmouseleave=()=>{tip.hidden=true;vl.setAttribute('display','none')}}
     $('#cmpreset').onclick=()=>{st.o=P.stocks.filter(x=>x.ind===me.ind&&x.s!==s).sort((a,b)=>(b.mc||0)-(a.mc||0)).slice(0,3).map(x=>x.s);draw()};
     box.querySelectorAll('.cx').forEach(b=>b.onclick=()=>{st.o=st.o.filter(x=>x!==b.dataset.x);draw()});
     box.querySelectorAll('#cmptf button').forEach(b=>b.onclick=()=>{st.tf=+b.dataset.v;draw()});
