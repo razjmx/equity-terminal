@@ -1623,7 +1623,7 @@ async function mfScheme(code,tab,ocode){
       ${K.bm?row(esc(K.bm)+' <span class="mut" style="font-weight:400">(price index)</span>',f=>BM?(f[0]==='be'?'1.00':['al','ir'].includes(f[0])?'–':cell(BM[f[0]])):'–'):''}
       ${row('Category average <span class="mut" style="font-weight:400">('+esc(r.k.replace(/^.*? - /,''))+')</span>',f=>cell(avg(f[0])))}
       ${row('Rank in category',f=>rank(f[0],f[2])[0])}
-      ${row('Funds ranked',f=>rank(f[0],f[2])[1])}
+      ${row('Number of funds in category',f=>rank(f[0],f[2])[1])}
     </tbody></table></div><p class="mut" style="font-size:12px;margin:10px 0 0">Rank 1 is the best: highest for return, Sharpe, Sortino, alpha and information ratio, lowest for standard deviation and beta. Beta, alpha and information ratio use the ${esc(K.bm||'benchmark')} price index, which leaves out dividends, so the benchmark row understates the total return index a little. All figures come from monthly returns over the last three years, ${esc(r.p==='D'?'Direct':'Regular')} plans only.</p></div>`;
     const med=k=>{const v=vals(k).slice().sort((x,y)=>x-y);return v.length?v[v.length>>1]:null},mn=med('mn'),sdm=med('sd');
     const dot=c=>`<i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c};margin-right:5px"></i>`;
