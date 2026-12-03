@@ -7,7 +7,7 @@ let A=Object.assign({},DEF);
 try{const s=JSON.parse(localStorage.getItem('tl_assump')||'null');if(s&&s.rf!=null)A=s}catch(e){}
 // market-cap class, thresholds in ₹ crore
 const CAP_LARGE=105000,CAP_MID=35000;
-const BRC=()=>(getComputedStyle(document.documentElement).getPropertyValue('--brand')||'#1f2933').trim();
+const BRC=()=>(getComputedStyle(document.documentElement).getPropertyValue('--brand')||'#1e3a5f').trim();
 const capOf=mc=>mc==null||!isFinite(mc)?'':mc>=CAP_LARGE?'Large cap':mc>=CAP_MID?'Mid cap':'Small cap';
 function saveA(){try{localStorage.setItem('tl_assump',JSON.stringify(A))}catch(e){}}
 async function get(path,type){
@@ -32,7 +32,7 @@ function lineChart(cv,series,opt={}){
   const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*dpr;cv.height=h*dpr;
   const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
   const css=getComputedStyle(document.documentElement);
-  const brand=(css.getPropertyValue('--brand')||'#1f2933').trim();const col=[brand,'#2f6fdb','#e08a00','#9b59d0'];
+  const brand=(css.getPropertyValue('--brand')||'#1e3a5f').trim();const col=[brand,'#2f6fdb','#e08a00','#9b59d0'];
   const L=48,R=8,Tp=8,B=20;
   const n=Math.max(...series.map(s=>s.y.length));
   let all=[].concat(...series.map(s=>s.y.filter(v=>v!=null)));
