@@ -1995,7 +1995,7 @@ function attachSuggest(inp){
     items=U.map(u=>[sc(u),u]).filter(x=>x[0]<9).sort((x,y)=>x[0]-y[0]||x[1].symbol.localeCompare(y[1].symbol)).slice(0,6).map(x=>x[1]);cur=items.length?0:-1;paint();
     if(q.length>=3)mfSearchItems(q,2,3).then(r=>{if(MODE.cur==='m'||inp.value.trim().toUpperCase()!==q||!r.length)return;items=items.concat(r).slice(0,8);if(cur<0)cur=0;paint()})};
   inp.addEventListener('input',()=>{extLoad().then(()=>{if(inp.value)find()});find()});
-  inp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){cur=Math.min(items.length-1,cur+1);paint();e.preventDefault()}else if(e.key==='ArrowUp'){cur=Math.max(0,cur-1);paint();e.preventDefault()}else if(e.key==='Enter'&&items[cur]){go(items[cur].symbol)}else if(e.key==='Escape'){box.hidden=true}});
+  inp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){cur=Math.min(items.length-1,cur+1);paint();e.preventDefault()}else if(e.key==='ArrowUp'){cur=Math.max(0,cur-1);paint();e.preventDefault()}else if(e.key==='Enter'&&items[cur]){e.preventDefault();go(items[cur].h||items[cur].symbol)}else if(e.key==='Escape'){box.hidden=true}});
   const pick=e=>{const t=e.target.closest('.sgi');if(t&&!box.hidden){e.preventDefault();go(t.dataset.s)}};
   box.addEventListener('pointerdown',pick);box.addEventListener('mousedown',pick);box.addEventListener('touchstart',pick,{passive:false});
   window.addEventListener('resize',place);
