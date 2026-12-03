@@ -1064,3 +1064,11 @@ body.tl-out #acpanel .acset{display:none}
 .btn.on{background:var(--brand);color:#fff}
 .btn.egb{cursor:pointer;font-weight:500;padding:6px 12px}
 .btn.on .mut{color:#fff;opacity:.85}
+
+/* Stocks | MF & ETF mode switch */
+.topnav[data-mode=m] [data-m=s],.topnav[data-mode=s] [data-m=m]{display:none!important}
+.modesw{order:2;display:inline-flex;padding:3px;gap:2px;background:var(--bg);border:1px solid var(--b);border-radius:999px;box-shadow:var(--sh)}
+.modesw button{border:0;background:transparent;color:var(--m);font:600 13px inherit;font-family:inherit;padding:7px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
+.modesw button:hover{color:var(--t)}
+.modesw button.on{background:var(--brand);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+@media(max-width:860px){.top .modesw{order:3}.top .quote{order:4}.top .searchbox{order:5}.top .topnav{order:6}}
