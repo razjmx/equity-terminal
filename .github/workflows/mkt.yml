@@ -22,6 +22,9 @@ jobs:
       - run: pip install requests curl_cffi
       - name: Fetch NSE market data
         run: python scripts/fetch_market_extra.py
+      - name: Fetch IPO details
+        if: always()
+        run: python scripts/fetch_ipo_detail.py
       - name: Commit data
         if: always()
         run: |
