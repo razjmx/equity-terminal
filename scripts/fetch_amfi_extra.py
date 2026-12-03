@@ -53,17 +53,55 @@ try:
     per = get("/api/average-aum-schemewise", {"fyId": fyid, "strType": "Categorywise", "MF_ID": 0})
     periods = ((per or {}).get("data") or {}).get("periods") or []
     LOG.append(f"AUM periods: {json.dumps(periods[:3])[:200]}")
-    for p in periods[:2]:
+    MN = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
+    def pkey(p):
+        t = (p.get("period") or "").lower()
+        yrs = [int(v) for v in re.findall(r"20\d\d", t)]
+        ms = [MN[v[:3]] for v in re.findall(r"[a-z]{3,}", t) if v[:3] in MN]
+        return (max(yrs) if yrs else 0, max(ms) if ms else 0, p.get("id") or 0)
+    LOG.append("AUM period names: " + "; ".join(str(p.get("period")) for p in periods))
+    best = None
+    for p in sorted(periods, key=pkey, reverse=True)[:3]:
         j = get("/api/average-aum-schemewise", {"strType": "Categorywise", "fyId": fyid, "periodId": p.get("id"), "MF_ID": 0})
         d = (j or {}).get("data") or []
-        LOG.append(f"AUM period {p.get('period')}: {len(d)} category rows")
+        got = {}
         for grp in d:
             for sc in grp.get("schemes") or []:
                 a = sc.get("AverageAumForTheMonth") or {}
+                if not got and a: LOG.append(f"AUM sample row: {json.dumps(sc)[:400]}")
                 v = sum((num(a.get(k)) or 0) for k in a)
-                if sc.get("AMFI_Code") is not None and v: OUT["aumc"][str(sc["AMFI_Code"])] = round(v, 2)
-        OUT["aum_period"] = p.get("period")
-        if OUT["aumc"]: break
+                if sc.get("AMFI_Code") is not None and v: got[str(sc["AMFI_Code"])] = round(v, 2)
+        LOG.append(f"AUM period {p.get('period')}: {len(d)} category rows, {len(got)} schemes")
+        if got: best = (p, got); break
+    if best:
+        OUT["aum_period"] = best[0].get("period"); OUT["aumc"] = best[1]
+    # AMFI reports fund size per scheme code, i.e. per plan and option. Real fund size is the total of all plans and options of
+    # one scheme, so sum the codes that share a core scheme name (from NAVAll) and give every code the scheme total.
+    try:
+        r = S.get("https://www.amfiindia.com/spages/NAVAll.txt", timeout=90)
+        STOP = r"(?:direct|regular|growth|idcw|income|dividend|bonus|weekly|monthly|quarterly|daily|annual|half|payout|reinvest\w*|retail|institutional|option|plan)"
+        def core(n):
+            n = re.split(r"\s*[-\u2013]\s*(?=" + STOP + r"\b)", n, 1, flags=re.I)[0]
+            while True:
+                m = re.sub(r"[\s(-]*\b" + STOP + r"\b[\s)]*$", "", n, flags=re.I)
+                if m == n: break
+                n = m
+            return norm(n)
+        grp = {}
+        for ln in r.text.splitlines():
+            p = ln.split(";")
+            if len(p) >= 6 and p[0].strip().isdigit(): grp.setdefault(core(p[3]), []).append(p[0].strip())
+        tot = {}
+        for k, codes in grp.items():
+            t = sum(OUT["aumc"].get(c, 0) for c in codes)
+            if t:
+                for c in codes: tot[c] = round(t, 2)
+        if tot:
+            OUT["aumc_plan"] = OUT["aumc"]; OUT["aumc"] = {**OUT["aumc"], **tot}
+        ex = [c for c in grp.get(norm("HDFC Defence Fund"), [])]
+        LOG.append(f"AUM scheme totals: {len(grp)} scheme groups; HDFC Defence codes {ex[:8]} -> " + str([(c, OUT.get('aumc_plan', {}).get(c), OUT['aumc'].get(c)) for c in ex[:8]]))
+    except Exception as e:
+        LOG.append(f"AUM grouping failed: {e!r}"[:300])
 except Exception as e:
     LOG.append(f"AUM failed: {e!r}"[:300])
 LOG.append(f"AUM: {len(OUT['aumc'])} schemes (average AUM, Rs lakh, period {OUT.get('aum_period')})")
