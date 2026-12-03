@@ -35,7 +35,7 @@
     return j;
   }
   function keep(j) {
-    sess = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (j.expires_in || 3600) * 1000 - 60000, user: { id: j.user.id, email: j.user.email, name: (j.user.user_metadata && j.user.user_metadata.name) || '' } };
+    sess = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (j.expires_in || 3600) * 1000 - 60000, user: { id: j.user.id, email: j.user.email, name: (j.user.user_metadata && (j.user.user_metadata.name || j.user.user_metadata.full_name)) || '', pic: (j.user.user_metadata && (j.user.user_metadata.avatar_url || j.user.user_metadata.picture)) || '' } };
     ls.set(SK, JSON.stringify(sess));
   }
   async function token() {
@@ -116,7 +116,20 @@
     document.body.classList.toggle('tl-out', GATE && !nowIn);
     if (wasIn !== null && wasIn !== nowIn) { try { window.dispatchEvent(new Event('tl-auth')); } catch (e) { } }
     wasIn = nowIn;
-    if (btn) { btn.classList.toggle('on', !!sess); btn.title = sess ? 'Signed in as ' + sess.user.email : 'Sign in'; const lb = btn.querySelector('.t'); if (lb) lb.textContent = sess ? (sess.user.name || sess.user.email.split('@')[0]) : 'Account'; }
+    if (btn) { btn.classList.toggle('on', !!sess); btn.title = sess ? 'Signed in as ' + sess.user.email : 'Sign in'; const lb = btn.querySelector('.t');
+      if (!btn._ic) btn._ic = btn.querySelector('svg') ? btn.querySelector('svg').outerHTML : '';
+      let av = btn.querySelector('.av'), sv = btn.querySelector('svg');
+      if (sess) {
+        const nm = (sess.user.name || sess.user.email || '?').trim(), ini = (nm.charAt(0) || '?').toUpperCase();
+        if (!av) { av = document.createElement('span'); av.className = 'av'; btn.insertBefore(av, btn.firstChild); }
+        const key = (sess.user.pic || '') + '|' + ini;
+        if (av.dataset.k !== key) {
+          av.dataset.k = key; av.textContent = '';
+          const initial = () => { av.textContent = ini; av.classList.remove('img'); };
+          if (sess.user.pic) { const im = new Image(); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.onerror = initial; im.src = sess.user.pic; av.classList.add('img'); av.appendChild(im); } else initial();
+        }
+        if (sv) sv.style.display = 'none';
+      } else { if (av) av.remove(); if (sv) sv.style.display = ''; } if (lb) lb.textContent = sess ? (sess.user.name || sess.user.email.split('@')[0]) : 'Account'; }
     // while the site is open to everyone, tell visitors that no login is needed
     if (btn) {
       let chip = document.getElementById('acchip');
@@ -177,7 +190,7 @@
     fetch(URL_ + '/auth/v1/user', { headers: hdr(at) }).then(r => r.json().then(u => ({ r, u }))).then(async x => {
       if (!x.r.ok || !x.u.id) return;
       const um = x.u.user_metadata || {};
-      keep({ access_token: at, refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') || 3600, user: { id: x.u.id, email: x.u.email, user_metadata: { name: um.name || um.full_name || '' } } });
+      keep({ access_token: at, refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') || 3600, user: { id: x.u.id, email: x.u.email, user_metadata: { name: um.name || um.full_name || '', avatar_url: um.avatar_url || um.picture || '' } } });
       await sync(true); paint();
     }).catch(() => { });
   })();
@@ -188,5 +201,6 @@
   }
   if (btn) btn.onclick = () => { if (box && !box.hidden) box.hidden = true; else open(); };
   paint();
+  if (sess && sess.user.pic === undefined) token().then(t => t && fetch(URL_ + '/auth/v1/user', { headers: hdr(t) })).then(r => r && r.json()).then(u => { if (u && u.id && sess) { const um = u.user_metadata || {}; sess.user.pic = um.avatar_url || um.picture || ''; if (!sess.user.name) sess.user.name = um.name || um.full_name || ''; ls.set(SK, JSON.stringify(sess)); paint(); } }).catch(() => { });
   if (sess) sync(true);
 })();
