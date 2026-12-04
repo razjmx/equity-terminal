@@ -25,6 +25,9 @@ jobs:
       - name: Fetch IPO details
         if: always()
         run: python scripts/fetch_ipo_detail.py
+      - name: Fetch IPO company info (Groww)
+        if: always()
+        run: python scripts/fetch_groww_ipo.py
       - name: Commit data
         if: always()
         run: |
