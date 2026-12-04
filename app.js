@@ -68,7 +68,7 @@ function priceChart(cv,rows,opt){
     (opt.smas||[]).forEach(s=>{const v=s.y[i];if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}})});
   if(lo===hi){lo-=1;hi+=1}const pad=(hi-lo)*.06;lo-=pad;hi+=pad;
   let lo2=0,hi2=1;const OV=opt.ovl;
-  if(OV){lo2=Infinity;hi2=-Infinity;OV.y.forEach(v=>{if(v!=null){lo2=Math.min(lo2,v);hi2=Math.max(hi2,v)}});if(!isFinite(lo2)){lo2=0;hi2=1}if(lo2===hi2){lo2-=1;hi2+=1}const p2=(hi2-lo2)*.12;lo2-=p2;hi2+=p2}
+  if(OV){lo2=Infinity;hi2=-Infinity;OV.y.forEach(v=>{if(v!=null){lo2=Math.min(lo2,v);hi2=Math.max(hi2,v)}});if(!isFinite(lo2)){lo2=0;hi2=1}if(lo2===hi2){lo2-=1;hi2+=1}if(OV.bars){const g=hi2-lo2;lo2=Math.max(0,lo2-Math.max(g*.6,hi2*.08));hi2+=Math.max(g*.12,hi2*.02)}else{const p2=(hi2-lo2)*.12;lo2-=p2;hi2+=p2}}
   const Y2=v=>Tp+PH*(1-(v-lo2)/(hi2-lo2));
   const X=i=>L+(w-L-R)*(i+.5)/n,Y=v=>Tp+PH*(1-(v-lo)/(hi-lo));
   const vmax=Math.max(...rows.map(r=>r.v||0),1);
@@ -90,11 +90,14 @@ function priceChart(cv,rows,opt){
         ctx.beginPath();rows.forEach((r,i)=>i?ctx.lineTo(X(i),Y(r.c)):ctx.moveTo(X(i),Y(r.c)));ctx.lineTo(X(n-1),Tp+PH);ctx.lineTo(X(0),Tp+PH);ctx.closePath();ctx.fillStyle=g;ctx.fill()}
       ctx.strokeStyle=brand;ctx.lineWidth=2;ctx.lineJoin='round';ctx.beginPath();rows.forEach((r,i)=>i?ctx.lineTo(X(i),Y(r.c)):ctx.moveTo(X(i),Y(r.c)));ctx.stroke()}
     (opt.smas||[]).forEach(sm=>{ctx.strokeStyle=sm.color;ctx.lineWidth=1.3;ctx.beginPath();let st=false;sm.y.forEach((v,i)=>{if(v==null)return;st?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v));st=true});ctx.stroke()});
-    if(OV){ctx.strokeStyle=OV.color;ctx.lineWidth=2;ctx.lineJoin='round';ctx.beginPath();let st=false,pv=null;
-      OV.y.forEach((v,i)=>{if(v==null){st=false;pv=null;return}if(!st){ctx.moveTo(X(i),Y2(v));st=true}else{ctx.lineTo(X(i),Y2(pv));ctx.lineTo(X(i),Y2(v))}pv=v});ctx.stroke();
-      ctx.fillStyle=OV.color;OV.y.forEach((v,i)=>{if(v!=null&&(i===0||OV.y[i-1]!==v)){ctx.beginPath();ctx.arc(X(i),Y2(v),3,0,7);ctx.fill()}})}
+    if(OV&&OV.bars){ctx.fillStyle=OV.color;ctx.globalAlpha=.28;let i=0;const bot=Tp+PH;
+      while(i<n){const v=OV.y[i];if(v==null){i++;continue}let j=i;while(j+1<n&&OV.y[j+1]===v)j++;const x0=X(i)-(i?0:0),x1=j+1<n?X(j+1):X(j)+3;ctx.fillRect(x0,Y2(v),Math.max(1,x1-x0-2),bot-Y2(v));i=j+1}
+      ctx.globalAlpha=1}
+    else if(OV){ctx.strokeStyle=OV.color;ctx.lineWidth=2;ctx.lineJoin='round';ctx.beginPath();let st=false;
+      OV.y.forEach((v,i)=>{if(v==null){st=false;return}if(!st){ctx.moveTo(X(i),Y2(v));st=true}else ctx.lineTo(X(i),Y2(v))});ctx.stroke();
+      if(OV.median!=null){ctx.setLineDash([5,4]);ctx.strokeStyle='#8b94a3';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L,Y2(OV.median));ctx.lineTo(w-R,Y2(OV.median));ctx.stroke();ctx.setLineDash([])}}
     ctx.restore();
-    if(OV){ctx.fillStyle=OV.color;ctx.font='11px system-ui,sans-serif';ctx.textAlign='right';for(let k=0;k<=4;k++){const v=lo2+(hi2-lo2)*k/4;ctx.fillText(T.fmt(v,Math.abs(hi2-lo2)<20?1:0),w-4,Math.round(Y2(v))+4)}ctx.textAlign='left'}
+    if(OV){ctx.fillStyle=OV.color;ctx.font='11px system-ui,sans-serif';ctx.textAlign='right';for(let k=0;k<=4;k++){const v=lo2+(hi2-lo2)*k/4;ctx.fillText(T.fmt(v,Math.abs(hi2-lo2)<20?1:0)+(OV.bars?'':'x'),w-4,Math.round(Y2(v))+4)}ctx.textAlign='left'}
     // high / low markers
     if(prog>=1){ctx.fillStyle=mut;ctx.font='11px system-ui,sans-serif';
       [[iMax,'High '],[iMin,'Low ']].forEach(([i,t])=>{const lbl=t+T.fmt(rows[i].c,0),tw=ctx.measureText(lbl).width;
@@ -105,7 +108,7 @@ function priceChart(cv,rows,opt){
       ctx.beginPath();ctx.arc(x,Y(r.c),4.5,0,7);ctx.fillStyle=panel;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=brand;ctx.stroke();
       const prev=hov?rows[hov-1].c:r.c,ch=(r.c/prev-1)*100;
       const ev=OV?OV.y[hov]:null,lines=[r.d,(r.o!=null&&opt.mode==='candle'?`O ${T.fmt(r.o,1)}  H ${T.fmt(r.h,1)}  L ${T.fmt(r.l,1)}  `:'')+`C ${T.fmt(r.c,1)}`,`${ch>=0?'+':''}${T.fmt(ch,2)}% day`+(r.v?`  Vol ${T.fmt(r.v/1e5,1)}L`:'')];
-      if(OV&&ev!=null)lines.push(`${OV.label} ₹${T.fmt(ev,2)}`+(ev>0?`  ·  P/E ${T.fmt(r.c/ev,1)}`:''));
+      if(OV&&ev!=null)lines.push(OV.bars?`${OV.label} ₹${T.fmt(ev,2)}`+(ev>0?`  ·  P/E ${T.fmt(r.c/ev,1)}`:''):`${OV.label} ${T.fmt(ev,1)}x`+(OV.median!=null?`  ·  median ${T.fmt(OV.median,1)}x`:''));
       ctx.font='12px system-ui,sans-serif';const bw=Math.max(...lines.map(t=>ctx.measureText(t).width))+20,bh=lines.length>3?78:60;
       let bx=x+14;if(bx+bw>w-R)bx=x-14-bw;const by=Tp+4;
       ctx.fillStyle=panel;ctx.strokeStyle=grid;ctx.lineWidth=1;ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,bw,bh,8):ctx.rect(bx,by,bw,bh);ctx.fill();ctx.stroke();
@@ -3815,7 +3818,7 @@ async function stock(s,tab){
     return `<div class="card"><h3>Technicals &amp; risk</h3><div class="grid">${kv('RSI 14',T.fmt(m.rsi14,1))}${kv('MACD hist %',T.fmt(m.macd_hist_pct,2))}${kv('Bollinger %B',T.fmt(m.bollinger_pctb,2))}${kv('ATR %',T.fmt(m.atr_pct,2))}${kv('Above 200-DMA',t.above_dma200?'Yes':'No',t.above_dma200?'pos':'neg')}${kv('Above 50-DMA',t.above_dma50?'Yes':'No',t.above_dma50?'pos':'neg')}${kv('Volatility 1Y %',T.fmt(k.volatility_1y_pct))}${kv('Max DD 1Y %',T.fmt(k.max_drawdown_1y_pct))}${kv('VaR95 1d %',T.fmt(k.var95_1d_pct,2))}${kv('Sharpe 1Y',T.fmt(k.sharpe_1y,2))}${kv('Beta (adj)',T.fmt(b.adjusted,2))}${kv('Alpha % (ann.)',T.fmt(b.alpha_pct))}${kv('Avg traded ₹cr/day',T.fmt(rsk.liquidity.avg_daily_value_3m_cr,1))}</div></div>`};
 
   if(tab==='overview'){
-    h+=`<div class="ov"><div><div class="card"><h3 style="align-items:flex-start">Price<span class="pctl"><span class="ctr"><span class="range" id="mode">${[['area','Area'],['line','Line'],['candle','Candle']].map(x=>`<button data-m="${x[0]}">${x[1]}</button>`).join('')}</span><span class="range" id="ovl" title="Add a fundamental line to the chart"><button data-o="eps" disabled>EPS</button></span><span class="range" id="rng">${['3M','6M','1Y','3Y','All'].map(x=>`<button data-r="${x}">${x}</button>`).join('')}</span></span><div class="retline" id="retline"></div></span></h3><canvas id="pc" style="height:380px;touch-action:pan-y"></canvas><div class="k" style="margin-top:4px"><span style="color:#2f6fdb">▬</span> 50-day &nbsp; <span style="color:#9b59d0">▬</span> 200-day &nbsp; <span id="ovlk"></span> · hover or tap the chart for details</div></div></div>
+    h+=`<div class="ov"><div><div class="card"><h3 style="align-items:flex-start">Price<span class="pctl"><span class="ctr"><span class="range" id="mode">${[['area','Area'],['line','Line'],['candle','Candle']].map(x=>`<button data-m="${x[0]}">${x[1]}</button>`).join('')}</span><span class="range" id="ovl" title="Add a fundamental line to the chart"><button data-o="eps" disabled>EPS</button><button data-o="pe" disabled>P/E</button></span><span class="range" id="rng">${['3M','6M','1Y','3Y','All'].map(x=>`<button data-r="${x}">${x}</button>`).join('')}</span></span><div class="retline" id="retline"></div></span></h3><canvas id="pc" style="height:380px;touch-action:pan-y"></canvas><div class="k" style="margin-top:4px"><span style="color:#2f6fdb">▬</span> 50-day &nbsp; <span style="color:#9b59d0">▬</span> 200-day &nbsp; <span id="ovlk"></span> · hover or tap the chart for details</div></div></div>
      <div>${keyRatios}${isLocked()?'<div class="card lockc mini"><div class="lockic">&#128274;</div><h3>Valuation models</h3><p class="mut">Fair value and model inputs are for signed-in users.</p></div>':vs}</div></div>`;
     h+=technicals();
     h+='<div id="ovsum"></div>';
@@ -3849,9 +3852,13 @@ async function stock(s,tab){
     const smaFull=m=>closes.map((_,j)=>{if(j<m-1)return null;let t=0;for(let q=j-m+1;q<=j;q++)t+=closes[q];return t/m});
     const s50=smaFull(50),s200=smaFull(200);
     const drawP=()=>{const days={'3M':63,'6M':126,'1Y':252,'3Y':756,'All':1e9}[range];const rows=all.slice(-days),off=all.length-rows.length;
-      const ovl=ovk==='eps'&&EPS?{label:'EPS (TTM)',color:'#e08a1e',y:rows.map(r=>{let v=null;for(const p of EPS){if(p[0]<=r.d)v=p[1];else break}return v})}:null;
+      const epsAt=r=>{let v=null;for(const p of EPS){if(p[0]<=r.d)v=p[1];else break}return v};
+      let ovl=null;
+      if(EPS&&ovk==='eps')ovl={label:'EPS (TTM)',color:'#e08a1e',bars:true,y:rows.map(epsAt)};
+      else if(EPS&&ovk==='pe'){const py=rows.map(r=>{const e=epsAt(r);return e>0?r.c/e:null}),srt=py.filter(v=>v!=null).sort((a,b)=>a-b);
+        ovl={label:'P/E',color:'#6b5bd6',y:py,median:srt.length?srt[srt.length>>1]:null}}
       priceChart($('#pc'),rows,{mode,volume:true,smas:[{y:s50.slice(off),color:'#2f6fdb'},{y:s200.slice(off),color:'#9b59d0'}],ovl});
-      const lk=$('#ovlk');if(lk)lk.innerHTML=ovl?'<span style="color:#e08a1e">▬</span> EPS, trailing 12 months (right axis)':'<span style="color:#e08a1e;opacity:.45">▬</span> <span style="opacity:.6">EPS '+(EPS?'(hidden)':'(not available)')+'</span>';
+      const lk=$('#ovlk');if(lk)lk.innerHTML=ovl?(ovl.bars?'<span style="color:#e08a1e">▮</span> EPS, trailing 12 months (bars, right axis)':'<span style="color:#6b5bd6">▬</span> P/E on trailing EPS (right axis) &nbsp; <span style="color:#8b94a3">┅</span> median '+T.fmt(ovl.median,1)+'x'):'<span style="color:#e08a1e;opacity:.45">▬</span> <span style="opacity:.6">EPS '+(EPS?'(hidden)':'(not available)')+'</span>';
       document.querySelectorAll('#ovl button').forEach(b=>b.classList.toggle('on',b.dataset.o===ovk));
       try{const bi=Math.max(0,all.length-rows.length-1),a0=all[bi],a1=all[all.length-1],ch=a1.c/a0.c-1,yrs=(new Date(a1.d)-new Date(a0.d))/31557600000;
         const cg=(range==='All'||range==='3Y')&&yrs>1.05?` &nbsp;·&nbsp; CAGR <b class="${cls(ch)}">${T.pct(((a1.c/a0.c)**(1/yrs)-1)*100)}</b>`:'';
@@ -3863,7 +3870,7 @@ async function stock(s,tab){
     document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;drawP()});
     document.querySelectorAll('#ovl button').forEach(b=>b.onclick=()=>{if(b.disabled)return;ovk=ovk===b.dataset.o?null:b.dataset.o;drawP()});
     drawP();
-    epsSeries(s).then(e=>{if(!e||!e.length||!$('#ovl'))return;EPS=e;ovk='eps';const b=document.querySelector('#ovl button[data-o="eps"]');if(b){b.disabled=false;b.title='Earnings per share (trailing 12 months) on the right axis'}drawP()}).catch(()=>{});
+    epsSeries(s).then(e=>{if(!e||!e.length||!$('#ovl'))return;EPS=e;ovk='eps';document.querySelectorAll('#ovl button').forEach(b=>b.disabled=false);drawP()}).catch(()=>{});
   }
   countUps(view);
   liveApply(s,price);
