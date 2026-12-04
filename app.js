@@ -62,11 +62,14 @@ function priceChart(cv,rows,opt){
   const css=getComputedStyle(document.documentElement),gv=n=>css.getPropertyValue(n).trim();
   const brand=gv('--brand')||BRC(),up=gv('--g')||'#127a45',dn=gv('--r')||'#c62828',mut=gv('--m')||'#667085',grid='rgba(139,148,163,.22)',panel=gv('--p')||'#fff',txt=gv('--t')||'#18202b';
   const n=rows.length;if(!n){ctx.clearRect(0,0,w,h);return}
-  const L=54,R=12,Tp=12,B=22,VH=opt.volume?Math.min(64,h*.2):0,PH=h-Tp-B-VH-(VH?8:0);
+  const L=54,R=opt.ovl?58:12,Tp=12,B=22,VH=opt.volume?Math.min(64,h*.2):0,PH=h-Tp-B-VH-(VH?8:0);
   let lo=Infinity,hi=-Infinity;
   rows.forEach((r,i)=>{const a=opt.mode==='candle'?[r.l??r.c,r.h??r.c]:[r.c];a.forEach(v=>{if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}});
     (opt.smas||[]).forEach(s=>{const v=s.y[i];if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}})});
   if(lo===hi){lo-=1;hi+=1}const pad=(hi-lo)*.06;lo-=pad;hi+=pad;
+  let lo2=0,hi2=1;const OV=opt.ovl;
+  if(OV){lo2=Infinity;hi2=-Infinity;OV.y.forEach(v=>{if(v!=null){lo2=Math.min(lo2,v);hi2=Math.max(hi2,v)}});if(!isFinite(lo2)){lo2=0;hi2=1}if(lo2===hi2){lo2-=1;hi2+=1}const p2=(hi2-lo2)*.12;lo2-=p2;hi2+=p2}
+  const Y2=v=>Tp+PH*(1-(v-lo2)/(hi2-lo2));
   const X=i=>L+(w-L-R)*(i+.5)/n,Y=v=>Tp+PH*(1-(v-lo)/(hi-lo));
   const vmax=Math.max(...rows.map(r=>r.v||0),1);
   let iMax=0,iMin=0;rows.forEach((r,i)=>{if(r.c>rows[iMax].c)iMax=i;if(r.c<rows[iMin].c)iMin=i});
@@ -87,7 +90,11 @@ function priceChart(cv,rows,opt){
         ctx.beginPath();rows.forEach((r,i)=>i?ctx.lineTo(X(i),Y(r.c)):ctx.moveTo(X(i),Y(r.c)));ctx.lineTo(X(n-1),Tp+PH);ctx.lineTo(X(0),Tp+PH);ctx.closePath();ctx.fillStyle=g;ctx.fill()}
       ctx.strokeStyle=brand;ctx.lineWidth=2;ctx.lineJoin='round';ctx.beginPath();rows.forEach((r,i)=>i?ctx.lineTo(X(i),Y(r.c)):ctx.moveTo(X(i),Y(r.c)));ctx.stroke()}
     (opt.smas||[]).forEach(sm=>{ctx.strokeStyle=sm.color;ctx.lineWidth=1.3;ctx.beginPath();let st=false;sm.y.forEach((v,i)=>{if(v==null)return;st?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v));st=true});ctx.stroke()});
+    if(OV){ctx.strokeStyle=OV.color;ctx.lineWidth=2;ctx.lineJoin='round';ctx.beginPath();let st=false,pv=null;
+      OV.y.forEach((v,i)=>{if(v==null){st=false;pv=null;return}if(!st){ctx.moveTo(X(i),Y2(v));st=true}else{ctx.lineTo(X(i),Y2(pv));ctx.lineTo(X(i),Y2(v))}pv=v});ctx.stroke();
+      ctx.fillStyle=OV.color;OV.y.forEach((v,i)=>{if(v!=null&&(i===0||OV.y[i-1]!==v)){ctx.beginPath();ctx.arc(X(i),Y2(v),3,0,7);ctx.fill()}})}
     ctx.restore();
+    if(OV){ctx.fillStyle=OV.color;ctx.font='11px system-ui,sans-serif';ctx.textAlign='right';for(let k=0;k<=4;k++){const v=lo2+(hi2-lo2)*k/4;ctx.fillText(T.fmt(v,Math.abs(hi2-lo2)<20?1:0),w-4,Math.round(Y2(v))+4)}ctx.textAlign='left'}
     // high / low markers
     if(prog>=1){ctx.fillStyle=mut;ctx.font='11px system-ui,sans-serif';
       [[iMax,'High '],[iMin,'Low ']].forEach(([i,t])=>{const lbl=t+T.fmt(rows[i].c,0),tw=ctx.measureText(lbl).width;
@@ -97,12 +104,13 @@ function priceChart(cv,rows,opt){
       ctx.strokeStyle=mut;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(x,Tp);ctx.lineTo(x,h-B);ctx.stroke();ctx.setLineDash([]);
       ctx.beginPath();ctx.arc(x,Y(r.c),4.5,0,7);ctx.fillStyle=panel;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=brand;ctx.stroke();
       const prev=hov?rows[hov-1].c:r.c,ch=(r.c/prev-1)*100;
-      const lines=[r.d,(r.o!=null&&opt.mode==='candle'?`O ${T.fmt(r.o,1)}  H ${T.fmt(r.h,1)}  L ${T.fmt(r.l,1)}  `:'')+`C ${T.fmt(r.c,1)}`,`${ch>=0?'+':''}${T.fmt(ch,2)}% day`+(r.v?`  Vol ${T.fmt(r.v/1e5,1)}L`:'')];
-      ctx.font='12px system-ui,sans-serif';const bw=Math.max(...lines.map(t=>ctx.measureText(t).width))+20,bh=60;
+      const ev=OV?OV.y[hov]:null,lines=[r.d,(r.o!=null&&opt.mode==='candle'?`O ${T.fmt(r.o,1)}  H ${T.fmt(r.h,1)}  L ${T.fmt(r.l,1)}  `:'')+`C ${T.fmt(r.c,1)}`,`${ch>=0?'+':''}${T.fmt(ch,2)}% day`+(r.v?`  Vol ${T.fmt(r.v/1e5,1)}L`:'')];
+      if(OV&&ev!=null)lines.push(`${OV.label} ₹${T.fmt(ev,2)}`+(ev>0?`  ·  P/E ${T.fmt(r.c/ev,1)}`:''));
+      ctx.font='12px system-ui,sans-serif';const bw=Math.max(...lines.map(t=>ctx.measureText(t).width))+20,bh=lines.length>3?78:60;
       let bx=x+14;if(bx+bw>w-R)bx=x-14-bw;const by=Tp+4;
       ctx.fillStyle=panel;ctx.strokeStyle=grid;ctx.lineWidth=1;ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,bw,bh,8):ctx.rect(bx,by,bw,bh);ctx.fill();ctx.stroke();
       ctx.fillStyle=txt;ctx.font='bold 12px system-ui,sans-serif';ctx.fillText(lines[0],bx+10,by+18);
-      ctx.font='12px system-ui,sans-serif';ctx.fillText(lines[1],bx+10,by+35);ctx.fillStyle=ch>=0?up:dn;ctx.fillText(lines[2],bx+10,by+51)}
+      ctx.font='12px system-ui,sans-serif';ctx.fillText(lines[1],bx+10,by+35);ctx.fillStyle=ch>=0?up:dn;ctx.fillText(lines[2],bx+10,by+51);if(lines[3]){ctx.fillStyle=OV.color;ctx.font='bold 12px system-ui,sans-serif';ctx.fillText(lines[3],bx+10,by+69)}}
   }
   let prog=opt.animate===false?1:0,hov=null;
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -112,6 +120,16 @@ function priceChart(cv,rows,opt){
   if(prog===1)draw(null,1);
   const at=e=>{const r=cv.getBoundingClientRect(),x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;hov=Math.min(n-1,Math.max(0,Math.round((x-L)/(w-L-R)*n-.5)));if(prog>=1)draw(hov,1)};
   cv.onpointermove=at;cv.onpointerdown=at;cv.onpointerleave=()=>{hov=null;draw(null,1)};
+}
+// EPS history for the price chart: annual EPS at each fiscal year end, replaced by trailing-twelve-month EPS wherever four consecutive quarters exist
+async function epsSeries(sym){
+  const st=await get(`data/statements/${sym}.json`,'json');if(!st)return null;
+  const pick=t=>{if(!t||!t.rows||!t.dates)return null;const r=t.rows.find(x=>/^diluted eps$/i.test(x[0]))||t.rows.find(x=>/^basic eps$/i.test(x[0]));if(!r)return null;
+    return t.dates.map((d,i)=>[String(d).slice(0,10),r[1][i]]).filter(p=>p[1]!=null&&isFinite(p[1])).sort((a,b)=>a[0]<b[0]?-1:1)};
+  const A=pick(st.annual_income)||[],Q=pick(st.quarterly_income)||[],m={};
+  A.forEach(p=>m[p[0]]=p[1]);
+  for(let i=3;i<Q.length;i++){const gap=(new Date(Q[i][0])-new Date(Q[i-3][0]))/864e5;if(gap>250&&gap<290)m[Q[i][0]]=Q[i][1]+Q[i-1][1]+Q[i-2][1]+Q[i-3][1]}
+  const out=Object.keys(m).sort().map(d=>[d,m[d]]);return out.length?out:null;
 }
 function countUps(root){
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce)return;
@@ -3797,7 +3815,7 @@ async function stock(s,tab){
     return `<div class="card"><h3>Technicals &amp; risk</h3><div class="grid">${kv('RSI 14',T.fmt(m.rsi14,1))}${kv('MACD hist %',T.fmt(m.macd_hist_pct,2))}${kv('Bollinger %B',T.fmt(m.bollinger_pctb,2))}${kv('ATR %',T.fmt(m.atr_pct,2))}${kv('Above 200-DMA',t.above_dma200?'Yes':'No',t.above_dma200?'pos':'neg')}${kv('Above 50-DMA',t.above_dma50?'Yes':'No',t.above_dma50?'pos':'neg')}${kv('Volatility 1Y %',T.fmt(k.volatility_1y_pct))}${kv('Max DD 1Y %',T.fmt(k.max_drawdown_1y_pct))}${kv('VaR95 1d %',T.fmt(k.var95_1d_pct,2))}${kv('Sharpe 1Y',T.fmt(k.sharpe_1y,2))}${kv('Beta (adj)',T.fmt(b.adjusted,2))}${kv('Alpha % (ann.)',T.fmt(b.alpha_pct))}${kv('Avg traded ₹cr/day',T.fmt(rsk.liquidity.avg_daily_value_3m_cr,1))}</div></div>`};
 
   if(tab==='overview'){
-    h+=`<div class="ov"><div><div class="card"><h3 style="align-items:flex-start">Price<span class="pctl"><span class="ctr"><span class="range" id="mode">${[['area','Area'],['line','Line'],['candle','Candle']].map(x=>`<button data-m="${x[0]}">${x[1]}</button>`).join('')}</span><span class="range" id="rng">${['3M','6M','1Y','3Y','All'].map(x=>`<button data-r="${x}">${x}</button>`).join('')}</span></span><div class="retline" id="retline"></div></span></h3><canvas id="pc" style="height:380px;touch-action:pan-y"></canvas><div class="k" style="margin-top:4px"><span style="color:#2f6fdb">▬</span> 50-day &nbsp; <span style="color:#9b59d0">▬</span> 200-day &nbsp; · hover or tap the chart for details</div></div></div>
+    h+=`<div class="ov"><div><div class="card"><h3 style="align-items:flex-start">Price<span class="pctl"><span class="ctr"><span class="range" id="mode">${[['area','Area'],['line','Line'],['candle','Candle']].map(x=>`<button data-m="${x[0]}">${x[1]}</button>`).join('')}</span><span class="range" id="ovl" title="Add a fundamental line to the chart"><button data-o="eps" disabled>EPS</button></span><span class="range" id="rng">${['3M','6M','1Y','3Y','All'].map(x=>`<button data-r="${x}">${x}</button>`).join('')}</span></span><div class="retline" id="retline"></div></span></h3><canvas id="pc" style="height:380px;touch-action:pan-y"></canvas><div class="k" style="margin-top:4px"><span style="color:#2f6fdb">▬</span> 50-day &nbsp; <span style="color:#9b59d0">▬</span> 200-day &nbsp; <span id="ovlk"></span> · hover or tap the chart for details</div></div></div>
      <div>${keyRatios}${isLocked()?'<div class="card lockc mini"><div class="lockic">&#128274;</div><h3>Valuation models</h3><p class="mut">Fair value and model inputs are for signed-in users.</p></div>':vs}</div></div>`;
     h+=technicals();
     h+='<div id="ovsum"></div>';
@@ -3823,7 +3841,7 @@ async function stock(s,tab){
   }
   view.innerHTML=h;
   if(tab==='overview'&&prices.length){
-    let range='1Y',mode='area';
+    let range='1Y',mode='area',ovk=null,EPS=null;
     const gk=(r,k)=>{const v=T.num(r[k]??r[k.toLowerCase()]);return v};
     const all=prices.map(r=>({d:r.Date,o:gk(r,'Open'),h:gk(r,'High'),l:gk(r,'Low'),c:T.num(r.Close),v:gk(r,'Volume')})).filter(r=>r.c!=null);
     const hasOHLC=all.some(r=>r.o!=null&&r.h!=null&&r.l!=null);
@@ -3831,7 +3849,10 @@ async function stock(s,tab){
     const smaFull=m=>closes.map((_,j)=>{if(j<m-1)return null;let t=0;for(let q=j-m+1;q<=j;q++)t+=closes[q];return t/m});
     const s50=smaFull(50),s200=smaFull(200);
     const drawP=()=>{const days={'3M':63,'6M':126,'1Y':252,'3Y':756,'All':1e9}[range];const rows=all.slice(-days),off=all.length-rows.length;
-      priceChart($('#pc'),rows,{mode,volume:true,smas:[{y:s50.slice(off),color:'#2f6fdb'},{y:s200.slice(off),color:'#9b59d0'}]});
+      const ovl=ovk==='eps'&&EPS?{label:'EPS (TTM)',color:'#e08a1e',y:rows.map(r=>{let v=null;for(const p of EPS){if(p[0]<=r.d)v=p[1];else break}return v})}:null;
+      priceChart($('#pc'),rows,{mode,volume:true,smas:[{y:s50.slice(off),color:'#2f6fdb'},{y:s200.slice(off),color:'#9b59d0'}],ovl});
+      const lk=$('#ovlk');if(lk)lk.innerHTML=ovl?'<span style="color:#e08a1e">▬</span> EPS, trailing 12 months (right axis; steps at each result date)':'';
+      document.querySelectorAll('#ovl button').forEach(b=>b.classList.toggle('on',b.dataset.o===ovk));
       try{const bi=Math.max(0,all.length-rows.length-1),a0=all[bi],a1=all[all.length-1],ch=a1.c/a0.c-1,yrs=(new Date(a1.d)-new Date(a0.d))/31557600000;
         const cg=(range==='All'||range==='3Y')&&yrs>1.05?` &nbsp;·&nbsp; CAGR <b class="${cls(ch)}">${T.pct(((a1.c/a0.c)**(1/yrs)-1)*100)}</b>`:'';
         const hi=Math.max(...rows.map(r=>r.h??r.c)),lo=Math.min(...rows.map(r=>r.l??r.c));
@@ -3840,7 +3861,9 @@ async function stock(s,tab){
       document.querySelectorAll('#mode button').forEach(b=>{b.classList.toggle('on',b.dataset.m===mode);if(b.dataset.m==='candle'&&!hasOHLC){b.disabled=true;b.title='No open/high/low data'}})};
     document.querySelectorAll('#rng button').forEach(b=>b.onclick=()=>{range=b.dataset.r;drawP()});
     document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;drawP()});
+    document.querySelectorAll('#ovl button').forEach(b=>b.onclick=()=>{if(b.disabled)return;ovk=ovk===b.dataset.o?null:b.dataset.o;drawP()});
     drawP();
+    epsSeries(s).then(e=>{if(!e||!e.length||!$('#ovl'))return;EPS=e;const b=document.querySelector('#ovl button[data-o="eps"]');if(b){b.disabled=false;b.title='Earnings per share (trailing 12 months) on the right axis'}}).catch(()=>{});
   }
   countUps(view);
   liveApply(s,price);
