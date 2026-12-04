@@ -1100,3 +1100,9 @@ body.sbc .top .topnav .t{display:inline}
 .top .topnav a.on,.top .topnav a.on:hover{background:var(--bg);color:var(--t);border-color:var(--b);border-bottom-color:var(--brand)}
 .top .topnav a[data-k=about],.top .topnav a[data-k=contact]{margin-left:0}
 @media(max-width:860px){.top .brand{order:1}.top #acct,body.sbc .top #acct{order:2;margin-left:auto}.top .modesw,body.sbc .top .modesw{order:3}.top,body.sbc .top{padding:8px 12px 0}.top .searchbox,body.sbc .top .searchbox{order:5;flex:1 0 100%;width:100%;margin:0}.top .topnav,body.sbc .top .topnav{order:6}.top .topnav a{padding:10px 13px;font-size:13.5px}.top #acct .t{display:none}}
+
+/* ---- simple, no motion: no page or card animations, no hover lift ---- */
+*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.tape .tr{animation:tick 90s linear infinite!important}
+.skel,.sk{animation:shimmer 1.2s linear infinite!important}
+.card:hover,.topnav a:hover,button:hover{transform:none!important}
