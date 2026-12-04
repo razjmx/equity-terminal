@@ -1,0 +1,76 @@
+"""Step 1 of the 8-quarter results build (Nifty 50 only).
+Pulls NSE's own results feed (the one behind the Financial Results tab) for every Nifty 50 stock and saves the raw answer to data/nsefin_raw/SYMBOL.json,
+then writes data/probe/nsefin_log.txt describing what came back (shape, number of quarters, dates). Nothing on the site uses these files yet;
+step 2 turns them into data/nsefin/SYMBOL.json once the shape is confirmed."""
+import json, os, re, time
+from curl_cffi import requests
+
+RAW = "data/nsefin_raw"; LOGD = "data/probe"
+os.makedirs(RAW, exist_ok=True); os.makedirs(LOGD, exist_ok=True)
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"
+FALLBACK = "ADANIENT ADANIPORTS APOLLOHOSP ASIANPAINT AXISBANK BAJAJ-AUTO BAJFINANCE BAJAJFINSV BEL BHARTIARTL CIPLA COALINDIA DRREDDY EICHERMOT ETERNAL GRASIM HCLTECH HDFCBANK HDFCLIFE HINDALCO HINDUNILVR ICICIBANK INDIGO INFY ITC JIOFIN JSWSTEEL KOTAKBANK LT M&M MARUTI NESTLEIND NTPC ONGC POWERGRID RELIANCE SBILIFE SBIN SHRIRAMFIN SUNPHARMA TATACONSUM TATAMOTORS TATASTEEL TCS TECHM TITAN TRENT ULTRACEMCO WIPRO".split()
+LOG = []
+
+
+def log(*a):
+    s = " ".join(str(x) for x in a); print(s, flush=True); LOG.append(s)
+
+
+def session(host):
+    S = requests.Session(impersonate="chrome124")
+    S.headers.update({"User-Agent": UA, "Accept": "application/json, text/plain, */*", "Accept-Language": "en-US,en;q=0.9",
+                      "Referer": f"https://{host}/get-quote/equity/TCS/Tata-Consultancy-Services-Limited"})
+    for u in (f"https://{host}/", f"https://{host}/get-quote/equity/TCS/Tata-Consultancy-Services-Limited"):
+        try: S.get(u, timeout=25)
+        except Exception as e: log("warm", u, type(e).__name__)
+        time.sleep(1.2)
+    return S
+
+
+def outline(o, d=0, maxd=4):
+    if d > maxd: return "…"
+    if isinstance(o, dict): return {k: outline(v, d + 1, maxd) for k, v in list(o.items())[:40]}
+    if isinstance(o, list): return [f"list[{len(o)}]", outline(o[0], d + 1, maxd)] if o else []
+    return str(o)[:80]
+
+
+def nifty50(S):
+    try:
+        r = S.get("https://www.nseindia.com/api/equity-stockIndices?index=NIFTY%2050", timeout=30)
+        syms = [x["symbol"] for x in r.json()["data"] if x.get("symbol") and x.get("priority") != 1 and x["symbol"] != "NIFTY 50"]
+        if len(syms) >= 45: return syms
+    except Exception as e: log("index list failed", type(e).__name__)
+    return FALLBACK
+
+
+def main():
+    host = "www.nseindia.in"
+    S = session(host)
+    try: names = nifty50(S)
+    except Exception: names = FALLBACK
+    log("symbols:", len(names), names[:5], "…")
+    base = f"https://{host}/api/NextApi/apiClient/GetQuoteApi?functionName=getIntegratedFilingData&symbol="
+    ok = 0
+    for i, sym in enumerate(names):
+        got = None
+        for t in range(3):
+            try:
+                r = S.get(base + requests.utils.quote(sym, safe=""), timeout=45)
+                if r.status_code == 200: got = r.json(); break
+                log(f"{sym}: HTTP {r.status_code}")
+            except Exception as e:
+                log(f"{sym}: {type(e).__name__}")
+            time.sleep(2 + 2 * t)
+            if t == 1: S = session(host)
+        if got is None: continue
+        json.dump(got, open(f"{RAW}/{sym.replace('&','_')}.json", "w"), ensure_ascii=False, separators=(",", ":"))
+        ok += 1
+        if i < 2:
+            log(f"--- {sym} outline:", json.dumps(outline(got), ensure_ascii=False)[:3500])
+        time.sleep(0.7)
+    log(f"Nifty results raw: {ok} of {len(names)} saved")
+    open(f"{LOGD}/nsefin_log.txt", "w").write("\n".join(LOG))
+
+
+if __name__ == "__main__":
+    main()
