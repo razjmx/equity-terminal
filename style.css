@@ -721,40 +721,8 @@ table.cmpt .cd{display:inline-block;width:9px;height:9px;border-radius:50%;margi
 table.cmpt td.cbest{background:var(--brand2);font-weight:700}
 table.cmpt .cx{border:0;background:transparent;color:var(--m);cursor:pointer;font-size:15px;padding:0 2px}
 #shbody .shcard{max-width:none;margin-left:0;margin-right:0}
-/* ---- left sidebar from top to bottom (desktop) ---- */
+/* sidebar layout retired: the menu is now a top tab bar (see end of file) */
 @media(min-width:861px){
- .top{position:fixed;left:0;top:0;bottom:0;width:224px;height:100vh;box-sizing:border-box;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:8px;padding:14px 12px;border-right:1px solid var(--edge);border-bottom:0;z-index:70;overflow:visible}
- .top::after{display:none}
- .top .brand{order:1;padding:2px 4px 6px;font-size:16px}
- .top .sbtog{order:1;position:absolute;top:14px;right:12px;width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--m);border-radius:8px;cursor:pointer}
- .top .sbtog:hover{background:var(--bg);color:var(--t)}
- .top .searchbox{order:2;flex:none;width:auto;margin:6px 0 4px;max-width:none;position:relative;transform:none}
- .top .searchbox #search{width:100%;height:38px;border-radius:10px;padding:0 12px;box-shadow:none}
- .top .sgl{min-width:280px;z-index:90}
- .top .topnav{position:relative;order:3;left:auto;top:auto;z-index:auto;width:auto;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;flex-direction:column;gap:2px;margin:0;max-width:none;padding:0;background:transparent;box-shadow:none;border:0!important;border-radius:0}
- .top .topnav a{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;font-size:14px;transform:none;white-space:nowrap}
- .top .topnav a:hover{transform:none;background:var(--bg)}
- .top .topnav a.on:hover{background:transparent}
- .top .topnav .ni{flex:none}
- .top .topnav .nl{font-size:11.5px;font-weight:600;color:var(--m);letter-spacing:.04em;margin:12px 0 4px 12px;text-transform:uppercase}
- .topnav .pill{left:0!important;right:0;width:auto!important;border-radius:10px;top:0;height:0;box-shadow:none;transition:top .3s cubic-bezier(.4,.8,.2,1),height .3s}
- .top .brk{display:none}
- .top .quote{order:4;flex:none;margin:0;text-align:left;display:block;animation:none}
- .top .qbtn{width:100%;height:auto;padding:10px 12px;border:0;border-radius:10px;background:transparent;justify-content:flex-start;font-size:14px;font-weight:500;color:var(--m);gap:11px}
- .top .qbtn:hover{background:var(--bg);color:var(--t)}
- .top .ql{display:inline}
- .top #acct{order:5;width:100%;height:auto;margin:0;padding:10px 12px;border:0!important;border-top:1px solid var(--edge)!important;border-radius:0 0 10px 10px;background:transparent;display:flex;align-items:center;gap:11px;justify-content:flex-start;font-size:14px;color:var(--t)}
- .top #acct:hover{background:var(--bg)}
- #acpanel{left:236px;right:auto;top:auto;bottom:14px}
- .layout{padding-left:224px}
- .tape{margin-left:224px;top:0}
- body.sbc .top{width:64px;padding:14px 8px}
- body.sbc .layout{padding-left:64px}body.sbc .tape{margin-left:64px}
- body.sbc .top .brand span,body.sbc .top .searchbox,body.sbc .top .topnav .t,body.sbc .top .topnav .nl,body.sbc .top .ql,body.sbc .top #acct .t{display:none}
- body.sbc .top .sbtog{position:static;order:1;align-self:center}
- body.sbc .top .brand{justify-content:center;padding:2px 0}
- body.sbc .top .topnav a,body.sbc .top .qbtn,body.sbc .top #acct{justify-content:center;padding:10px 0}
- body.sbc .top .topnav .nl{display:none}
  .ofl3{grid-template-columns:118px minmax(0,1fr) 62px;gap:12px}
  .mk{gap:14px}
 }
@@ -1107,3 +1075,28 @@ body.sbc .top .modesw button[data-m="m"]::before{content:"MF"}
 #acct .av{width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex:none;overflow:hidden;line-height:1}
 #acct .av.img{background:var(--brand2)}#acct .av img{width:100%;height:100%;object-fit:cover;display:block}
 button.icon#acct .av{width:26px;height:26px}
+
+/* ---- top tab bar (replaces the left sidebar) ---- */
+.top,body.sbc .top{position:sticky;top:0;left:auto;bottom:auto;width:auto;height:auto;min-height:0;box-sizing:border-box;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 24px 0;border-right:0;border-bottom:1px solid var(--b);overflow:visible;z-index:60}
+.top::after{display:none}
+.layout,body.sbc .layout{padding-left:0}
+.tape,body.sbc .tape{margin-left:0}
+.top .sbtog,.top .brk,.top .quote{display:none}
+.top .brand{order:1;padding:0;font-size:18px}
+body.sbc .top .brand span{display:inline}
+.top .modesw,body.sbc .top .modesw{order:2;display:inline-flex;flex-direction:row;width:auto;flex:0 0 auto;padding:3px;border-radius:999px}
+.modesw button,body.sbc .top .modesw button{flex:none;font-size:13px;padding:7px 16px;min-height:0;border-radius:999px}
+body.sbc .top .modesw button::before{content:none}
+.top .searchbox,body.sbc .top .searchbox{order:3;display:block;margin:0 0 0 auto;flex:0 1 340px;width:340px;max-width:100%;position:relative}
+.top .searchbox #search{height:38px;border-radius:10px;padding:0 14px;box-shadow:none}
+.top #acct,body.sbc .top #acct{order:4;width:auto;height:38px;margin:0;padding:0 12px;border:1px solid var(--b)!important;border-radius:10px;background:var(--p);display:flex;align-items:center;gap:8px;justify-content:center}
+.top #acct .t,body.sbc .top #acct .t{display:inline}
+#acpanel{left:auto;right:18px;top:60px;bottom:auto}
+.top .topnav,body.sbc .top .topnav{order:5;flex:1 0 100%;position:relative;display:flex;flex-direction:row;align-items:flex-end;gap:4px;margin:6px 0 0;padding:0;max-width:none;overflow-x:auto;overflow-y:hidden;background:transparent;border:0!important;border-radius:0;box-shadow:none}
+.top .topnav .pill,.top .topnav .nl,.top .topnav .ni{display:none!important}
+.top .topnav a,body.sbc .top .topnav a{display:inline-flex;align-items:center;padding:11px 18px;margin-bottom:-1px;border:1px solid transparent;border-bottom:3px solid transparent;border-radius:10px 10px 0 0;background:transparent;color:var(--m);font-size:14.5px;font-weight:600;white-space:nowrap;transform:none;justify-content:flex-start}
+body.sbc .top .topnav .t{display:inline}
+.top .topnav a:hover{background:var(--bg);color:var(--t);transform:none}
+.top .topnav a.on,.top .topnav a.on:hover{background:var(--bg);color:var(--t);border-color:var(--b);border-bottom-color:var(--brand)}
+.top .topnav a[data-k=about],.top .topnav a[data-k=contact]{margin-left:0}
+@media(max-width:860px){.top .brand{order:1}.top #acct,body.sbc .top #acct{order:2;margin-left:auto}.top .modesw,body.sbc .top .modesw{order:3}.top,body.sbc .top{padding:8px 12px 0}.top .searchbox,body.sbc .top .searchbox{order:5;flex:1 0 100%;width:100%;margin:0}.top .topnav,body.sbc .top .topnav{order:6}.top .topnav a{padding:10px 13px;font-size:13.5px}.top #acct .t{display:none}}
