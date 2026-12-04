@@ -1,6 +1,8 @@
 name: Nifty 50 results (8 quarters)
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "30 14 * * 1-5"   # 20:00 IST weekdays
 
 permissions:
   contents: write
@@ -17,12 +19,15 @@ jobs:
       - run: pip install curl_cffi
       - name: Fetch Nifty 50 results from NSE
         run: python scripts/fetch_nifty_results.py
+      - name: Build site files
+        if: always()
+        run: python scripts/build_nifty_results.py
       - name: Commit data
         if: always()
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add data/nsefin_raw data/probe
+          git add data/nsefin_raw data/nsefin data/probe
           git commit -m "Nifty 50 results raw" || echo "No changes"
           for i in 1 2 3 4 5; do
             git pull --rebase && git push && break
