@@ -1106,3 +1106,8 @@ body.sbc .top .topnav .t{display:inline}
 .tape .tr{animation:tick 90s linear infinite!important}
 .skel,.sk{animation:shimmer 1.2s linear infinite!important}
 .card:hover,.topnav a:hover,button:hover{transform:none!important}
+
+/* tabs: no grey box, just text with a green underline on the active one */
+.top .topnav a:hover{background:transparent;color:var(--t)}
+.top .topnav a.on,.top .topnav a.on:hover{background:transparent;border-color:transparent;border-bottom-color:var(--brand);border-radius:0;color:var(--t)}
+.top .topnav a{border-radius:0}
