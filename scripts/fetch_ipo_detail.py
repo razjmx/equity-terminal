@@ -102,6 +102,30 @@ def series_of(r):
     return "SME" if re.search("sme", " ".join(str(r.get(k) or "") for k in ("segment", "series", "securityType")), re.I) else "EQ"
 
 
+def groww_list():
+    """Groww's IPO list page: listing prices for listed IPOs, and IPOs that have closed but are not listed yet (NSE drops those from its lists)."""
+    try:
+        r = S.get("https://groww.in/ipo", timeout=40)
+        m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', r.text, re.S)
+        pp = json.loads(m.group(1))["props"]["pageProps"]
+    except Exception as e:
+        print("Groww list failed:", type(e).__name__); return []
+    rows = []
+    for x in pp.get("closedDataList") or []:
+        sy = x.get("symbol")
+        if not sy: continue
+        lt = x.get("listingTimestamp")
+        try: lt = (dt.datetime.fromtimestamp(int(lt) / 1000, dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d")
+        except Exception: lt = None
+        rows.append({"s": sy, "n": x.get("companyName"), "sme": str(x.get("isSme")).lower() == "true", "ip": fnum(x.get("issuePrice")),
+                     "lp": fnum(x.get("listingPrice")), "l": str(x.get("isListed")).lower() == "true", "o": x.get("openingDate"),
+                     "c": x.get("closingDate"), "a": (x.get("allotmentDate") or "")[:10] or None, "lt": lt, "x": fnum(x.get("overallSubscription"))})
+    if rows:
+        os.makedirs("data/mkt", exist_ok=True)
+        json.dump({"at": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"), "rows": rows}, open("data/mkt/ipo_groww_list.json", "w"), ensure_ascii=False, separators=(",", ":"))
+    return rows
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     d = json.load(open("data/mkt/ipo.json"))
@@ -113,6 +137,10 @@ def main():
         if r.get("securityType") in ("Equity", "SME") and not re.match(r"\d", r.get("symbol") or "") and n < PAST_MAX:
             todo.append(r); n += 1
     warm()
+    today = IST_DAY
+    for g in groww_list():
+        if not g["l"] and g.get("c") and g["c"] <= today and (dt.date.fromisoformat(today) - dt.date.fromisoformat(g["c"])).days <= 14:
+            todo.append({"symbol": g["s"], "securityType": "SME" if g["sme"] else "Equity"})
     ok = 0
     for r in todo:
         s = r.get("symbol")
