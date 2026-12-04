@@ -46,7 +46,7 @@ def nifty50(S):
 def main():
     host = "www.nseindia.in"
     S = session(host)
-    try: names = nifty50(S)
+    try: names = nifty50(session("www.nseindia.com"))
     except Exception: names = FALLBACK
     log("symbols:", len(names), names[:5], "…")
     base = f"https://{host}/api/NextApi/apiClient/GetQuoteApi?functionName=getIntegratedFilingData&symbol="
