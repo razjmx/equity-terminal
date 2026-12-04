@@ -3851,7 +3851,7 @@ async function stock(s,tab){
     const drawP=()=>{const days={'3M':63,'6M':126,'1Y':252,'3Y':756,'All':1e9}[range];const rows=all.slice(-days),off=all.length-rows.length;
       const ovl=ovk==='eps'&&EPS?{label:'EPS (TTM)',color:'#e08a1e',y:rows.map(r=>{let v=null;for(const p of EPS){if(p[0]<=r.d)v=p[1];else break}return v})}:null;
       priceChart($('#pc'),rows,{mode,volume:true,smas:[{y:s50.slice(off),color:'#2f6fdb'},{y:s200.slice(off),color:'#9b59d0'}],ovl});
-      const lk=$('#ovlk');if(lk)lk.innerHTML=ovl?'<span style="color:#e08a1e">▬</span> EPS, trailing 12 months (right axis; steps at each result date)':'';
+      const lk=$('#ovlk');if(lk)lk.innerHTML=ovl?'<span style="color:#e08a1e">▬</span> EPS, trailing 12 months (right axis)':'<span style="color:#e08a1e;opacity:.45">▬</span> <span style="opacity:.6">EPS '+(EPS?'(hidden)':'(not available)')+'</span>';
       document.querySelectorAll('#ovl button').forEach(b=>b.classList.toggle('on',b.dataset.o===ovk));
       try{const bi=Math.max(0,all.length-rows.length-1),a0=all[bi],a1=all[all.length-1],ch=a1.c/a0.c-1,yrs=(new Date(a1.d)-new Date(a0.d))/31557600000;
         const cg=(range==='All'||range==='3Y')&&yrs>1.05?` &nbsp;·&nbsp; CAGR <b class="${cls(ch)}">${T.pct(((a1.c/a0.c)**(1/yrs)-1)*100)}</b>`:'';
@@ -3863,7 +3863,7 @@ async function stock(s,tab){
     document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;drawP()});
     document.querySelectorAll('#ovl button').forEach(b=>b.onclick=()=>{if(b.disabled)return;ovk=ovk===b.dataset.o?null:b.dataset.o;drawP()});
     drawP();
-    epsSeries(s).then(e=>{if(!e||!e.length||!$('#ovl'))return;EPS=e;const b=document.querySelector('#ovl button[data-o="eps"]');if(b){b.disabled=false;b.title='Earnings per share (trailing 12 months) on the right axis'}}).catch(()=>{});
+    epsSeries(s).then(e=>{if(!e||!e.length||!$('#ovl'))return;EPS=e;ovk='eps';const b=document.querySelector('#ovl button[data-o="eps"]');if(b){b.disabled=false;b.title='Earnings per share (trailing 12 months) on the right axis'}drawP()}).catch(()=>{});
   }
   countUps(view);
   liveApply(s,price);
