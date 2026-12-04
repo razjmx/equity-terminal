@@ -1,32 +1,130 @@
-   OK results_tcs: 162 rows, 124472 bytes
-   OK compare_tcs: 5 rows, 9131 bytes
-   OK results_all: 3816 rows, 2907077 bytes
-   OK results_range: 18 rows, 13627 bytes
-[chrome124 / warm=live] control_ipo=200 results_tcs=200 compare_tcs=200 results_all=200 results_range=200
-   OK results_tcs: 162 rows, 124472 bytes
-   OK compare_tcs: 5 rows, 9131 bytes
-   OK results_all: 3816 rows, 2907077 bytes
-   OK results_range: 18 rows, 13627 bytes
-[chrome124 / warm=filings] control_ipo=200 results_tcs=200 compare_tcs=200 results_all=200 results_range=200
-   OK results_tcs: 162 rows, 124472 bytes
-   OK compare_tcs: 5 rows, 9131 bytes
-   OK results_all: 3816 rows, 2907077 bytes
-   OK results_range: 18 rows, 13627 bytes
-[chrome124 / warm=home] control_ipo=200 results_tcs=200 compare_tcs=200 results_all=200 results_range=200
-working config: ('chrome124', 'live')
-=== results_tcs: 162 rows ===
-   period ends: ['30-Jun-2005', '30-Jun-2006', '30-Jun-2007', '30-Jun-2008', '30-Jun-2009', '30-Jun-2010', '30-Jun-2011', '30-Jun-2012', '30-Jun-2013', '30-Jun-2014', '30-Jun-2015', '30-Jun-2016', '30-Jun-2017', '30-Jun-2018', '30-Jun-2019', '30-Jun-2020', '30-Jun-2021', '30-Jun-2022', '30-Jun-2023', '30-Jun-2024', '30-Sep-2005', '30-Sep-2006', '30-Sep-2007', '30-Sep-2008', '30-Sep-2009', '30-Sep-2010', '30-Sep-2011', '30-Sep-2012', '30-Sep-2013', '30-Sep-2014', '30-Sep-2015', '30-Sep-2016', '30-Sep-2017', '30-Sep-2018', '30-Sep-2019', '30-Sep-2020', '30-Sep-2021', '30-Sep-2022', '30-Sep-2023', '30-Sep-2024']
-   keys: ['audited', 'bank', 'broadCastDate', 'companyName', 'consolidated', 'cumulative', 'difference', 'exchdisstime', 'filingDate', 'financialYear', 'format', 'fromDate', 'indAs', 'industry', 'isin', 'oldNewFlag', 'params', 'period', 'reInd', 'relatingTo', 'resultDescription', 'resultDetailedDataLink', 'seqNumber', 'symbol', 'toDate', 'xbrl']
-   first row: {"audited": "Audited", "bank": "N", "broadCastDate": "09-Jan-2025 21:39:43", "companyName": "Tata Consultancy Services Limited", "consolidated": "Consolidated", "cumulative": "Non-cumulative", "difference": "00:00:23", "exchdisstime": "09-Jan-2025 21:40:06", "filingDate": "09-Jan-2025 21:39", "financialYear": "01-Apr-2024 To 31-Mar-2025", "format": "New", "fromDate": "01-Oct-2024", "indAs": "Ind-AS New", "industry": "-", "isin": "INE467B01029", "oldNewFlag": "N", "params": "01-Oct-202431-Dec-2024Q3ANNCNETCS", "period": "Quarterly", "reInd": "N", "relatingTo": "Third Quarter", "resultDescription": null, "resultDetailedDataLink": null, "seqNumber": "1189599", "symbol": "TCS", "toDate": "31-Dec-2024", "xbrl": "https://nsearchives.nseindia.in/corporate/xbrl/INDAS_117182_1341298_09012025093940.xml"}
-=== compare_tcs: 5 rows ===
-   period ends: ['30-JUN-2024', '30-SEP-2024', '31-DEC-2023', '31-DEC-2024', '31-MAR-2024']
-   keys: ['re_amt_grs_np_asst', 're_bal_rbi_oth_bnk_funds', 're_basic_eps', 're_basic_eps_for_cont_dic_opr', 're_bsc_eps_bfr_exi', 're_cap_ade_rat', 're_cet_1_ret', 're_con_pro_loss', 're_create_dt', 're_curr_tax', 're_debt_eqt_rat', 're_debt_rdmption', 're_debt_ser_cov', 're_deff_tax', 're_depr_und_exp', 're_desc_note_fin', 're_desc_note_seg', 're_dil_eps_bfr_exi', 're_dilut_eps_for_cont_dic_opr', 're_diluted_eps', 're_excepn_items', 're_excepn_items_new', 're_extraord_items', 're_face_val', 're_face_value_debt', 're_from_dt', 're_goi_per_shhd', 're_grs_npa', 're_grs_npa_per', 're_inc_dre_sttr', 're_income_inv', 're_int_dis_adv_bills', 're_int_earned', 're_int_expd', 're_int_new', 're_int_ser_cov', 're_minority_int', 're_net_profit', 're_net_sale', 're_notes_to_ac', 're_oper_exp', 're_oper_exp_bef_pro_cont', 're_oth', 're_oth_exp', 're_oth_inc', 're_oth_inc_new', 're_oth_oper_exp', 're_oth_pro_cont', 're_oth_tot_exp', 're_paid_debt', 're_pdup', 're_per_grs_npa', 're_pro_aft_int_bef_excep', 're_pro_los_frm_dis_opr', 're_pro_loss_bef_tax', 're_pro_loss_bef_tax_sum', 're_prolos_dis_opr_aftr_tax', 're_proloss_ord_act', 're_prov_emp_pay', 're_pur_trd_goods', 're_rawmat_consump', 're_remarks', 're_res_reval', 're_res_type', 're_ret_asset', 're_seg_remarks', 're_seq_num', 're_share_associate', 're_staff_cost', 're_tax', 're_tax_expens_of_dis_opr', 're_to_dt', 're_tot_exp_exc_pro_cont', 're_tot_inc', 're_total_inc']
-   first row: {"re_amt_grs_np_asst": null, "re_bal_rbi_oth_bnk_funds": null, "re_basic_eps": null, "re_basic_eps_for_cont_dic_opr": "32.71", "re_bsc_eps_bfr_exi": null, "re_cap_ade_rat": null, "re_cet_1_ret": null, "re_con_pro_loss": "1183200", "re_create_dt": "09-JAN-2025", "re_curr_tax": "363800", "re_debt_eqt_rat": null, "re_debt_rdmption": null, "re_debt_ser_cov": null, "re_deff_tax": "3900", "re_depr_und_exp": "112500", "re_desc_note_fin": "-", "re_desc_note_seg": "-", "re_dil_eps_bfr_exi": null, "re_dilut_eps_for_cont_dic_opr": "32.71", "re_diluted_eps": null, "re_excepn_items": null, "re_excepn_items_new": "0", "re_extraord_items": null, "re_face_val": "1", "re_face_value_debt": null, "re_from_dt": "01-OCT-2024", "re_goi_per_shhd": null, "re_grs_npa": null, "re_grs_npa_per": null, "re_inc_dre_sttr": "0", "re_income_inv": null, "re_int_dis_adv_bills": null, "re_int_earned": null, "re_int_expd": null, "re_int_new": "21100", "re_int_ser_cov": null, "re_minority_int": null, "re_net_profit": "1183200", "re_net_sale": "5388300", "re_notes_to_ac": "", "re_oper_exp": null, "re_oper_exp_bef_pro_cont": null, "re_oth": null, "re_oth_exp": "1254300", "re_oth_inc": null, "re_oth_inc_new": "211800", "re_oth_oper_exp": null, "re_oth_pro_cont": null, "re_oth_tot_exp": "4049200", "re_paid_debt": null, "re_pdup": "36200", "re_per_grs_npa": null, "re_pro_aft_int_bef_excep": null, "re_pro_los_frm_dis_opr": "0", "re_pro_loss_bef_tax": "1550900", "re_pro_loss_bef_tax_sum": null, "re_prolos_dis_opr_aftr_t
-=== results_all: 3816 rows ===
-   period ends: ['31-Dec-2024']
-   keys: ['audited', 'bank', 'broadCastDate', 'companyName', 'consolidated', 'cumulative', 'difference', 'exchdisstime', 'filingDate', 'financialYear', 'format', 'fromDate', 'indAs', 'industry', 'isin', 'oldNewFlag', 'params', 'period', 'reInd', 'relatingTo', 'resultDescription', 'resultDetailedDataLink', 'seqNumber', 'symbol', 'toDate', 'xbrl']
-   first row: {"audited": "Un-Audited", "bank": "N", "broadCastDate": "30-Jul-2026 17:17:53", "companyName": "V.S.T Tillers Tractors Limited", "consolidated": "Consolidated", "cumulative": "Non-cumulative", "difference": "00:00:49", "exchdisstime": "30-Jul-2026 17:18:42", "filingDate": "30-Jul-2026 17:17", "financialYear": "01-Apr-2024 To 31-Mar-2025", "format": "New", "fromDate": "01-Oct-2024", "indAs": "Ind-AS New", "industry": "-", "isin": "INE764D01017", "oldNewFlag": "N", "params": "01-Oct-202431-Dec-2024Q3UNNCNEVSTTILLERS", "period": "Quarterly", "reInd": "N", "relatingTo": "Third Quarter", "resultDescription": null, "resultDetailedDataLink": null, "seqNumber": "1197616", "symbol": "VSTTILLERS", "toDate": "31-Dec-2024", "xbrl": "https://nsearchives.nseindia.in/corporate/xbrl/INDAS_121277_1705282_30072026051753.xml"}
-=== results_range: 18 rows ===
-   period ends: ['30-Jun-2023', '30-Jun-2024', '30-Sep-2023', '30-Sep-2024', '31-Dec-2022', '31-Dec-2023', '31-Dec-2024', '31-Mar-2023', '31-Mar-2024']
-   keys: ['audited', 'bank', 'broadCastDate', 'companyName', 'consolidated', 'cumulative', 'difference', 'exchdisstime', 'filingDate', 'financialYear', 'format', 'fromDate', 'indAs', 'industry', 'isin', 'oldNewFlag', 'params', 'period', 'reInd', 'relatingTo', 'resultDescription', 'resultDetailedDataLink', 'seqNumber', 'symbol', 'toDate', 'xbrl']
-   first row: {"audited": "Audited", "bank": "N", "broadCastDate": "09-Jan-2025 21:39:43", "companyName": "Tata Consultancy Services Limited", "consolidated": "Consolidated", "cumulative": "Non-cumulative", "difference": "00:00:23", "exchdisstime": "09-Jan-2025 21:40:06", "filingDate": "09-Jan-2025 21:39", "financialYear": "01-Apr-2024 To 31-Mar-2025", "format": "New", "fromDate": "01-Oct-2024", "indAs": "Ind-AS New", "industry": "-", "isin": "INE467B01029", "oldNewFlag": "N", "params": "01-Oct-202431-Dec-2024Q3ANNCNETCS", "period": "Quarterly", "reInd": "N", "relatingTo": "Third Quarter", "resultDescription": null, "resultDetailedDataLink": null, "seqNumber": "1189599", "symbol": "TCS", "toDate": "31-Dec-2024", "xbrl": "https://nsearchives.nseindia.in/corporate/xbrl/INDAS_117182_1341298_09012025093940.xml"}
+=== TCS: 162 filings; newest 8 ===
+   31-Dec-2024 Consolidated Audited Non-cumulative filed 09-Jan-2025 21:39 xbrl=Y
+   31-Dec-2024 Non-Consolidated Audited Non-cumulative filed 09-Jan-2025 21:36 xbrl=Y
+   30-Sep-2024 Consolidated Audited Non-cumulative filed 10-Oct-2024 18:59 xbrl=Y
+   30-Sep-2024 Non-Consolidated Audited Non-cumulative filed 10-Oct-2024 18:58 xbrl=Y
+   30-Jun-2024 Consolidated Audited Non-cumulative filed 11-Jul-2024 20:10 xbrl=Y
+   30-Jun-2024 Non-Consolidated Audited Non-cumulative filed 11-Jul-2024 20:06 xbrl=Y
+   31-Mar-2024 Non-Consolidated Audited Non-cumulative filed 12-Apr-2024 21:04 xbrl=Y
+   31-Mar-2024 Consolidated Audited Non-cumulative filed 12-Apr-2024 21:01 xbrl=Y
+=== RELIANCE: 130 filings; newest 8 ===
+   31-Dec-2024 Non-Consolidated Un-Audited Non-cumulative filed 16-Jan-2025 20:20 xbrl=Y
+   31-Dec-2024 Consolidated Un-Audited Non-cumulative filed 16-Jan-2025 20:15 xbrl=Y
+   30-Sep-2024 Consolidated Un-Audited Non-cumulative filed 14-Oct-2024 19:32 xbrl=Y
+   30-Sep-2024 Non-Consolidated Un-Audited Non-cumulative filed 14-Oct-2024 19:29 xbrl=Y
+   30-Jun-2024 Non-Consolidated Un-Audited Non-cumulative filed 19-Jul-2024 19:33 xbrl=Y
+   30-Jun-2024 Consolidated Un-Audited Non-cumulative filed 19-Jul-2024 19:31 xbrl=Y
+   31-Mar-2024 Consolidated Audited Non-cumulative filed 22-Apr-2024 19:47 xbrl=Y
+   31-Mar-2024 Non-Consolidated Audited Non-cumulative filed 22-Apr-2024 19:40 xbrl=Y
+=== HDFCBANK: 103 filings; newest 8 ===
+   31-Dec-2024 Consolidated Un-Audited Non-cumulative filed 23-Jan-2025 12:27 xbrl=Y
+   31-Dec-2024 Non-Consolidated Un-Audited Non-cumulative filed 23-Jan-2025 12:25 xbrl=Y
+   30-Sep-2024 Consolidated Un-Audited Non-cumulative filed 20-Oct-2024 12:14 xbrl=Y
+   30-Sep-2024 Non-Consolidated Un-Audited Non-cumulative filed 20-Oct-2024 12:13 xbrl=Y
+   30-Jun-2024 Consolidated Un-Audited Non-cumulative filed 21-Jul-2024 12:48 xbrl=Y
+   30-Jun-2024 Non-Consolidated Un-Audited Non-cumulative filed 21-Jul-2024 12:46 xbrl=Y
+   31-Mar-2024 Consolidated Audited Non-cumulative filed 21-Apr-2024 15:58 xbrl=Y
+   31-Mar-2024 Non-Consolidated Audited Non-cumulative filed 21-Apr-2024 12:27 xbrl=Y
+=== ITC: 107 filings; newest 8 ===
+   31-Dec-2024 Consolidated Un-Audited Non-cumulative filed 06-Feb-2025 19:20 xbrl=Y
+   31-Dec-2024 Non-Consolidated Un-Audited Non-cumulative filed 06-Feb-2025 19:15 xbrl=Y
+   30-Sep-2024 Consolidated Un-Audited Non-cumulative filed 24-Oct-2024 19:35 xbrl=Y
+   30-Sep-2024 Non-Consolidated Un-Audited Non-cumulative filed 24-Oct-2024 19:33 xbrl=Y
+   30-Jun-2024 Consolidated Un-Audited Non-cumulative filed 01-Aug-2024 16:30 xbrl=Y
+   30-Jun-2024 Non-Consolidated Un-Audited Non-cumulative filed 01-Aug-2024 16:27 xbrl=Y
+   31-Mar-2024 Consolidated Audited Non-cumulative filed 23-May-2024 17:03 xbrl=Y
+   31-Mar-2024 Non-Consolidated Audited Non-cumulative filed 23-May-2024 17:00 xbrl=Y
+=== SUZLON: 159 filings; newest 8 ===
+   31-Dec-2024 Consolidated Un-Audited Non-cumulative filed 28-Jan-2025 16:40 xbrl=Y
+   31-Dec-2024 Non-Consolidated Un-Audited Non-cumulative filed 28-Jan-2025 16:38 xbrl=Y
+   30-Sep-2024 Consolidated Un-Audited Non-cumulative filed 28-Oct-2024 18:13 xbrl=Y
+   30-Sep-2024 Non-Consolidated Un-Audited Non-cumulative filed 28-Oct-2024 18:11 xbrl=Y
+   30-Jun-2024 Consolidated Un-Audited Non-cumulative filed 22-Jul-2024 21:31 xbrl=Y
+   30-Jun-2024 Non-Consolidated Un-Audited Non-cumulative filed 22-Jul-2024 21:29 xbrl=Y
+   31-Mar-2024 Consolidated Audited Non-cumulative filed 24-May-2024 19:20 xbrl=Y
+   31-Mar-2024 Non-Consolidated Audited Non-cumulative filed 24-May-2024 19:18 xbrl=Y
+=== compare TCS: ends ['31-DEC-2023', '31-MAR-2024', '30-JUN-2024', '30-SEP-2024', '31-DEC-2024'] top-level keys: ['resCmpData', 'bankNonBnking']
+=== compare HDFCBANK: ends ['31-DEC-2023', '31-MAR-2024', '30-JUN-2024', '30-SEP-2024', '31-DEC-2024'] top-level keys: ['resCmpData', 'bankNonBnking']
+=== XBRL 31-Dec-2024 68849 bytes 200 https://nsearchives.nseindia.in/corporate/xbrl/INDAS_117182_1341298_09012025093940.xml
+start: <?xml version="1.0" encoding="UTF-8"?> <xbrli:xbrl xmlns:in-bse-fin="http://www.bseindia.com/xbrl/fin/2020-03-31/in-bse-fin" xmlns:in-bse-fin-roles="http://www.bseindia.com/xbrl/fin/2020-03-31/in-bse-fin-roles" xmlns:in-bse-fin-ent="http://www.bseindia.com/xbrl/fin/2020-03-31/in-bse-fin/in-bse-fin-ent" xmlns:in-bse-fin-type="http://www.bseindia.com/xbrl/fin/2020-03-31/in-bse-fin-types" xmlns:xbrld
+distinct data tags: 74
+   ScripCode [OneD] = 532540
+   Symbol [OneD] = TCS
+   MSEISymbol [OneD] = Notlisted
+   NameOfTheCompany [OneD] = Tata Consultancy Services Limited
+   ClassOfSecurity [OneD] = Equity
+   DateOfStartOfFinancialYear [OneD] = 2024-04-01
+   DateOfEndOfFinancialYear [OneD] = 2025-03-31
+   DateOfBoardMeetingWhenFinancialResultsWereApproved [OneD] = 2025-01-09
+   DateOnWhichPriorIntimationOfTheMeetingForConsideringFinancialResultsWasInformedToTheExchange [OneD] = 2024-12-31
+   DescriptionOfPresentationCurrency [OneD] = INR
+   LevelOfRoundingUsedInFinancialStatements [OneD] = Crores
+   ReportingQuarter [OneD] = Third quarter
+   StartTimeOfBoardMeeting [OneD] = 11:30:00
+   EndTimeOfBoardMeeting [OneD] = 16:00:00
+   DateOfStartOfBoardMeeting [OneD] = 2025-01-09
+   DateOfEndOfBoardMeeting [OneD] = 2025-01-09
+   DeclarationOfUnmodifiedOpinionOrStatementOnImpactOfAuditQualification [OneD] = Not applicable
+   IsCompanyReportingMultisegmentOrSingleSegment [OneD] = Multi segment
+   DateOfStartOfReportingPeriod [OneD] = 2024-10-01
+   DateOfEndOfReportingPeriod [OneD] = 2024-12-31
+   WhetherResultsAreAuditedOrUnaudited [OneD] = Audited
+   NatureOfReportStandaloneConsolidated [OneD] = Consolidated
+   RevenueFromOperations [OneD] = 639730000000.00
+   OtherIncome [OneD] = 12430000000.00
+   Income [OneD] = 652160000000.00
+   CostOfMaterialsConsumed [OneD] = 0.00
+   PurchasesOfStockInTrade [OneD] = 0.00
+   ChangesInInventoriesOfFinishedGoodsWorkInProgressAndStockInTrade [OneD] = 0.00
+   EmployeeBenefitExpense [OneD] = 359560000000.00
+   FinanceCosts [OneD] = 2340000000.00
+   DepreciationDepletionAndAmortisationExpense [OneD] = 13770000000.00
+   OtherExpenses [OneD] = 109830000000.00
+   Expenses [OneD] = 485500000000.00
+   ProfitBeforeExceptionalItemsAndTax [OneD] = 166660000000.00
+   ExceptionalItemsBeforeTax [OneD] = 0.00
+   ProfitBeforeTax [OneD] = 166660000000.00
+   CurrentTax [OneD] = 42170000000.00
+   DeferredTax [OneD] = 50000000.00
+   TaxExpense [OneD] = 42220000000.00
+   NetMovementInRegulatoryDeferralAccountBalancesRelatedToProfitOrLossAndTheRelatedDeferredTaxMovement [OneD] = 0.00
+   ProfitLossForPeriodFromContinuingOperations [OneD] = 124440000000.00
+   ProfitLossFromDiscontinuedOperationsBeforeTax [OneD] = 0.00
+   TaxExpenseOfDiscontinuedOperations [OneD] = 0.00
+   ProfitLossFromDiscontinuedOperationsAfterTax [OneD] = 0.00
+   ShareOfProfitLossOfAssociatesAndJointVenturesAccountedForUsingEquityMethod [OneD] = 0.00
+   ProfitLossForPeriod [OneD] = 124440000000.00
+   OtherComprehensiveIncomeNetOfTaxes [OneD] = -8200000000.00
+   ComprehensiveIncomeForThePeriod [OneD] = 116240000000.00
+   ProfitOrLossAttributableToOwnersOfParent [OneD] = 123800000000.00
+   ProfitOrLossAttributableToNonControllingInterests [OneD] = 640000000.00
+   ComprehensiveIncomeForThePeriodAttributableToOwnersOfParent [OneD] = 116040000000.00
+   ComprehensiveIncomeForThePeriodAttributableToOwnersOfParentNonControllingInterests [OneD] = 200000000.00
+   PaidUpValueOfEquityShareCapital [OneD] = 3620000000.00
+   FaceValueOfEquityShareCapital [OneD] = 1
+   BasicEarningsLossPerShareFromContinuingOperations [OneD] = 34.21
+   DilutedEarningsLossPerShareFromContinuingOperations [OneD] = 34.21
+   BasicEarningsLossPerShareFromDiscontinuedOperations [OneD] = 0.00
+   DilutedEarningsLossPerShareFromDiscontinuedOperations [OneD] = 0.00
+   BasicEarningsLossPerShareFromContinuingAndDiscontinuedOperations [OneD] = 34.21
+   DilutedEarningsLossPerShareFromContinuingAndDiscontinuedOperations [OneD] = 34.21
+   DescriptionOfOtherExpenses [OneOperatingExpenses01D] = Cost of equipment and software licences
+   SegmentRevenue [OneReportableSegmentRevenue01D] = 234810000000.00
+   DescriptionOfReportableSegment [OneReportableSegmentRevenue02D] = Communication, Media and Technology
+   SegmentRevenueFromOperations [OneD] = 639730000000.00
+   SegmentProfitLossBeforeTaxAndFinanceCosts [OneReportableSegmentResults01D] = 64030000000.00
+   SegmentFinanceCosts [OneD] = 2340000000.00
+   OtherUnallocableExpenditureNetOffUnAllocableIncome [OneD] = 1340000000.00
+   SegmentProfitBeforeTax [OneD] = 166660000000.00
+   SegmentAssets [OneReportableSegmentAssets01D] = 0.00
+   SegmentLiabilities [OneReportableSegmentLiabilities01I] = 0.00
+   AmountOfItemThatWillNotBeReclassifiedToProfitAndLoss [OneItemsThatWillNotBeReclassifiedToProfitAndLoss01D] = 410000000.00
+   IncomeTaxRelatingToItmesThatWillNotBeReclassifiedToProfitOrLoss [OneD] = 140000000.00
+   AmountOfItemThatWillBeReclassifiedToProfitAndLoss [OneItemsThatWillBeReclassifiedToProfitAndLoss01D] = -1330000000.00
+   IncomeTaxRelatingToItmesThatWillBeReclassifiedToProfitOrLoss [OneD] = -210000000.00
+contexts sample: ['FourD', 'FourItemsThatWillBeReclassifiedToProfitAndLoss01D', 'FourItemsThatWillBeReclassifiedToProfitAndLoss02D', 'FourItemsThatWillBeReclassifiedToProfitAndLoss03D', 'FourItemsThatWillBeReclassifiedToProfitAndLoss04D', 'FourItemsThatWillNotBeReclassifiedToProfitAndLoss01D', 'FourItemsThatWillNotBeReclassifiedToProfitAndLoss02D', 'FourOperatingExpenses01D', 'FourOperatingExpenses02D', 'FourReportableSegmentResults01D', 'FourReportableSegmentResults02D', 'FourReportableSegmentResults03D']
+[compare TCS&period=Quarterly] rows=5 ['30-JUN-2024', '30-SEP-2024', '31-DEC-2023', '31-DEC-2024', '31-MAR-2024']
+[compare TCS&index=equities] rows=5 ['30-JUN-2024', '30-SEP-2024', '31-DEC-2023', '31-DEC-2024', '31-MAR-2024']
+[compare TCS&consolidated=Consolidated] rows=5 ['30-JUN-2024', '30-SEP-2024', '31-DEC-2023', '31-DEC-2024', '31-MAR-2024']
+[compare TCS&period=Annual] rows=5 ['30-JUN-2024', '30-SEP-2024', '31-DEC-2023', '31-DEC-2024', '31-MAR-2024']
+[compare TCS&from_date=01-01-2020&to_date=04-12-2026] rows=5 ['30-JUN-2024', '30-SEP-2024', '31-DEC-2023', '31-DEC-2024', '31-MAR-2024']
