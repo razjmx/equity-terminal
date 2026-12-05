@@ -186,9 +186,9 @@ function lockPage(name){
   const b=document.getElementById('lk-in');if(b)b.onclick=()=>{const a=document.getElementById('acct');if(a)a.click()};
 }
 window.addEventListener('tl-auth',()=>{route.last=null;route()});
-const MODE={cur:'s'};try{MODE.cur=localStorage.getItem('tl_mode')==='m'?'m':'s'}catch(e){}
+const MODE={cur:'s'};
 function setMode(m,go){
-  MODE.cur=m;try{localStorage.setItem('tl_mode',m)}catch(e){}
+  m='s';MODE.cur=m;
   const nav=document.getElementById('topnav');if(nav)nav.dataset.mode=m;
   document.querySelectorAll('#modesw button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
   const s=document.getElementById('search');if(s)s.placeholder=m==='m'?'Search fund or ETF':'Search company';
@@ -224,7 +224,7 @@ function route(){
   if(p[1]==='fundresearch')return fundResearch();
   if(p[1]==='mfscreener')return mfScreener();
   if(p[1]==='mfcompare')return mfCompare(p[2]);
-  if(p[1]==='etf'){MFS.tab='etf';return mfPage()}
+  if(p[1]==='etf'){location.replace('#/mf');return}
   if(p[1]==='rs')return relStrength();
   if(p[1]==='orderflow')return orderFlowPage();
   if(p[1]==='quant')return quantLab();
@@ -1972,7 +1972,7 @@ function aboutPage(){
   view.innerHTML=`<div class="rs" style="max-width:1240px;margin:0 auto;text-align:left">
    <h2 style="text-align:left">About</h2>
    <div class="abg"><div class="card ab1" style="margin-top:0"><h3>What this site is</h3>
-    <p>Analyst Cave is a research platform for Indian stocks, mutual funds and ETFs. For stocks, it shows the market at a glance, gives each company a page with financials, valuation models and peer comparison, and adds order-flow and quantitative research tools. Full research covers the top 750 listed stocks, with prices and key ratios for 2,600+ others. For funds, use the MF &amp; ETF switch in the menu: about 1,800 direct-plan mutual funds and 350+ ETFs, with returns, risk, fund details, holdings and a SIP calculator. All of it is calculated from public data.${c.author?` Built by ${esc(c.author)}.`:''}</p>
+    <p>Analyst Cave is a research platform for Indian stocks and mutual funds. For stocks, it shows the market at a glance, gives each company a page with financials, valuation models and peer comparison, and adds order-flow and quantitative research tools. Full research covers the top 750 listed stocks, with prices and key ratios for 2,600+ others. For funds, use the Mutual Funds tab in the menu: about 1,800 direct-plan mutual funds, with returns, risk, fund details, holdings and a SIP calculator. All of it is calculated from public data.${c.author?` Built by ${esc(c.author)}.`:''}</p>
     <ul class="mut" style="margin:6px 0 0 18px;line-height:1.7">
      <li><b>Market Overview:</b> indices, top gainers and losers, an NSE-style index heatmap (Broad, Sectoral, Thematic and Strategy indices, 1D to 1Y, click an index to see its stocks) and a stocks-by-industry heatmap.</li>
      <li><b>Company Research:</b> overview, financials, valuation (DCF, P/B, multiples, DDM, residual income, asset based, NAV and a summary) and peers.</li>
@@ -2175,7 +2175,7 @@ function attachSuggest(inp){
   const find=()=>{if(MODE.cur==='m')return findMF();const q=inp.value.trim().toUpperCase();if(!q){items=[];cur=-1;paint();return}
     const U=(D.uni||[]).concat(EXT.list.filter(e=>!EXT.core.has(e.symbol)));const sc=u=>{const s=u.symbol.toUpperCase(),c=(u.company||'').toUpperCase();return s===q?0:s.startsWith(q)?1:c.startsWith(q)?2:s.includes(q)?3:c.includes(q)?4:9};
     items=U.map(u=>[sc(u),u]).filter(x=>x[0]<9).sort((x,y)=>x[0]-y[0]||x[1].symbol.localeCompare(y[1].symbol)).slice(0,6).map(x=>x[1]);cur=items.length?0:-1;paint();
-    if(q.length>=3)mfSearchItems(q,2,3).then(r=>{if(MODE.cur==='m'||inp.value.trim().toUpperCase()!==q||!r.length)return;items=items.concat(r).slice(0,8);if(cur<0)cur=0;paint()})};
+    if(q.length>=3)mfSearchItems(q,0,3).then(r=>{if(MODE.cur==='m'||inp.value.trim().toUpperCase()!==q||!r.length)return;items=items.concat(r).slice(0,8);if(cur<0)cur=0;paint()})};
   inp.addEventListener('input',()=>{extLoad().then(()=>{if(inp.value)find()});find()});
   inp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){cur=Math.min(items.length-1,cur+1);paint();e.preventDefault()}else if(e.key==='ArrowUp'){cur=Math.max(0,cur-1);paint();e.preventDefault()}else if(e.key==='Enter'&&items[cur]){e.preventDefault();go(items[cur].h||items[cur].symbol)}else if(e.key==='Escape'){box.hidden=true}});
   const pick=e=>{const t=e.target.closest('.sgi');if(t&&!box.hidden){e.preventDefault();go(t.dataset.s)}};
