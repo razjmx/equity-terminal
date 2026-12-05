@@ -39,7 +39,7 @@
     faq('Do the quant models predict prices?', 'No. They are research tools, and the pages show results even when a method has no edge.') +
     '</div></section>' +
     '<section class="ld-end"><div class="ld-wrap"><h2>See it for yourself</h2><p>Create an account and open any stock or mutual fund.</p><div class="ld-cta c"><button class="ld-pri big" data-auth="up">Get started free</button></div></div></section>' +
-    '<footer class="ld-foot"><div class="ld-wrap"><span>© 2026 Analyst Cave</span><span>Research only. Not investment advice.</span><a href="mailto:the.analyst.cave@gmail.com?subject=Analyst%20Cave%20feedback">Contact us</a></div></footer>';
+    '<footer class="ld-foot"><div class="ld-wrap"><span>© 2026 Analyst Cave</span><span>Research only. Not investment advice.</span></div></footer>';
   document.body.appendChild(el);
   el.addEventListener('click', e => {
     const a = e.target.closest('[data-auth]'); if (a) { e.preventDefault(); A.open && A.open(a.dataset.auth); return; }
