@@ -151,14 +151,14 @@ function countUps(root){
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce)return;
   (root||document).querySelectorAll('[data-n]').forEach(el=>{
     const to=parseFloat(el.dataset.n),d=parseInt(el.dataset.d||'0',10),pre=el.dataset.pre||'',suf=el.dataset.suf||'';if(!isFinite(to))return;
-    const t0=performance.now(),D=800;(function f(t){const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);if(el.dataset.live)return;el.textContent=pre+T.fmt(to*e,d)+suf;if(p<1&&el.isConnected)requestAnimationFrame(f)})(t0)});
+    const t0=performance.now(),D=250;(function f(t){const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);if(el.dataset.live)return;el.textContent=pre+T.fmt(to*e,d)+suf;if(p<1&&el.isConnected)requestAnimationFrame(f)})(t0)});
 }
 const SKEL='<div class="skel" style="height:140px"></div><div class="skel" style="height:44px;margin-top:14px"></div><div class="skel" style="height:360px;margin-top:14px"></div>';
 function decs(str){const m=String(str).replace(/,/g,'').match(/\.(\d+)/);return m?m[1].length:0}
 
 // ---------- boot ----------
 async function boot(){
-  const [uni,met,dcf,rsk,mkt]=await Promise.all([table('data/universe_all.csv').then(a=>a.length?a:table('data/universe.csv')),table('data/metrics_summary.csv'),table('data/dcf_summary.csv'),table('data/risk_summary.csv'),get('data/market.json','json')]);
+  const [uni,met,dcf,rsk,mkt]=await Promise.all([table('data/universe.csv'),table('data/metrics_summary.csv'),table('data/dcf_summary.csv'),table('data/risk_summary.csv'),get('data/market.json','json')]);
   D.uni=uni;D.mkt=mkt;D.ext=new Set(uni.filter(u=>u.index==='ext').map(u=>u.symbol));   // D.ext: stocks outside the top 750 (market-wide tables stay on the top 750)
   try{const st=await get('data/last_updated.json','json');if(st&&st.utc){const d=new Date(st.utc.replace(' ','T')+':00Z');
     $('#fupd').textContent='Data updated '+d.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})+' IST · prices as of '+(st.price_date||'')}}catch(e){}
@@ -3817,7 +3817,7 @@ async function stock(s,tab){
   const asof=n?prices[n-1].Date:(rsk&&rsk.as_of)||'';
   // live price: price, day change, market cap and the price-based multiples follow it; the model tabs below use it as the current price
   let LIVEP=null;
-  try{await liveLoad();const X=liveSrc(),l=X&&X.s&&X.s[s],todayI=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+  try{await Promise.race([liveLoad(),new Promise(r=>setTimeout(r,300))]);const X=liveSrc(),l=X&&X.s&&X.s[s],todayI=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
     const lastC=n?(asof===todayI&&n>1?cl[n-2]:cl[n-1]):null;
     if(l&&l[0]!=null&&lastC&&Math.abs(l[0]/lastC-1)<0.25){
       const prev=l[4]&&Math.abs(l[4]/lastC-1)<0.03?l[4]:lastC;
