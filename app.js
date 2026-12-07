@@ -2275,6 +2275,7 @@ async function market(){
   if(!data){const lg=await marketLegacy();view.insertAdjacentHTML('afterbegin','<div class="card"><h3>Market Health</h3><span class="mut">Run the Daily refresh once (it now includes compute_market_health.py) to unlock the grouped market dashboard.</span></div>');return lg}
   try{const ic=await get('data/industry.csv');D.ind={};if(ic)T.parseCSV(ic).forEach(r=>{if(r.symbol)D.ind[r.symbol]=r})}catch(e){D.ind={}}
   MH.data=data;MH.idx=null;
+  if(IXH_DATA===undefined){try{IXH_DATA=await get('data/index_heat.json','json')}catch(e){IXH_DATA=null}}
   try{if(window.OFLIVE_URL){const r=await fetch(window.OFLIVE_URL+'/idx.json?t='+Math.floor(Date.now()/60000),{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&j.idx&&j.d>=data.last_date)MH.idx=j}}}catch(e){}
   try{await liveLoad()}catch(e){}
   renderMarket(true);
@@ -2297,6 +2298,16 @@ function renderMarket(anim){
     h+=mcard(id,title,{legend:[{c:C.g,n:upName,v:T.fmt(last(a),dec)+pu},{c:C.r,n:dnName,v:T.fmt(last(b),dec)+pu}],h:o.h});
     specs.push({id,x:X,layers:[{y:a,type:o.bars?'bars':'line',color:C.g,name:upName},{y:b,type:o.bars?'bars':'line',color:C.r,name:dnName,neg:!!o.neg}],dec,fmt:pm?(v=>T.fmt(v,1)+'%'):null,zero:!!o.bars})};
 
+  const fpiCard=()=>{const D0=IXH_DATA;if(!D0||!D0.groups)return '';
+    const r=[].concat(...Object.values(D0.groups)).find(x=>/fpi\s*150/i.test(x.n||''));if(!r||!r.c)return '';
+    let lv=r.c;try{const G=liveSrc(),asof=String(D0.asof).slice(0,10),td=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+      if(G&&G.ix&&td>asof){const k=Object.keys(G.ix).find(x=>x.toLowerCase()===r.n.toLowerCase());if(k&&G.ix[k]!=null)lv=G.ix[k]}}catch(e){}
+    const TF=[['r1d','1D'],['r1w','1W'],['r1m','1M'],['r3m','3M'],['r6m','6M'],['r1y','1Y']],R={};
+    TF.forEach(([k])=>{const b=k==='r1d'?r.c:(r[k]!=null?r.c/(1+r[k]/100):null);R[k]=b?(lv/b-1)*100:r[k]});
+    const ch=R[TFM[MH.range]||'r1d'],mx=Math.max(1,...TF.map(([k])=>Math.abs(R[k]||0)));
+    const rows=TF.filter(([k])=>R[k]!=null).map(([k,l])=>{const v=R[k];return `<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin:7px 0"><span class="mut" style="width:26px">${l}</span><span style="flex:1;height:8px;border-radius:4px;background:rgba(128,128,128,.18);position:relative"><i style="position:absolute;top:0;bottom:0;border-radius:4px;${v>=0?'left':'right'}:50%;width:${(Math.abs(v)/mx*50).toFixed(1)}%;background:${v>=0?'#16964c':'#cd2828'}"></i></span><b class="${cls(v)}" style="width:64px;text-align:right">${sgn(v,2,'%')}</b></div>`}).join('');
+    return `<div class="mc"><div class="mt">${esc(r.n)}</div><div class="mb"><span class="mv">${T.fmt(lv,1)}</span>${ch==null?'':`<span class="md ${cls(ch)}">${sgn(ch,2,'%')}</span>`}</div><div style="min-height:150px;display:flex;flex-direction:column;justify-content:center">${rows}</div></div>`};
+
   // 1 indices
   if(d.indices.length){h+=sec('idx','Indices',d.real_indices?'':'built from our own stock universe, not official Nifty indices')+'<div class="mh-grid">';
     const IXO=['Nifty 50','Bank Nifty','Sensex','Nifty Midcap 150','Nifty Smallcap 250','Nifty 500'],ixr=n=>{const k=IXO.findIndex(x=>n.startsWith(x.replace('Nifty ','').replace(' 150','').replace(' 250',''))||n===x);return k<0?99:k};
@@ -2310,7 +2321,7 @@ function renderMarket(anim){
         specs.push({id:'ix'+i,x:IN.t,layers:[{y:IN.y,type:'area'}],auto:true,dec:ix.real?0:1,intra:true,base:IN.pc,nfix:75});return}
       const a=W(ix.y),l=last(a),f=first(a),ch=l!=null&&f?(l/f-1)*100:null;
       h+=mcard('ix'+i,ix.name,{big:l==null?'–':T.fmt(l,ix.real?0:1),delta:ch==null?'':sgn(ch,MH.range==='1D'?2:1,'%'),dcls:cls(ch)});
-      specs.push({id:'ix'+i,x:X,layers:[{y:a,type:'area'}],auto:true,dec:ix.real?0:1})});h+='</div>';
+      specs.push({id:'ix'+i,x:X,layers:[{y:a,type:'area'}],auto:true,dec:ix.real?0:1})});h+=fpiCard()+'</div>';
     if(MH.range==='1D')h+=`<p class="mut ixnote">${MH.idx&&MH.idx.idx?'Index charts are intraday, session of '+esc(MH.idx.d)+', updated '+esc(new Date(MH.idx.gen+':00Z').toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).toUpperCase())+' IST (refreshed about every 15 minutes in market hours).':'1D index charts show the last two closes (the intraday file is not available).'}</p>`}
 
   // top gainers and losers (second)
@@ -2446,14 +2457,17 @@ function hmGroups(){
     return {name,v:mc,ret:w,med:sr.length%2?sr[m]:(sr[m-1]+sr[m])/2,n:a.length,stocks:a}}).sort((a,b)=>b.v-a.v);
 }
 // ---------- index heatmap (NSE style: menu | time frame | tiles) ----------
-const IXH={g:'broad',tf:'r1d',sel:null};
+const IXH={g:'broad',tf:'r1d',sel:null,sort:'def'};
 const IXH_G=[['broad','Broad Market Indices'],['sectoral','Sectoral Indices'],['thematic','Thematic Indices'],['strategy','Strategy Indices'],['stocks','Stocks by industry']];
 const IXH_TF=[['r1d','1D',5,'1 day'],['r1w','1W',8,'1 week'],['r1m','1M',15,'1 month'],['r3m','3M',25,'3 months'],['r6m','6M',35,'6 months'],['r1y','1Y',50,'1 year']];
 let IXH_DATA,IXC,IXM,IXN;
 const ixcol=(v,sc)=>{if(v==null)return '#8b94a3';if(Math.abs(v)<0.005)return '#9aa3b2';const t=Math.min(1,Math.abs(v)/sc),a=.5+.5*t;return v>0?`rgba(22,150,76,${a})`:`rgba(205,40,40,${a})`};
 const ixf=v=>v==null?'n/a':(v>0?'+':'')+T.fmt(v,2)+'%';
 const ixleg=sc=>`<div class="ixleg" title="Colour scale for this time frame">${[-1,-.6,-.2,0,.2,.6,1].map(m=>{const v=m*sc;return `<span style="background:${ixcol(v,sc)}">${m===0?'0%':(v>0?'+':'')+T.fmt(v,sc<10?1:0)+'%'}</span>`}).join('')}</div>`;
-const ixtiles=(arr,sc)=>`<div class="ixg">${arr.map((r,i)=>`<div class="ixt${r.click?' ck':''}" ${r.click?`data-k="${esc(r.click)}"`:''} title="${esc(r.tip||r.n)}" style="background:${ixcol(r.v,sc)};animation-delay:${Math.min(i*14,420)}ms"><b>${esc(r.n)}</b><span class="ixv"><i>${r.l}</i><em>${ixf(r.v)}</em></span></div>`).join('')}</div>`;
+const IXS=[['def','Default order'],['desc','Highest to lowest'],['asc','Lowest to highest']];
+const ixtiles=(arr,sc)=>{const so=IXH.sort||'def';
+  if(so!=='def')arr=arr.slice().sort((a,b)=>{const x=a.v,y=b.v;if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return so==='desc'?y-x:x-y});
+  return `<div class="seg ixsort" title="Order the tiles by the move over the chosen time frame" style="margin-left:auto">${IXS.map(([k,l])=>`<button data-s="${k}" class="${so===k?'on':''}">${l}</button>`).join('')}</div><div class="ixg">${arr.map((r,i)=>`<div class="ixt${r.click?' ck':''}" ${r.click?`data-k="${esc(r.click)}"`:''} title="${esc(r.tip||r.n)}" style="background:${ixcol(r.v,sc)};animation-delay:${Math.min(i*14,420)}ms"><b>${esc(r.n)}</b><span class="ixv"><i>${r.l}</i><em>${ixf(r.v)}</em></span></div>`).join('')}</div>`};
 async function ixMembers(name){
   if(IXC===undefined){try{IXC=await get('data/index_constituents.json','json')}catch(e){IXC=null}}
   const key=String(name).toLowerCase(),find=o=>{if(!o)return null;const k=Object.keys(o).find(x=>x.toLowerCase()===key);return k?o[k]:null};
@@ -2468,10 +2482,11 @@ async function idxHeatPanel(){
   const D0=IXH_DATA,tfo=IXH_TF.find(x=>x[0]===IXH.tf)||IXH_TF[0],sc=tfo[2],stocks=IXH.g==='stocks';
   w.innerHTML=`<div class="ixh"><div class="ixa">${IXH_G.map(([k,l])=>`<button data-g="${k}" class="${IXH.g===k?'on':''}">${l}</button>`).join('')}</div><div class="ixc" id="ixc"></div></div>`;
   w.querySelectorAll('.ixa button').forEach(b=>b.onclick=()=>{IXH.g=b.dataset.g;IXH.sel=null;HM.drill=null;idxHeatPanel()});
+  w.onclick=e=>{const b=e.target.closest('.ixsort button');if(b){IXH.sort=b.dataset.s;idxHeatPanel()}};
   w.querySelectorAll('.ixb button').forEach(b=>b.onclick=()=>{IXH.tf=b.dataset.t;HM.tf=b.dataset.t;idxHeatPanel()});
   HM.tf=IXH.tf;
   const box=$('#ixc');
-  {const ixa=w.querySelector('.ixa');const al=()=>{if(!ixa||!box.isConnected)return;const hd=box.querySelector('.ixhead');ixa.style.marginTop=hd&&window.innerWidth>820?(hd.offsetHeight+(parseFloat(getComputedStyle(hd).marginBottom)||0))+'px':'0'};
+  {const ixa=w.querySelector('.ixa');const al=()=>{if(!ixa||!box.isConnected)return;const hd=box.querySelector('.ixhead'),sb=box.querySelector('.ixsort');if(hd&&sb&&sb.parentNode!==hd)hd.appendChild(sb);ixa.style.marginTop=hd&&window.innerWidth>820?(hd.offsetHeight+(parseFloat(getComputedStyle(hd).marginBottom)||0))+'px':'0'};
    try{new MutationObserver(al).observe(box,{childList:true,subtree:true});if(window._ixR)window.removeEventListener('resize',window._ixR);window._ixR=al;window.addEventListener('resize',al)}catch(e){}}
   if(stocks){stocksHeat(box);return}
   if(!D0||!D0.groups){box.innerHTML='<div class="card"><p class="mut">The index data is not built yet. In the Actions tab, run <b>NSE index levels</b> once; it then updates on weekdays after the close.</p></div>';return}
