@@ -133,9 +133,15 @@ async function epsSeries(sym){
   const nks=Object.keys(nm).sort(),first=nks[0];
   const st=await get(`data/statements/${sym}.json`,'json');if(!st&&!nks.length)return null;
   if(!st){return nks.map(d=>[d,nm[d]])}
-  const pick=t=>{if(!t||!t.rows||!t.dates)return null;const r=t.rows.find(x=>/^diluted eps$/i.test(x[0]))||t.rows.find(x=>/^basic eps$/i.test(x[0]));if(!r)return null;
-    return t.dates.map((d,i)=>[String(d).slice(0,10),r[1][i]]).filter(p=>p[1]!=null&&isFinite(p[1])).sort((a,b)=>a[0]<b[0]?-1:1)};
-  const A=pick(st.annual_income)||[],Q=pick(st.quarterly_income)||[],m={};
+  // EPS rows come straight from Yahoo; when a refresh leaves them out, rebuild EPS as net income / average shares (shares from the income statement, else the balance sheet)
+  const rowOf=(t,names)=>{if(!t||!t.rows)return null;for(const n of names){const r=t.rows.find(x=>x[0].toLowerCase()===n);if(r)return r}return null};
+  const pick=(t,bs)=>{if(!t||!t.rows||!t.dates)return null;let r=rowOf(t,['diluted eps','basic eps']);
+    if(r)return t.dates.map((d,i)=>[String(d).slice(0,10),r[1][i]]).filter(p=>p[1]!=null&&isFinite(p[1])).sort((a,b)=>a[0]<b[0]?-1:1);
+    const ni=rowOf(t,['net income common stockholders','net income','net income from continuing operation net minority interest','net income including noncontrolling interests']);
+    const sh=rowOf(t,['diluted average shares','basic average shares']);const sb=rowOf(bs,['ordinary shares number','share issued']);
+    if(!ni||(!sh&&!sb))return null;const bd=bs&&bs.dates?bs.dates.map(d=>String(d).slice(0,10)):[];
+    return t.dates.map((d,i)=>{d=String(d).slice(0,10);let n=sh?sh[1][i]:null;if(!(n>0)&&sb){const j=bd.indexOf(d);n=j>=0?sb[1][j]:null}const e=ni[1][i];return [d,n>0&&e!=null?e/n:null]}).filter(p=>p[1]!=null&&isFinite(p[1])).sort((a,b)=>a[0]<b[0]?-1:1)};
+  const A=pick(st.annual_income,st.annual_balance)||[],Q=pick(st.quarterly_income,st.quarterly_balance)||[],m={};
   A.forEach(p=>m[p[0]]=p[1]);
   for(let i=3;i<Q.length;i++){const gap=(new Date(Q[i][0])-new Date(Q[i-3][0]))/864e5;if(gap>250&&gap<290)m[Q[i][0]]=Q[i][1]+Q[i-1][1]+Q[i-2][1]+Q[i-3][1]}
   if(first){for(const d of Object.keys(m))if(d>=first)delete m[d];for(const d of nks)m[d]=nm[d]}
