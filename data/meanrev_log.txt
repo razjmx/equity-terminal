@@ -1,10 +1,10 @@
-Run (UTC): 2026-12-04 16:30 UTC
+Run (UTC): 2026-12-07 16:33 UTC
 suspect one-day moves over 20% still in the window: 4 stock(s): APLAPOLLO -21.3% on 2026-11-23; HEGAM -62.6% on 2026-09-07; ITI 20.0% on 2026-11-02; POLICYBZR -36.0% on 2026-09-24
-trades skipped for running across a suspect day: 8
-stocks 634, days 500; stocks now below -2.0: 13, above +2.0: 47; index z 1.49
-whole window, buy rule:   {'trades': 3104, 'mean_bps': 161.0, 'win': 59.5, 't': 8.75} | random entries {'trades': 3104, 'mean_bps': 49.2, 'win': 46.0, 't': 2.52} | vs index {'trades': 3104, 'mean_bps': 31.9, 'win': 53.5, 't': 1.95} | gap 111.8 bps (t 4.17)
-whole window, short rule: {'trades': 2776, 'mean_bps': -128.3, 'win': 53.5, 't': -5.69} | random entries {'trades': 2776, 'mean_bps': -243.9, 'win': 46.0, 't': -11.3} | vs index {'trades': 2776, 'mean_bps': -123.7, 'win': 53.3, 't': -5.74} | gap 115.6 bps (t 3.7)
-hold-out chosen (29): {'trades': 43, 'mean_bps': -106.6, 'win': 51.2, 't': -0.72}
-hold-out others (605): {'trades': 757, 'mean_bps': 56.6, 'win': 54.3, 't': 1.57}
+trades skipped for running across a suspect day: 7
+stocks 634, days 500; stocks now below -2.0: 9, above +2.0: 44; index z 1.64
+whole window, buy rule:   {'trades': 3061, 'mean_bps': 179.6, 'win': 60.1, 't': 9.73} | random entries {'trades': 3061, 'mean_bps': 43.4, 'win': 47.1, 't': 2.26} | vs index {'trades': 3061, 'mean_bps': 26.0, 'win': 53.5, 't': 1.57} | gap 136.2 bps (t 5.11)
+whole window, short rule: {'trades': 2779, 'mean_bps': -130.2, 'win': 53.4, 't': -5.78} | random entries {'trades': 2779, 'mean_bps': -239.8, 'win': 46.3, 't': -10.92} | vs index {'trades': 2779, 'mean_bps': -124.1, 'win': 53.2, 't': -5.76} | gap 109.6 bps (t 3.48)
+hold-out chosen (26): {'trades': 42, 'mean_bps': -47.2, 'win': 54.8, 't': -0.31}
+hold-out others (608): {'trades': 770, 'mean_bps': 49.0, 'win': 53.9, 't': 1.37}
 stocks passing the reversion test now: 25 (about 32 by luck)
-time 3s
+time 2s
