@@ -3801,10 +3801,9 @@ async function stock(s,tab){
   view.innerHTML=SKEL;
   const [dcf,met,rsk,pcsv,rat,fin,rl]=await Promise.all([get(`data/dcf/${s}.json`,'json'),get(`data/metrics/${s}.json`,'json'),get(`data/risk/${s}.json`,'json'),get(`data/prices/${s}.csv`),get(`data/ratios/${s}.json`,'json'),get(`data/fin/${s}.json`,'json'),get(`data/realty/${s}.json`,'json')]);
   const u=D.uni.find(x=>x.symbol===s)||{};
-  if((!u.symbol||u.index==='ext')&&!dcf&&!met&&!rsk&&!pcsv){
-    const XD=await get(`data/ext/${s}.json`,'json');if(XD){extStock(s,XD,tab);return}
+  if(!u.symbol){
     view.innerHTML=`<div class="card" style="max-width:720px"><h3 style="margin-top:0">${esc(s)} is not covered yet</h3>
-      <p><b>${esc(s)}</b> is not in our lists yet, so there is no price history, financials or models for it here. Full coverage (all nine models, order flow, quant) is for the top 750; other main-board NSE stocks get standard coverage. Recently listed companies are added when the lists are refreshed.</p>
+      <p><b>${esc(s)}</b> is not in our lists yet, so there is no price history, financials or models for it here. Coverage is the top 750 NSE stocks (Nifty 500 + Nifty Microcap 250). Recently listed companies are added when the lists are refreshed.</p>
       <p class="mut" style="font-size:13px">Check the spelling, or search by company name in the box on the left. Suggestions appear as you type, and only covered companies are listed.</p>
       <p><a class="link" href="#/">Back to Company Research</a> &nbsp;·&nbsp; <a class="link" href="#/fundresearch">Looking for a mutual fund or ETF? Search funds</a></p></div>`;return}
   if(u.index==='ext'&&EXTONLY.includes(tab)){location.hash='#/stock/'+s+'/overview';return}
