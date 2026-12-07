@@ -3860,7 +3860,7 @@ async function stock(s,tab){
     return `<div class="card"><h3>Technicals &amp; risk</h3><div class="grid">${kv('RSI 14',T.fmt(m.rsi14,1))}${kv('MACD hist %',T.fmt(m.macd_hist_pct,2))}${kv('Bollinger %B',T.fmt(m.bollinger_pctb,2))}${kv('ATR %',T.fmt(m.atr_pct,2))}${kv('Above 200-DMA',t.above_dma200?'Yes':'No',t.above_dma200?'pos':'neg')}${kv('Above 50-DMA',t.above_dma50?'Yes':'No',t.above_dma50?'pos':'neg')}${kv('Volatility 1Y %',T.fmt(k.volatility_1y_pct))}${kv('Max DD 1Y %',T.fmt(k.max_drawdown_1y_pct))}${kv('VaR95 1d %',T.fmt(k.var95_1d_pct,2))}${kv('Sharpe 1Y',T.fmt(k.sharpe_1y,2))}${kv('Beta (adj)',T.fmt(b.adjusted,2))}${kv('Alpha % (ann.)',T.fmt(b.alpha_pct))}${kv('Avg traded ₹cr/day',T.fmt(rsk.liquidity.avg_daily_value_3m_cr,1))}</div></div>`};
 
   if(tab==='overview'){
-    h+=`<div class="ov"><div><div class="card"><h3 style="align-items:flex-start">Price<span class="pctl"><span class="ctr"><span class="range" id="mode">${[['area','Area'],['line','Line'],['candle','Candle']].map(x=>`<button data-m="${x[0]}">${x[1]}</button>`).join('')}</span><span class="range" id="ovl" title="Add a fundamental line to the chart"><button data-o="eps" disabled>EPS</button><button data-o="epsl" disabled title="Trailing 12-month EPS as a line, to see the trend">EPS line</button><button data-o="pe" disabled>P/E</button></span><span class="range" id="rng">${['3M','6M','1Y','3Y','All'].map(x=>`<button data-r="${x}">${x}</button>`).join('')}</span></span><div class="retline" id="retline"></div></span></h3><canvas id="pc" style="height:380px;touch-action:pan-y"></canvas><div class="k" style="margin-top:4px"><span style="color:#2f6fdb">▬</span> 50-day &nbsp; <span style="color:#9b59d0">▬</span> 200-day &nbsp; <span id="ovlk"></span> · hover or tap the chart for details</div></div></div>
+    h+=`<div class="ov"><div><div class="card"><h3 style="align-items:flex-start">Price<span class="pctl"><span class="ctr"><span class="range" id="mode">${[['area','Area'],['line','Line'],['candle','Candle']].map(x=>`<button data-m="${x[0]}">${x[1]}</button>`).join('')}</span><span class="range" id="ovl" title="Add a fundamental line to the chart"><button data-o="eps" disabled>EPS</button><button data-o="epsl" disabled title="Trailing 12-month EPS as a line, to see the trend">EPS line</button><button data-o="pe" disabled>P/E</button></span><span class="range" id="rng">${['3M','6M','1Y','3Y','All'].map(x=>`<button data-r="${x}">${x}</button>`).join('')}</span></span><div class="retline" id="retline"></div></span></h3><canvas id="pc" style="height:380px;touch-action:pan-y"></canvas><div class="k" style="margin-top:4px"><label class="pck" style="cursor:pointer;white-space:nowrap;margin-right:6px"><input type="checkbox" id="pc50" checked><span style="color:#2f6fdb">▬</span> 50-day</label> <label class="pck" style="cursor:pointer;white-space:nowrap;margin-right:6px"><input type="checkbox" id="pc200" checked><span style="color:#9b59d0">▬</span> 200-day</label> <label class="pck" style="cursor:pointer;white-space:nowrap;margin-right:6px"><input type="checkbox" id="pcvol" checked><span style="color:#8b94a3">▮</span> Volume</label> &nbsp; <span id="ovlk"></span> · hover or tap the chart for details</div></div></div>
      <div>${keyRatios}${isLocked()?'<div class="card lockc mini"><div class="lockic">&#128274;</div><h3>Valuation models</h3><p class="mut">Fair value and model inputs are for signed-in users.</p></div>':vs}</div></div>`;
     h+=technicals();
     h+='<div id="ovsum"></div>';
@@ -3893,6 +3893,7 @@ async function stock(s,tab){
     const closes=all.map(r=>r.c);
     const smaFull=m=>closes.map((_,j)=>{if(j<m-1)return null;let t=0;for(let q=j-m+1;q<=j;q++)t+=closes[q];return t/m});
     const s50=smaFull(50),s200=smaFull(200);
+    const PCS=(()=>{try{return JSON.parse(localStorage.getItem('tl_pcs')||'{}')||{}}catch(e){return {}}})();
     const drawP=()=>{const days={'3M':63,'6M':126,'1Y':252,'3Y':756,'All':1e9}[range];const rows=all.slice(-days),off=all.length-rows.length;
       const epsAt=r=>{let v=null;for(const p of EPS){if(p[0]<=r.d)v=p[1];else break}return v};
       let ovl=null;
@@ -3907,7 +3908,7 @@ async function stock(s,tab){
         ovl={label:'EPS (TTM)',color:'#e08a1e',rupee:true,y,dots}}
       else if(EPS&&ovk==='pe'){const py=rows.map(r=>{const e=epsAt(r);return e>0?r.c/e:null}),srt=py.filter(v=>v!=null).sort((a,b)=>a-b);
         ovl={label:'P/E',color:'#6b5bd6',y:py,median:srt.length?srt[srt.length>>1]:null}}
-      priceChart($('#pc'),rows,{mode,volume:true,smas:[{y:s50.slice(off),color:'#2f6fdb'},{y:s200.slice(off),color:'#9b59d0'}],ovl});
+      priceChart($('#pc'),rows,{mode,volume:PCS.vol!==false,smas:[PCS.m50!==false?{y:s50.slice(off),color:'#2f6fdb'}:null,PCS.m200!==false?{y:s200.slice(off),color:'#9b59d0'}:null].filter(Boolean),ovl});
       const lk=$('#ovlk');if(lk)lk.innerHTML=ovl?(ovl.bars?'<span style="color:#e08a1e">▮</span> EPS, trailing 12 months (bars, right axis)':ovl.rupee?'<span style="color:#e08a1e">▬</span> EPS, trailing 12 months (line, right axis · dots mark the reported quarters)':'<span style="color:#6b5bd6">▬</span> P/E on trailing EPS (right axis) &nbsp; <span style="color:#8b94a3">┅</span> median '+T.fmt(ovl.median,1)+'x'):'<span style="color:#e08a1e;opacity:.45">▬</span> <span style="opacity:.6">EPS '+(EPS?'(hidden)':'(not available)')+'</span>';
       document.querySelectorAll('#ovl button').forEach(b=>b.classList.toggle('on',b.dataset.o===ovk));
       try{const bi=Math.max(0,all.length-rows.length-1),a0=all[bi],a1=all[all.length-1],ch=a1.c/a0.c-1,yrs=(new Date(a1.d)-new Date(a0.d))/31557600000;
@@ -3919,6 +3920,7 @@ async function stock(s,tab){
     document.querySelectorAll('#rng button').forEach(b=>b.onclick=()=>{range=b.dataset.r;drawP()});
     document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;drawP()});
     document.querySelectorAll('#ovl button').forEach(b=>b.onclick=()=>{if(b.disabled)return;ovk=ovk===b.dataset.o?null:b.dataset.o;drawP()});
+    [['pc50','m50'],['pc200','m200'],['pcvol','vol']].forEach(([id,k])=>{const e=document.getElementById(id);if(!e)return;e.checked=PCS[k]!==false;e.onchange=()=>{PCS[k]=e.checked;try{localStorage.setItem('tl_pcs',JSON.stringify(PCS))}catch(x){}drawP()}});
     drawP();
     epsSeries(s).then(e=>{if(!e||!e.length||!$('#ovl'))return;EPS=e;ovk='eps';document.querySelectorAll('#ovl button').forEach(b=>b.disabled=false);drawP()}).catch(()=>{});
   }
