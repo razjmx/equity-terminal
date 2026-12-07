@@ -151,7 +151,7 @@ function countUps(root){
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce)return;
   (root||document).querySelectorAll('[data-n]').forEach(el=>{
     const to=parseFloat(el.dataset.n),d=parseInt(el.dataset.d||'0',10),pre=el.dataset.pre||'',suf=el.dataset.suf||'';if(!isFinite(to))return;
-    const t0=performance.now(),D=250;(function f(t){const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);if(el.dataset.live)return;el.textContent=pre+T.fmt(to*e,d)+suf;if(p<1&&el.isConnected)requestAnimationFrame(f)})(t0)});
+    const t0=performance.now(),D=800;(function f(t){const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);if(el.dataset.live)return;el.textContent=pre+T.fmt(to*e,d)+suf;if(p<1&&el.isConnected)requestAnimationFrame(f)})(t0)});
 }
 const SKEL='<div class="skel" style="height:140px"></div><div class="skel" style="height:44px;margin-top:14px"></div><div class="skel" style="height:360px;margin-top:14px"></div>';
 function decs(str){const m=String(str).replace(/,/g,'').match(/\.(\d+)/);return m?m[1].length:0}
@@ -164,7 +164,7 @@ async function boot(){
     $('#fupd').textContent='Data updated '+d.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})+' IST · prices as of '+(st.price_date||'')}}catch(e){}
   const by=(rows)=>{const o={};rows.forEach(r=>o[r.symbol]=r);return o};
   D.met=by(met);D.dcf=by(dcf);D.rsk=by(rsk);
-  try{await liveLoad()}catch(e){}
+  liveLoad().catch(()=>{});
   clearInterval(window._lvAll);window._lvAll=setInterval(()=>{liveLoad().catch(()=>{})},300000);
   D.syms=uni.map(u=>u.symbol);
   window.attachSuggest=attachSuggest;D.uni=uni;attachSuggest($('#search'));
@@ -172,7 +172,7 @@ async function boot(){
   const th=$('#theme');const setTh=t=>{document.documentElement.dataset.theme=t;try{localStorage.setItem('tl_theme',t)}catch(e){}};
   let t0='light';try{t0=localStorage.getItem('tl_theme')||'light'}catch(e){}document.documentElement.dataset.theme=t0;
   window.TL_setTheme=t=>{setTh(t);route()};if(th)th.onclick=()=>{setTh(document.documentElement.dataset.theme==='dark'?'light':'dark');route()};
-  try{const tp=document.createElement('div');tp.className='tape';
+  (async()=>{try{const tp=document.createElement('div');tp.className='tape';
     // one-day change: stocks from the order-flow file (today's close against the previous close), indices from their last two closes
     let OFt=null,mhd=null;try{OFt=await get('data/orderflow.json','json')}catch(e){}try{mhd=await get('data/market_health.json','json')}catch(e){}
     const ofm={};((OFt&&OFt.stocks)||[]).forEach(x=>{if(T.num(x.chg)!=null)ofm[x.s]=x});
@@ -180,8 +180,8 @@ async function boot(){
     const ixs=((mhd&&mhd.indices)||[]).filter(x=>x.real).map(x=>{const y=x.y.filter(v=>v!=null),l=y[y.length-1],p=y[y.length-2];return [x.name,{price:l,ret:p?(l/p-1)*100:null}]});
     const items=ixs.map(([n,o])=>`<span class="ti"><b>${esc(n)}</b> ${T.fmt(o.price,0)} <em class="${cls(o.ret)}">${T.pct(o.ret,2)}</em></span>`).join('');
     const items2=items+rs.map(r=>{const o=ofm[r.symbol];return `<a class="ti" href="#/stock/${esc(r.symbol)}"><b>${esc(r.symbol)}</b> ${T.fmt(T.num(o.px)??T.num(r.price),1)} <em class="${cls(T.num(o.chg))}">${T.pct(T.num(o.chg),2)}</em></a>`}).join('');
-    tp.innerHTML=`<div class="tt"><div class="tr">${items2}${items2}</div></div><span class="tl" title="Change from the previous close to the latest close (end-of-day data)">1D</span>`;document.querySelector('.top').after(tp)}catch(e){}
-  let _rt;window.addEventListener('hashchange',()=>{clearTimeout(_rt);const h=location.hash;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')===h));const v=document.getElementById('view');if(v)v.innerHTML='<div class="card" style="text-align:center;padding:70px 20px"><div class="k">Loading…</div></div>';window.scrollTo(0,0);_rt=setTimeout(route,2500)});route();
+    tp.innerHTML=`<div class="tt"><div class="tr">${items2}${items2}</div></div><span class="tl" title="Change from the previous close to the latest close (end-of-day data)">1D</span>`;document.querySelector('.top').after(tp);window.dispatchEvent(new Event('resize'))}catch(e){}})();
+  let _rt;window.addEventListener('hashchange',()=>{clearTimeout(_rt);const h=location.hash;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')===h));window.scrollTo(0,0);route()});route();
   {const fix=()=>{const t=document.querySelector('.top'),p=document.querySelector('.tape');if(!t)return;const h1=window.innerWidth>=861?0:t.offsetHeight,h2=h1+(p?p.offsetHeight:0);document.documentElement.style.setProperty('--h1',h1+'px');document.documentElement.style.setProperty('--h2',h2+'px')};
    fix();window.addEventListener('resize',fix);try{const ro=new ResizeObserver(fix);const t=document.querySelector('.top'),p=document.querySelector('.tape');if(t)ro.observe(t);if(p)ro.observe(p)}catch(e){}setTimeout(fix,600)}
 }
