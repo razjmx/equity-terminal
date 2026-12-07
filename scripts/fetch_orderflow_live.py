@@ -22,6 +22,7 @@ GROWW_INDICES = {"Nifty 50": ("NIFTY", "NSE"), "Bank Nifty": ("BANKNIFTY", "NSE"
                  "Nifty Realty": ("NIFTYREALTY", "NSE"), "Nifty Media": ("NIFTYMEDIA", "NSE"), "Nifty Midcap 50": ("MIDCAP50", "NSE"),
                  "Nifty Total Market": ("NIFTYTOTALMCAP", "NSE"), "Nifty 100": ("NIFTY100", "NSE")}
 # Yahoo is only the fallback for an index Groww does not return (e.g. Sensex, if Groww has no BSE index candles for this account)
+NSE_ONLY = {"Nifty India FPI 150": "NIFTY INDIA FPI 150"}
 YAHOO_FALLBACK = {"Sensex": "^BSESN"}
 
 
@@ -61,6 +62,40 @@ def candles(g, sym, exch, now, days):
     raise last
 
 
+def nse_intraday(name, index, now, log):
+    """Intraday ticks for one NSE index that Groww does not carry (e.g. Nifty India FPI 150), reduced to 5-minute closes.
+    Source: NSE index chart data. Needs a browser-like session; if NSE refuses this server the card keeps its daily view."""
+    try:
+        from curl_cffi import requests as cr
+        s = cr.Session(impersonate="chrome124")
+        s.get("https://www.nseindia.com/", timeout=30)
+        r = s.get("https://www.nseindia.com/api/chart-databyindex?index=" + index.replace(" ", "%20") + "&indices=true",
+                  headers={"Referer": "https://www.nseindia.com/get-quotes/equity"}, timeout=30)
+        j = r.json()
+        pts = j.get("grapthData") or []
+        pc = j.get("closePrice")
+        if not pts or not pc:
+            raise ValueError("no ticks / no previous close")
+        b = {}
+        for ts, px in pts:
+            w = datetime.datetime.utcfromtimestamp(ts / 1000.0)
+            if not (9 <= w.hour <= 15):                      # real UTC epoch instead of IST-shifted
+                w += datetime.timedelta(hours=5, minutes=30)
+            m = w.hour * 60 + w.minute
+            if 555 <= m <= 930:
+                b[(w.date(), m - (m - 555) % 5)] = float(px)
+        if not b:
+            raise ValueError("no ticks in session")
+        day = max(k[0] for k in b)
+        ks = sorted(k for k in b if k[0] == day)
+        if len(ks) < 3:
+            raise ValueError("too few bars")
+        return {"pc": round(float(pc), 2), "t": ["%02d:%02d" % (k[1] // 60, k[1] % 60) for k in ks], "y": [round(b[k], 2) for k in ks]}, str(day)
+    except Exception as e:
+        log.append(f"{name}: NSE intraday failed ({type(e).__name__} {str(e)[:60]})")
+        return None, None
+
+
 def fetch_indices(g, now, log):
     """Today's 5-minute index closes -> idx.json {"gen","d","idx":{name:{"pc","t","y"}}}."""
     out, bad, session = {}, [], ""
@@ -98,6 +133,10 @@ def fetch_indices(g, now, log):
                     session = session or str(lastd); log.append(f"{name}: from Yahoo (Groww had none)")
         except Exception as e:
             log.append(f"Yahoo fallback failed: {type(e).__name__}")
+    for nm, ix in NSE_ONLY.items():                       # indices Groww does not carry
+        v, dd = nse_intraday(nm, ix, now, log)
+        if v:
+            out[nm] = v; session = session or dd; log.append(f"{nm}: from NSE ({len(v['y'])} bars)")
     if out:
         json.dump({"gen": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M"), "d": session, "idx": out}, open(OUT + "/idx.json", "w"), separators=(",", ":"))
     log.append(f"Index charts: {len(out)} of {len(GROWW_INDICES)} ok; missing: {bad}")
