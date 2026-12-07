@@ -2309,12 +2309,17 @@ function renderMarket(anim){
     h+=mcard(id,title,{legend:[{c:C.g,n:upName,v:T.fmt(last(a),dec)+pu},{c:C.r,n:dnName,v:T.fmt(last(b),dec)+pu}],h:o.h});
     specs.push({id,x:X,layers:[{y:a,type:o.bars?'bars':'line',color:C.g,name:upName},{y:b,type:o.bars?'bars':'line',color:C.r,name:dnName,neg:!!o.neg}],dec,fmt:pm?(v=>T.fmt(v,1)+'%'):null,zero:!!o.bars})};
 
-  const fpiCard=()=>{const D0=IXH_DATA;if(!D0||!D0.groups)return '';
+  const fpiCard=()=>{window._fpiIn=false;const D0=IXH_DATA;if(!D0||!D0.groups)return '';
     const r=[].concat(...Object.values(D0.groups)).find(x=>/fpi\s*150/i.test(x.n||''));if(!r||!r.c)return '';
     let lv=r.c;try{const G=liveSrc(),asof=String(D0.asof).slice(0,10),td=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
       if(G&&G.ix&&td>asof){const k=Object.keys(G.ix).find(x=>x.toLowerCase()===r.n.toLowerCase());if(k&&G.ix[k]!=null)lv=G.ix[k]}}catch(e){}
     const TF=[['r1d','1D'],['r1w','1W'],['r1m','1M'],['r3m','3M'],['r6m','6M'],['r1y','1Y']],R={};
     TF.forEach(([k])=>{const b=k==='r1d'?r.c:(r[k]!=null?r.c/(1+r[k]/100):null);R[k]=b?(lv/b-1)*100:r[k]});
+    {const IN=MH.range==='1D'&&MH.idx&&MH.idx.idx&&MH.idx.idx[r.n];
+     window._fpiIn=!!(IN&&IN.y&&IN.y.length>2&&IN.pc);
+     if(IN&&IN.y&&IN.y.length>2&&IN.pc){const l=IN.y[IN.y.length-1],c1=(l/IN.pc-1)*100;
+       specs.push({id:'ixfpi',x:IN.t,layers:[{y:IN.y,type:'area'}],auto:true,dec:1,intra:true,base:IN.pc,nfix:75});
+       return mcard('ixfpi',esc(r.n),{big:T.fmt(l,1),delta:sgn(c1,2,'%'),dcls:cls(c1)})}}
     const ord=['r1y','r6m','r3m','r1m','r1w','r1d'],sel=TFM[MH.range]||'r1d',cut=ord.indexOf(sel);
     const base0=new Date(String(D0.asof).slice(0,10)+'T00:00:00Z'),dOf=k=>{const d=new Date(base0);if(k==='r1y')d.setUTCFullYear(d.getUTCFullYear()-1);else if(k==='r6m')d.setUTCMonth(d.getUTCMonth()-6);else if(k==='r3m')d.setUTCMonth(d.getUTCMonth()-3);else if(k==='r1m')d.setUTCMonth(d.getUTCMonth()-1);else if(k==='r1w')d.setUTCDate(d.getUTCDate()-7);else d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10)};
     const ks=ord.slice(Math.max(0,cut)).filter(k=>R[k]!=null),xs=[],ys=[];
@@ -2336,7 +2341,7 @@ function renderMarket(anim){
         specs.push({id:'ix'+i,x:IN.t,layers:[{y:IN.y,type:'area'}],auto:true,dec:ix.real?0:1,intra:true,base:IN.pc,nfix:75});return}
       const a=W(ix.y),l=last(a),f=first(a),ch=l!=null&&f?(l/f-1)*100:null;
       h+=mcard('ix'+i,ix.name,{big:l==null?'–':T.fmt(l,ix.real?0:1),delta:ch==null?'':sgn(ch,MH.range==='1D'?2:1,'%'),dcls:cls(ch)});
-      specs.push({id:'ix'+i,x:X,layers:[{y:a,type:'area'}],auto:true,dec:ix.real?0:1})});h+=fpiCard()+'</div><p class="mut ixnote">Nifty India FPI 150: no intraday or daily history is stored yet, so its chart joins the levels we hold for 1 year, 6 months, 3 months, 1 month, 1 week and 1 day ago and the latest. Straight lines between them are not daily moves.</p>';
+      specs.push({id:'ix'+i,x:X,layers:[{y:a,type:'area'}],auto:true,dec:ix.real?0:1})});h+=fpiCard()+'</div>'+(window._fpiIn?'':'<p class="mut ixnote">Nifty India FPI 150: no intraday or daily history is stored yet, so its chart joins the levels we hold for 1 year, 6 months, 3 months, 1 month, 1 week and 1 day ago and the latest. Straight lines between them are not daily moves.</p>');
     if(MH.range==='1D')h+=`<p class="mut ixnote">${MH.idx&&MH.idx.idx?'Index charts are intraday, session of '+esc(MH.idx.d)+', updated '+esc(new Date(MH.idx.gen+':00Z').toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).toUpperCase())+' IST (refreshed about every 15 minutes in market hours).':'1D index charts show the last two closes (the intraday file is not available).'}</p>`}
 
   // top gainers and losers (second)
