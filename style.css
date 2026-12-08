@@ -694,7 +694,7 @@ html:not([data-tape="1"]) .tape{display:none}
 .sqind button{border:1px solid var(--edge);background:var(--p);color:var(--t);border-radius:8px;padding:6px 11px;font-size:12.5px;cursor:pointer}
 .sqind button:hover{border-color:var(--brand);color:var(--brand)}
 @media(max-width:900px){.sqg{grid-template-columns:1fr}}
-.rsbm{margin:0 0 12px;font-size:13px;color:var(--m)}.rsbm select{margin-left:6px;padding:7px 10px;border:1px solid var(--edge);border-radius:8px;background:var(--p);color:var(--t);font-size:13px}
+.rsbm{margin:0 0 12px;font-size:13px;color:var(--m);display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}.rsbm label{white-space:nowrap}.rsbm select{max-width:240px}.rsbm select{margin-left:6px;padding:7px 10px;border:1px solid var(--edge);border-radius:8px;background:var(--p);color:var(--t);font-size:13px}
 /* header stays on one row from 1140px: compact thought button, tighter menu and search */
 @media(min-width:1140px) and (max-width:1519px){
  .top .topnav{order:2;flex:0 1 auto;margin:0 auto}.top .topnav a{padding:6px 8px;font-size:12.5px}
