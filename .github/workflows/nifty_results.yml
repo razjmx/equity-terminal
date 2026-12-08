@@ -1,4 +1,4 @@
-name: Nifty 50 results (8 quarters)
+name: Quarterly results (all stocks)
 on:
   workflow_dispatch:
   schedule:
@@ -10,14 +10,14 @@ permissions:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install curl_cffi
-      - name: Fetch Nifty 50 results from NSE
+      - name: Fetch results from NSE (all stocks)
         run: python scripts/fetch_nifty_results.py
       - name: Build site files
         if: always()
@@ -27,8 +27,10 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add data/nsefin_raw data/nsefin data/probe
-          git commit -m "Nifty 50 results raw" || echo "No changes"
+          git add data/nsefin data/probe
+          git commit -m "Quarterly results (all stocks)" || echo "No changes"
+          git checkout -- data/nsefin_raw 2>/dev/null || true   # raw feeds are not kept in the repo, drop local changes so the rebase can run
+          git clean -fdq data/nsefin_raw
           for i in 1 2 3 4 5; do
             git pull --rebase && git push && break
             sleep $((i*5))
