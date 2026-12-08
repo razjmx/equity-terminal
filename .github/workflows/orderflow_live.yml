@@ -27,6 +27,14 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt requests growwapi pyotp curl_cffi
+      - name: Today's date (IST)
+        id: day
+        run: echo "d=$(TZ=Asia/Kolkata date +%F)" >> "$GITHUB_OUTPUT"
+      - name: Reuse today's Groww token
+        uses: actions/cache@v4
+        with:
+          path: ~/.groww_token.json
+          key: groww-token-${{ steps.day.outputs.d }}
       - name: Live order flow
         env:
           GROWW_TOTP_TOKEN: ${{ secrets.GROWW_TOTP_TOKEN }}
