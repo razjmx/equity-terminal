@@ -28,7 +28,23 @@ def main():
     try:
         from growwapi import GrowwAPI
         import pyotp
-        g = GrowwAPI(GrowwAPI.get_access_token(api_key=key, totp=pyotp.TOTP(sec).now()))
+        # one login per day: the token is kept in a file (restored by the workflow cache, shared with Order flow live) and reused
+        tf = os.environ.get("GROWW_TOKEN_FILE", os.path.expanduser("~/.groww_token.json"))
+        td = now.strftime("%Y-%m-%d"); g = None
+        try:
+            t = json.load(open(tf))
+            if t.get("d") == td and t.get("t"):
+                g = GrowwAPI(t["t"]); log.append("Groww token reused")
+        except Exception:
+            pass
+        if g is None:
+            tok = GrowwAPI.get_access_token(api_key=key, totp=pyotp.TOTP(sec).now())
+            try:
+                os.makedirs(os.path.dirname(tf), exist_ok=True)
+                json.dump({"d": td, "t": tok}, open(tf, "w")); os.chmod(tf, 0o600)
+            except Exception:
+                pass
+            g = GrowwAPI(tok); log.append("Groww new login")
     except Exception as e:
         log.append("login FAILED: " + type(e).__name__ + " " + str(e)[:160].replace(key, "***").replace(sec, "***")); return done(log, None)
     # Tier 1 (every run, 5 minutes): the 750-stock universe plus the 250 most traded stocks outside it = top 1000.
