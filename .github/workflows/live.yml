@@ -30,6 +30,14 @@ jobs:
       - name: Previous live file (for stocks refreshed every 15 minutes)
         run: |
           git fetch --depth=1 origin live 2>/dev/null && git show FETCH_HEAD:live.json > /tmp/prev_live.json 2>/dev/null || echo '{}' > /tmp/prev_live.json
+      - name: Today's date (IST)
+        id: day
+        run: echo "d=$(TZ=Asia/Kolkata date +%F)" >> "$GITHUB_OUTPUT"
+      - name: Reuse today's Groww token
+        uses: actions/cache@v4
+        with:
+          path: ~/.groww_token.json
+          key: groww-token-${{ steps.day.outputs.d }}
       - name: Fetch prices
         env:
           GROWW_TOTP_TOKEN: ${{ secrets.GROWW_TOTP_TOKEN }}
