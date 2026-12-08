@@ -33,7 +33,23 @@ def login(log):
     try:
         from growwapi import GrowwAPI
         import pyotp
-        return GrowwAPI(GrowwAPI.get_access_token(api_key=key, totp=pyotp.TOTP(sec).now()))
+        # one login per day: the token is kept in a file (restored by the workflow cache) and reused by every run
+        tf = os.environ.get("GROWW_TOKEN_FILE", os.path.expanduser("~/.groww_token.json"))
+        today = datetime.datetime.now(IST).strftime("%Y-%m-%d")
+        try:
+            t = json.load(open(tf))
+            if t.get("d") == today and t.get("t"):
+                log.append("Groww token reused"); return GrowwAPI(t["t"])
+        except Exception:
+            pass
+        tok = GrowwAPI.get_access_token(api_key=key, totp=pyotp.TOTP(sec).now())
+        try:
+            os.makedirs(os.path.dirname(tf), exist_ok=True)
+            json.dump({"d": today, "t": tok}, open(tf, "w")); os.chmod(tf, 0o600)
+        except Exception:
+            pass
+        log.append("Groww new login")
+        return GrowwAPI(tok)
     except Exception as e:
         log.append("Groww login FAILED: " + type(e).__name__ + " " + str(e)[:160].replace(key, "***").replace(sec, "***"))
         return None
