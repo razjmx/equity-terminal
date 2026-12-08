@@ -134,7 +134,13 @@ async function epsSeries(sym){
   if(!st){return nks.map(d=>[d,nm[d]])}
   const pick=t=>{if(!t||!t.rows||!t.dates)return null;const r=t.rows.find(x=>/^diluted eps$/i.test(x[0]))||t.rows.find(x=>/^basic eps$/i.test(x[0]));if(!r)return null;
     return t.dates.map((d,i)=>[String(d).slice(0,10),r[1][i]]).filter(p=>p[1]!=null&&isFinite(p[1])).sort((a,b)=>a[0]<b[0]?-1:1)};
-  const A=pick(st.annual_income)||[],Q=pick(st.quarterly_income)||[],m={};
+  // some Yahoo statements carry no EPS row (e.g. Laurus Labs): rebuild annual EPS as net income / shares outstanding at the same date
+  const rowOf=(t,re)=>t&&t.rows&&t.rows.find(x=>re.test(x[0])),
+  niEps=()=>{const ni=rowOf(st.annual_income,/^net income common stockholders$/i)||rowOf(st.annual_income,/^net income$/i),sh=rowOf(st.annual_balance,/^ordinary shares number$/i)||rowOf(st.annual_balance,/^share issued$/i);
+    if(!ni||!sh||!st.annual_income.dates||!st.annual_balance||!st.annual_balance.dates)return [];
+    const sm={};st.annual_balance.dates.forEach((d,i)=>{if(sh[1][i])sm[String(d).slice(0,10)]=sh[1][i]});
+    return st.annual_income.dates.map((d,i)=>{const k=String(d).slice(0,10),v=ni[1][i],n=sm[k];return v!=null&&n?[k,v/n]:null}).filter(Boolean).sort((x,y)=>x[0]<y[0]?-1:1)};
+  const A=pick(st.annual_income)||niEps(),Q=pick(st.quarterly_income)||[],m={};
   A.forEach(p=>m[p[0]]=p[1]);
   for(let i=3;i<Q.length;i++){const gap=(new Date(Q[i][0])-new Date(Q[i-3][0]))/864e5;if(gap>250&&gap<290)m[Q[i][0]]=Q[i][1]+Q[i-1][1]+Q[i-2][1]+Q[i-3][1]}
   if(first){for(const d of Object.keys(m))if(d>=first)delete m[d];for(const d of nks)m[d]=nm[d]}
