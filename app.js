@@ -1840,7 +1840,7 @@ async function relStrength(){
   const P=await get('data/peers.json','json');const nm={};if(P&&P.stocks)P.stocks.forEach(x=>nm[x.s]=x.n);
   // index filter: show only the stocks that belong to the chosen index
   await ixMembers('Nifty 50');
-  const IXL=(()=>{const ks=Object.keys((IXC&&IXC.members)||{}),pref=['Nifty 50','Nifty Next 50','Nifty 100','Nifty 200','Nifty 500','Nifty Midcap 150','Nifty Smallcap 250','Nifty MidSmallcap 400','Nifty Total Market'],lc=x=>x.toLowerCase(),head=pref.map(p=>ks.find(k=>lc(k)===lc(p))).filter(Boolean);return head.concat(ks.filter(k=>!head.includes(k)).sort((a,b)=>a.localeCompare(b)))})();
+  const IXL=['Nifty 50','Nifty Midcap 150','Nifty Smallcap 250','Nifty 500'].map(p=>Object.keys((IXC&&IXC.members)||{}).find(k=>k.toLowerCase()===p.toLowerCase())).filter(Boolean);
   if(RSS.ix&&!IXL.includes(RSS.ix))RSS.ix='';
   const MS=RSS.ix?new Set((await ixMembers(RSS.ix))||[]):null;
   const draw=()=>{
@@ -3828,7 +3828,7 @@ async function stock(s,tab){
     return `<div class="card"><h3>Technicals &amp; risk</h3><div class="grid">${kv('RSI 14',T.fmt(m.rsi14,1))}${kv('MACD hist %',T.fmt(m.macd_hist_pct,2))}${kv('Bollinger %B',T.fmt(m.bollinger_pctb,2))}${kv('ATR %',T.fmt(m.atr_pct,2))}${kv('Above 200-DMA',t.above_dma200?'Yes':'No',t.above_dma200?'pos':'neg')}${kv('Above 50-DMA',t.above_dma50?'Yes':'No',t.above_dma50?'pos':'neg')}${kv('Volatility 1Y %',T.fmt(k.volatility_1y_pct))}${kv('Max DD 1Y %',T.fmt(k.max_drawdown_1y_pct))}${kv('VaR95 1d %',T.fmt(k.var95_1d_pct,2))}${kv('Sharpe 1Y',T.fmt(k.sharpe_1y,2))}${kv('Beta (adj)',T.fmt(b.adjusted,2))}${kv('Alpha % (ann.)',T.fmt(b.alpha_pct))}${kv('Avg traded ₹cr/day',T.fmt(rsk.liquidity.avg_daily_value_3m_cr,1))}</div></div>`};
 
   if(tab==='overview'){
-    h+=`<div class="ov"><div><div class="card"><h3 style="align-items:flex-start">Price<span class="pctl"><span class="ctr"><span class="range" id="mode">${[['area','Area'],['line','Line'],['candle','Candle']].map(x=>`<button data-m="${x[0]}">${x[1]}</button>`).join('')}</span><span class="range" id="ovl" title="Add a fundamental line to the chart"><button data-o="eps" disabled>EPS</button><button data-o="pe" disabled>P/E</button></span><span class="range" id="rng">${['3M','6M','1Y','3Y','All'].map(x=>`<button data-r="${x}">${x}</button>`).join('')}</span></span><div class="retline" id="retline"></div></span></h3><canvas id="pc" style="height:380px;touch-action:pan-y"></canvas><div class="k" style="margin-top:4px"><span style="color:#2f6fdb">▬</span> 50-day &nbsp; <span style="color:#9b59d0">▬</span> 200-day &nbsp; <span id="ovlk"></span> · hover or tap the chart for details</div></div></div>
+    h+=`<div class="ov"><div><div class="card"><h3 style="align-items:flex-start">Price<span class="pctl"><span class="ctr"><span class="range" id="mode">${[['area','Area'],['line','Line'],['candle','Candle']].map(x=>`<button data-m="${x[0]}">${x[1]}</button>`).join('')}</span><span class="range" id="ovl" title="Add a fundamental line to the chart"><button data-o="eps" disabled>EPS</button><button data-o="pe" disabled>P/E</button></span><span class="range" id="rng">${['3M','6M','1Y','3Y','All'].map(x=>`<button data-r="${x}">${x}</button>`).join('')}</span></span><div class="retline" id="retline"></div></span></h3><canvas id="pc" style="height:380px;touch-action:pan-y"></canvas><div class="k" style="margin-top:4px"><label class="lgt" title="Show or hide the 50-day average"><input type="checkbox" id="t50" checked><span style="color:#2f6fdb">▬</span> 50-day</label> <label class="lgt" title="Show or hide the 200-day average"><input type="checkbox" id="t200" checked><span style="color:#9b59d0">▬</span> 200-day</label> <label class="lgt" title="Show or hide the volume bars"><input type="checkbox" id="tvol" checked><span style="color:#8b94a3">▮</span> Volume</label> &nbsp; <span id="ovlk"></span> · hover or tap the chart for details</div></div></div>
      <div>${keyRatios}${isLocked()?'<div class="card lockc mini"><div class="lockic">&#128274;</div><h3>Valuation models</h3><p class="mut">Fair value and model inputs are for signed-in users.</p></div>':vs}</div></div>`;
     h+=technicals();
     h+='<div id="ovsum"></div>';
@@ -3867,7 +3867,8 @@ async function stock(s,tab){
       if(EPS&&ovk==='eps')ovl={label:'EPS (TTM)',color:'#e08a1e',bars:true,y:rows.map(epsAt)};
       else if(EPS&&ovk==='pe'){const py=rows.map(r=>{const e=epsAt(r);return e>0?r.c/e:null}),srt=py.filter(v=>v!=null).sort((a,b)=>a-b);
         ovl={label:'P/E',color:'#6b5bd6',y:py,median:srt.length?srt[srt.length>>1]:null}}
-      priceChart($('#pc'),rows,{mode,volume:true,smas:[{y:s50.slice(off),color:'#2f6fdb'},{y:s200.slice(off),color:'#9b59d0'}],ovl});
+      const tg=id=>{const e=document.getElementById(id);return !e||e.checked};
+      priceChart($('#pc'),rows,{mode,volume:tg('tvol'),smas:[tg('t50')?{y:s50.slice(off),color:'#2f6fdb'}:null,tg('t200')?{y:s200.slice(off),color:'#9b59d0'}:null].filter(Boolean),ovl,animate:false});
       const lk=$('#ovlk');if(lk)lk.innerHTML=ovl?(ovl.bars?'<span style="color:#e08a1e">▮</span> EPS, trailing 12 months (bars, right axis)':'<span style="color:#6b5bd6">▬</span> P/E on trailing EPS (right axis) &nbsp; <span style="color:#8b94a3">┅</span> median '+T.fmt(ovl.median,1)+'x'):'<span style="color:#e08a1e;opacity:.45">▬</span> <span style="opacity:.6">EPS '+(EPS?'(hidden)':'(not available)')+'</span>';
       document.querySelectorAll('#ovl button').forEach(b=>b.classList.toggle('on',b.dataset.o===ovk));
       try{const bi=Math.max(0,all.length-rows.length-1),a0=all[bi],a1=all[all.length-1],ch=a1.c/a0.c-1,yrs=(new Date(a1.d)-new Date(a0.d))/31557600000;
@@ -3878,6 +3879,7 @@ async function stock(s,tab){
       document.querySelectorAll('#mode button').forEach(b=>{b.classList.toggle('on',b.dataset.m===mode);if(b.dataset.m==='candle'&&!hasOHLC){b.disabled=true;b.title='No open/high/low data'}})};
     document.querySelectorAll('#rng button').forEach(b=>b.onclick=()=>{range=b.dataset.r;drawP()});
     document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;drawP()});
+    ['t50','t200','tvol'].forEach(id=>{const e=document.getElementById(id);if(e)e.onchange=drawP});
     document.querySelectorAll('#ovl button').forEach(b=>b.onclick=()=>{if(b.disabled)return;ovk=ovk===b.dataset.o?null:b.dataset.o;drawP()});
     drawP();
     epsSeries(s).then(e=>{if(!e||!e.length||!$('#ovl'))return;EPS=e;ovk='eps';document.querySelectorAll('#ovl button').forEach(b=>b.disabled=false);drawP()}).catch(()=>{});
