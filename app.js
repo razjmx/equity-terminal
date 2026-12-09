@@ -2997,11 +2997,11 @@ const STMT_KEY={pl:['Total Income','Total Revenue','Operating Revenue','Gross Pr
 const STMT_GROW={pl:['Total Income','Pretax Income','Total Revenue','Operating Revenue','Net Interest Income','EBITDA','Operating Income','Pretax Income','Net Income','Diluted EPS'],bs:['Total Assets','Stockholders Equity','Total Debt'],cf:['Operating Cash Flow','Free Cash Flow']};
 function stmtTable(tb,kind,per){
   if(!tb)return '<div class="card"><p class="mut">No '+(per==='q'?'quarterly ':'')+'data available for this statement.</p></div>';
-  const raw=/EPS|Tax Rate|Per Share|margin| %$/i,key=new Set(STMT_KEY[kind]),gk=new Set(STMT_GROW[kind]);
+  const raw=/EPS|Tax Rate|Per Share|margin| %$/i,key=new Set(tb.keyset||STMT_KEY[kind]),gk=new Set(tb.grow||STMT_GROW[kind]);
   const mn=FS.unit==='mn';
   const cr=(n,v)=>{if(v==null)return '–';if(raw.test(n))return T.fmt(v,2);if(mn){const x=v/1e6;return x.toLocaleString('en-US',{maximumFractionDigits:Math.abs(x)<100?1:0,minimumFractionDigits:Math.abs(x)<100?1:0})}return T.fmt(v/1e7,Math.abs(v/1e7)<100?2:0)};
   const dl=d=>{const x=new Date(d);return per==='q'?x.toLocaleString('en-GB',{month:'short',year:'2-digit'}):'FY'+String(x.getFullYear()).slice(2)};
-  const ko=STMT_KEY[kind],pos=n=>{const i=ko.indexOf(n);return i<0?999:i};
+  const ko=STMT_KEY[kind],pos=n=>{if(tb.keyset)return 0;const i=ko.indexOf(n);return i<0?999:i};
   const rows=tb.rows.filter(r=>!FS.keyonly||key.has(r[0])).map((r,i)=>[r,i]).sort((a,b)=>pos(a[0][0])-pos(b[0][0])||a[1]-b[1]).map(x=>x[0]);
   let t=`<table class="stmt"><tr><th class="l">${mn?'₹ million':'₹ crore'}</th>${tb.dates.map(d=>`<th>${dl(d)}</th>`).join('')}</tr>`;
   rows.forEach(([n,v])=>{
@@ -3039,15 +3039,43 @@ function shareholdingHtml(st,sh){
 // quarterly P&L from NSE's own filings (data/nsefin): the latest 8 quarters the company has filed, with no gaps. NSE's summary carries total income, pre-tax profit, net profit and EPS; Yahoo's table (more lines, fewer quarters) stays below it
 async function nseTable(s){
   await epsSeries(s).catch(()=>null);
-  const nf=await get(`data/nsefin/${s.replace(/&/g,'_')}.json`,'json');if(!nf||!nf.q||nf.q.length<2)return null;
+  const nm=s.replace(/&/g,'_'),nf=await get(`data/nsefin/${nm}.json`,'json');if(!nf||!nf.q||nf.q.length<2)return null;
   const mult=nf.unit==='lakh'?1e5:nf.unit==='cr'?1e7:0;if(!mult)return null;
+  const xf=await get(`data/nsefin_x/${nm}.json`,'json'),xm={};if(xf&&xf.q)xf.q.forEach(x=>xm[x.d]=x);
   const ea={};(nf._adj||[]).forEach(x=>ea[x.d]=x.eps);
-  const q=nf.q.slice(-8),dates=q.map(x=>x.d),v=k=>q.map(x=>x[k]!=null?x[k]*mult:null);
-  const yoy=k=>q.map(x=>{const p=q.find(y=>{const g=(new Date(x.d)-new Date(y.d))/864e5;return g>335&&g<395});return p&&p[k]>0&&x[k]!=null?(x[k]/p[k]-1)*100:null});
-  const mg=k=>q.map(x=>x.inc>0&&x[k]!=null?x[k]/x.inc*100:null);
-  const rows=[['Total Income',v('inc')],['Pretax Income',v('pbt')],['Net Income',v('pat')],['Diluted EPS',q.map(x=>ea[x.d]!=null?ea[x.d]:x.eps)],
-    ['Pretax margin %',mg('pbt')],['Net margin %',mg('pat')],['Income growth vs last year %',yoy('inc')],['Net profit growth vs last year %',yoy('pat')]];
-  return {tb:{dates,rows},basis:nf.basis||'',n:q.length};
+  const q=nf.q.slice(-8),dates=q.map(x=>x.d),X=q.map(x=>xm[x.d]||null),nx=X.filter(Boolean).length,bank=X.filter(x=>x&&x.kind==='bank').length>nx/2;
+  const pick=(k,nk)=>q.map((x,i)=>X[i]&&X[i][k]!=null?X[i][k]*mult:(nk&&x[nk]!=null?x[nk]*mult:null));
+  const yoy=vals=>vals.map((v,i)=>{const j=dates.findIndex(d=>{const gp=(new Date(dates[i])-new Date(d))/864e5;return gp>335&&gp<395});return j>=0&&vals[j]>0&&v!=null?(v/vals[j]-1)*100:null});
+  const ratio=(a,b)=>a.map((v,i)=>b[i]>0&&v!=null?v/b[i]*100:null);
+  const inc=pick('inc','inc'),pbt=pick('pbt','pbt'),pat=pick('pat','pat'),eps=q.map(x=>ea[x.d]!=null?ea[x.d]:x.eps);
+  let rows,keyset,grow,note;
+  if(nx&&!bank){
+    const rev=pick('rev'),oth=pick('oth'),exp=pick('exp'),fin=pick('fin'),dep=pick('dep'),tax=pick('tax'),ebitda=pick('ebitda'),cogs=pick('cogs'),emp=pick('emp'),oex=pick('oexp');
+    const opx=q.map((x,i)=>exp[i]!=null&&fin[i]!=null&&dep[i]!=null?exp[i]-fin[i]-dep[i]:null);
+    rows=[['Revenue from operations',rev],['Other income',oth],['Total income',inc],
+      ['Raw material and purchases',cogs],['Employee expenses',emp],['Other expenses',oex],['Operating expenses',opx],
+      ['EBITDA',ebitda],['EBITDA margin %',ratio(ebitda,rev)],['Depreciation',dep],['Finance costs',fin],
+      ['Pretax Income',pbt],['Tax expense',tax],['Net Income',pat],['Diluted EPS',eps],
+      ['Pretax margin %',ratio(pbt,inc)],['Net margin %',ratio(pat,inc)],
+      ['Revenue growth vs last year %',yoy(rev)],['EBITDA growth vs last year %',yoy(ebitda)],['Net profit growth vs last year %',yoy(pat)]].filter(r=>r[1].some(v=>v!=null));
+    keyset=['Revenue from operations','Total income','Operating expenses','EBITDA','Pretax Income','Net Income','Diluted EPS'];
+    grow=['Revenue from operations','EBITDA','Pretax Income','Net Income','Diluted EPS'];
+    note="Revenue, expenses and EBITDA come from the full results file each company files with NSE. EBITDA is revenue from operations less operating expenses (all expenses except depreciation and finance costs), so it leaves out other income. Quarters with a dash have no full file yet.";
+  }else if(nx&&bank){
+    const rev=pick('rev'),fin=pick('fin'),nii=pick('nii'),oth=pick('oth'),opx=pick('opx'),prov=pick('prov'),tax=pick('tax');
+    rows=[['Interest earned',rev],['Interest expended',fin],['Net interest income',nii],['Other income',oth],['Total income',inc],['Operating expenses',opx],['Provisions',prov],
+      ['Pretax Income',pbt],['Tax expense',tax],['Net Income',pat],['Diluted EPS',eps],['Net margin %',ratio(pat,inc)],
+      ['Net interest income growth vs last year %',yoy(nii)],['Net profit growth vs last year %',yoy(pat)]].filter(r=>r[1].some(v=>v!=null));
+    keyset=['Net interest income','Total income','Pretax Income','Net Income','Diluted EPS'];
+    grow=['Net interest income','Pretax Income','Net Income','Diluted EPS'];
+    note="A bank: interest earned, interest expended and net interest income come from the full results file filed with NSE. EBITDA is not meaningful for banks. Quarters with a dash have no full file yet.";
+  }else{
+    rows=[['Total Income',inc],['Pretax Income',pbt],['Net Income',pat],['Diluted EPS',eps],['Pretax margin %',ratio(pbt,inc)],['Net margin %',ratio(pat,inc)],
+      ['Income growth vs last year %',yoy(inc)],['Net profit growth vs last year %',yoy(pat)]];
+    keyset=null;grow=['Total Income','Pretax Income','Net Income','Diluted EPS'];
+    note="Total income includes other income. NSE's summary has no EBITDA, gross profit or tax lines; those are in the Yahoo Finance table below, which has fewer quarters.";
+  }
+  return {tb:{dates,rows,keyset,grow},basis:nf.basis||'',n:q.length,full:!!nx,note};
 }
 async function finTabs(s){
   const st=await get(`data/statements/${s}.json`,'json');
@@ -3067,7 +3095,7 @@ async function finTabs(s){
     const title={pl:'Profit & Loss',bs:'Balance Sheet',cf:'Cash Flow'}[kind];
     body.innerHTML=`<div class="fbar"><div class="seg" id="fper"><button data-p="annual" class="${FS.per==='annual'?'on':''}">Annual</button><button data-p="quarterly" class="${FS.per==='quarterly'?'on':''}">${kind==='pl'?'Quarterly':'Half-yearly'}</button></div>
       <div class="seg" id="funit"><button data-u="cr" class="${FS.unit==='cr'?'on':''}">₹ Crore</button><button data-u="mn" class="${FS.unit==='mn'?'on':''}">₹ Million</button></div>
-      <label class="chk"><input type="checkbox" id="fkey" ${FS.keyonly?'checked':''}> Key lines only</label><span class="mut" style="margin-left:auto;font-size:12px">${esc(title)} · ${FS.unit==='mn'?'₹ million':'₹ crore'} · ${nse?'NSE filings, '+esc(nse.basis)+', latest '+nse.n+' quarters':'Yahoo Finance · updated '+esc(st.fetched||'')}</span></div>${pc==='q'&&kind!=='pl'?'<p class="mut" style="max-width:1040px;margin:0 auto 10px;font-size:12px">Indian companies publish the balance sheet and cash flow twice a year (March and September), so this view is half-yearly. Only the Profit & Loss is reported every quarter. Cash flow in the September column normally covers the first six months only.</p>':''}${nse?stmtTable(nse.tb,'pl','q')+'<p class="mut" style="max-width:1040px;margin:8px auto 10px;font-size:12px">Source: the company\'s own results filed with NSE, '+esc(nse.basis)+'. Total income includes other income. NSE\'s summary has no EBITDA, gross profit or tax lines; those are in the Yahoo Finance table below, which has fewer quarters.</p><details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600">More lines from Yahoo Finance (EBITDA, gross profit, tax and more)</summary>'+stmtTable(tb,kind,pc)+'</details>':stmtTable(tb,kind,pc)}${kind==='pl'&&((D.met[s]||{}).type==='financial')?'<p class="mut" style="max-width:1040px;margin:10px auto 0;font-size:12px">For lenders, Yahoo Finance\'s <b>Total Revenue</b> can leave out part of fee and assignment income, so it may be lower than the total income in the company\'s own results or on other sites. Pre-tax income and net income are reported in full and are the better lines to compare.</p>':''}`;
+      <label class="chk"><input type="checkbox" id="fkey" ${FS.keyonly?'checked':''}> Key lines only</label><span class="mut" style="margin-left:auto;font-size:12px">${esc(title)} · ${FS.unit==='mn'?'₹ million':'₹ crore'} · ${nse?'NSE filings, '+esc(nse.basis)+', latest '+nse.n+' quarters':'Yahoo Finance · updated '+esc(st.fetched||'')}</span></div>${pc==='q'&&kind!=='pl'?'<p class="mut" style="max-width:1040px;margin:0 auto 10px;font-size:12px">Indian companies publish the balance sheet and cash flow twice a year (March and September), so this view is half-yearly. Only the Profit & Loss is reported every quarter. Cash flow in the September column normally covers the first six months only.</p>':''}${nse?stmtTable(nse.tb,'pl','q')+'<p class="mut" style="max-width:1040px;margin:8px auto 10px;font-size:12px">Source: the company\'s own results filed with NSE, '+esc(nse.basis)+'. '+esc(nse.note)+'</p><details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600">More lines from Yahoo Finance (EBITDA, gross profit, tax and more)</summary>'+stmtTable(tb,kind,pc)+'</details>':stmtTable(tb,kind,pc)}${kind==='pl'&&((D.met[s]||{}).type==='financial')?'<p class="mut" style="max-width:1040px;margin:10px auto 0;font-size:12px">For lenders, Yahoo Finance\'s <b>Total Revenue</b> can leave out part of fee and assignment income, so it may be lower than the total income in the company\'s own results or on other sites. Pre-tax income and net income are reported in full and are the better lines to compare.</p>':''}`;
     $('#fper').querySelectorAll('button').forEach(b=>b.onclick=()=>{FS.per=b.dataset.p;draw()});
     $('#funit').querySelectorAll('button').forEach(b=>b.onclick=()=>{FS.unit=b.dataset.u;draw()});
     $('#fkey').onchange=e=>{FS.keyonly=e.target.checked;draw()};
