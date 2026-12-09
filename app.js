@@ -148,6 +148,7 @@ async function epsSeries(sym){
       if(c>=0){const k=ks[c];let ok=true;for(let i=0;i<=c;i++)if(ks[i]!==k)ok=false;
         if(ok&&c===0){const x=q[0];let u=sd[0];for(const d of sd)if(d<=x.d)u=d;const r=sm[u]/(x.pat*mult/x.eps);ok=Math.abs(r-k)/k<0.03}
         if(ok)for(let i=0;i<=c;i++)q[i].eps=q[i].eps/k}}
+    nf._adj=q;   // keep the bonus/split-adjusted quarters for the quarterly P&L table
     for(let i=3;i<q.length;i++){const gap=(new Date(q[i].d)-new Date(q[i-3].d))/864e5;if(gap>250&&gap<290)nm[q[i].d]=q[i].eps+q[i-1].eps+q[i-2].eps+q[i-3].eps}}
   const nks=Object.keys(nm).sort(),first=nks[0];
   if(!st&&!nks.length)return null;
@@ -3035,11 +3036,30 @@ function shareholdingHtml(st,sh){
   }
   return h||'<div class="card"><p class="mut">Shareholding data is not available for this stock yet.</p></div>';
 }
+// quarterly P&L: Yahoo skips some quarters (e.g. Sep 25 for Aeroflex) and has no EPS for others. NSE's own filings (data/nsefin) carry pre-tax profit, net profit and EPS for every quarter, so add the missing quarters and fill empty cells for those three lines
+async function mergeNse(s,tb){
+  await epsSeries(s).catch(()=>null);
+  const nf=await get(`data/nsefin/${s.replace(/&/g,'_')}.json`,'json');if(!nf||!nf.q||!nf.q.length||!tb||!tb.dates)return tb;
+  const mult=nf.unit==='lakh'?1e5:nf.unit==='cr'?1e7:0;if(!mult)return tb;
+  const ea={};(nf._adj||[]).forEach(x=>ea[x.d]=x.eps);
+  const nq={};nf.q.forEach(x=>nq[x.d]=x);
+  const dates=tb.dates.map(d=>String(d).slice(0,10)),have=new Set(dates),first=dates.length?dates.slice().sort()[0]:'0000';
+  const added=nf.q.map(x=>x.d).filter(d=>!have.has(d)&&d>=first).sort();
+  if(!added.length&&!tb.rows.some(r=>/^(pretax income|net income|diluted eps)$/i.test(r[0])&&r[1].some(v=>v==null)))return tb;
+  const all=dates.concat(added),ord=all.map((d,i)=>i).sort((a,b)=>all[a]<all[b]?-1:all[a]>all[b]?1:0);
+  const fill={'pretax income':q=>q.pbt!=null?q.pbt*mult:null,'net income':q=>q.pat!=null?q.pat*mult:null,'net income common stockholders':q=>q.pat!=null?q.pat*mult:null,'net income from continuing operation net minority interest':q=>q.pat!=null?q.pat*mult:null,'net income including noncontrolling interests':q=>q.pat!=null?q.pat*mult:null,'net income continuous operations':q=>q.pat!=null?q.pat*mult:null,'diluted eps':q=>ea[q.d]!=null?ea[q.d]:q.eps};
+  const rows=tb.rows.map(r=>{const f=fill[r[0].toLowerCase()],old=r[1];
+    const vals=all.map((d,i)=>{let v=i<dates.length?old[i]:null;if(v==null&&f&&nq[d]){const x=f(nq[d]);if(x!=null)v=x}return v});
+    return [r[0],ord.map(i=>vals[i])]});
+  // some Yahoo statements have no EPS row at all: add one from the filings
+  if(!rows.some(r=>/^(diluted|basic) eps$/i.test(r[0]))&&nf.q.some(x=>x.eps!=null)){const nd=ord.map(i=>all[i]);rows.push(['Diluted EPS',nd.map(d=>nq[d]&&nq[d].eps!=null?(ea[d]!=null?ea[d]:nq[d].eps):null)])}
+  return Object.assign({},tb,{dates:ord.map(i=>all[i]),rows,nseAdded:added});
+}
 async function finTabs(s){
   const st=await get(`data/statements/${s}.json`,'json');
   let sh=null;try{sh=await get(`data/shareholding/${s}.json`,'json')}catch(e){}
   const subs=[['pl','Profit & Loss'],['bs','Balance Sheet'],['cf','Cash Flow'],['sh','Shareholding'],['ra','Ratios & quality']];
-  const draw=()=>{
+  const draw=async()=>{
     const tabs=$('#fsub'),body=$('#fbody');if(!tabs||!body)return;
     tabs.innerHTML=subs.map(x=>`<button data-s="${x[0]}" class="${FS.sub===x[0]?'on':''}">${x[1]}</button>`).join('');
     tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{FS.sub=b.dataset.s;draw()});
@@ -3048,11 +3068,12 @@ async function finTabs(s){
     if(!st){body.innerHTML='<div class="card"><p class="mut">Statements are not downloaded yet. Run the <b>Fetch financial statements</b> workflow in Actions, then refresh.</p></div>';return}
     const kind=FS.sub,pc=FS.per==='quarterly'?'q':'a';
     const map={pl:['annual_income','quarterly_income'],bs:['annual_balance','quarterly_balance'],cf:['annual_cashflow','quarterly_cashflow']}[kind];
-    const tb=st[map[pc==='q'?1:0]];
+    let tb=st[map[pc==='q'?1:0]];
+    if(kind==='pl'&&pc==='q'&&tb){try{tb=await mergeNse(s,tb)}catch(e){}}
     const title={pl:'Profit & Loss',bs:'Balance Sheet',cf:'Cash Flow'}[kind];
     body.innerHTML=`<div class="fbar"><div class="seg" id="fper"><button data-p="annual" class="${FS.per==='annual'?'on':''}">Annual</button><button data-p="quarterly" class="${FS.per==='quarterly'?'on':''}">${kind==='pl'?'Quarterly':'Half-yearly'}</button></div>
       <div class="seg" id="funit"><button data-u="cr" class="${FS.unit==='cr'?'on':''}">₹ Crore</button><button data-u="mn" class="${FS.unit==='mn'?'on':''}">₹ Million</button></div>
-      <label class="chk"><input type="checkbox" id="fkey" ${FS.keyonly?'checked':''}> Key lines only</label><span class="mut" style="margin-left:auto;font-size:12px">${esc(title)} · ${FS.unit==='mn'?'₹ million':'₹ crore'} · Yahoo Finance · updated ${esc(st.fetched||'')}</span></div>${pc==='q'&&kind!=='pl'?'<p class="mut" style="max-width:1040px;margin:0 auto 10px;font-size:12px">Indian companies publish the balance sheet and cash flow twice a year (March and September), so this view is half-yearly. Only the Profit & Loss is reported every quarter. Cash flow in the September column normally covers the first six months only.</p>':''}${stmtTable(tb,kind,pc)}${kind==='pl'&&((D.met[s]||{}).type==='financial')?'<p class="mut" style="max-width:1040px;margin:10px auto 0;font-size:12px">For lenders, Yahoo Finance\'s <b>Total Revenue</b> can leave out part of fee and assignment income, so it may be lower than the total income in the company\'s own results or on other sites. Pre-tax income and net income are reported in full and are the better lines to compare.</p>':''}`;
+      <label class="chk"><input type="checkbox" id="fkey" ${FS.keyonly?'checked':''}> Key lines only</label><span class="mut" style="margin-left:auto;font-size:12px">${esc(title)} · ${FS.unit==='mn'?'₹ million':'₹ crore'} · Yahoo Finance · updated ${esc(st.fetched||'')}</span></div>${pc==='q'&&kind!=='pl'?'<p class="mut" style="max-width:1040px;margin:0 auto 10px;font-size:12px">Indian companies publish the balance sheet and cash flow twice a year (March and September), so this view is half-yearly. Only the Profit & Loss is reported every quarter. Cash flow in the September column normally covers the first six months only.</p>':''}${stmtTable(tb,kind,pc)}${tb&&tb.nseAdded&&tb.nseAdded.length?'<p class="mut" style="max-width:1040px;margin:8px auto 0;font-size:12px">Yahoo has no data for '+tb.nseAdded.map(d=>new Date(d).toLocaleString('en-GB',{month:'short',year:'2-digit'})).join(', ')+', so the column was added from the company\'s NSE filing. NSE\'s summary only has pre-tax profit, net profit and EPS, so the other lines show a dash for it. Growth rows compare with the previous column.</p>':''}${kind==='pl'&&((D.met[s]||{}).type==='financial')?'<p class="mut" style="max-width:1040px;margin:10px auto 0;font-size:12px">For lenders, Yahoo Finance\'s <b>Total Revenue</b> can leave out part of fee and assignment income, so it may be lower than the total income in the company\'s own results or on other sites. Pre-tax income and net income are reported in full and are the better lines to compare.</p>':''}`;
     $('#fper').querySelectorAll('button').forEach(b=>b.onclick=()=>{FS.per=b.dataset.p;draw()});
     $('#funit').querySelectorAll('button').forEach(b=>b.onclick=()=>{FS.unit=b.dataset.u;draw()});
     $('#fkey').onchange=e=>{FS.keyonly=e.target.checked;draw()};
