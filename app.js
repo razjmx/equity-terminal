@@ -2349,7 +2349,19 @@ function renderMarket(anim){
         specs.push({id:'ix'+i,x:IN.t,layers:[{y:IN.y,type:'area'}],auto:true,dec:ix.real?0:1,intra:true,base:IN.pc,nfix:75});return}
       const a=W(ix.y),l=last(a),f=first(a),ch=l!=null&&f?(l/f-1)*100:null;
       h+=mcard('ix'+i,ix.name,{big:l==null?'–':T.fmt(l,ix.real?0:1),delta:ch==null?'':sgn(ch,MH.range==='1D'?2:1,'%'),dcls:cls(ch)});
-      specs.push({id:'ix'+i,x:X,layers:[{y:a,type:'area'}],auto:true,dec:ix.real?0:1})});h+='</div>';
+      specs.push({id:'ix'+i,x:X,layers:[{y:a,type:'area'}],auto:true,dec:ix.real?0:1})});
+    // market breadth: how many of our stocks closed up and how many down; today's live count is added when the daily file does not have today yet
+    {const BN=MH.range==='1D'?20:N,bx=d.dates.slice(-BN),ba=S.adv.slice(-BN),bd=S.dec.slice(-BN);let bl='';
+     try{const LX=liveSrc(),td=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+      if(LX&&LX.s&&d.last_date<td&&new Date(LX.t).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})===td){
+       let a=0,dc=0,n=0;(d.stocks||[]).forEach(x=>{const r=LX.s[x.s];if(r&&r[0]!=null&&r[4]){n++;if(r[0]>r[4])a++;else if(r[0]<r[4])dc++}});
+       if(n>=(d.n_stocks||0)*0.5){bx.push(td);ba.push(a);bd.push(dc);bl=' · today is the live count as of '+new Date(LX.t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'})+' IST, of '+n+' stocks'}}}catch(e){}
+     const nn=ba.length-1;
+     h+=mcard('brd','Market Breadth',{span:2,legend:[{c:C.g,n:'Advances',v:T.fmt(ba[nn],0)},{c:C.r,n:'Declines',v:T.fmt(bd[nn],0)}]});
+     specs.push({id:'brd',x:bx,layers:[{y:ba,type:'line',color:C.g,name:'Advances'},{y:bd,type:'line',color:C.r,name:'Declines'}],dec:0});
+     d._brdNote='Market Breadth: number of our '+d.n_stocks+' stocks that rose (advances) and fell (declines) versus the previous close'+(MH.range==='1D'?', last 20 trading days':'')+bl+'.'}
+    h+='</div>';
+    h+=`<p class="mut ixnote">${esc(d._brdNote)}</p>`;
     if(MH.range==='1D')h+=`<p class="mut ixnote">${MH.idx&&MH.idx.idx?'Index charts are intraday, session of '+esc(MH.idx.d)+', updated '+esc(new Date(MH.idx.gen+':00Z').toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).toUpperCase())+' IST (refreshed about every 15 minutes in market hours).':'1D index charts show the last two closes (the intraday file is not available).'}</p>`}
 
   // top gainers and losers (second)
