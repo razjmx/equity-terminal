@@ -230,6 +230,7 @@ function route(){
   const key=p[1]==='stock'?'research':(p[1]==='sector'?'market':(p[1]||'research'));
   {const MK=/^(mf|etf|fundresearch|mfscreener|mfcompare)$/.test(key)?'m':(/^(research|market|data|fiidii|ipo|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
   {const hk=key==='mfcompare'?'mfscreener':key;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.dataset.k===hk))}
+  {const pb=document.getElementById('pfbtn');if(pb)pb.classList.toggle('on',key==='portfolio')}
   try{const on=document.querySelector('#topnav a.on'),pl=document.getElementById('pill');if(on&&pl){pl.style.left=on.offsetLeft+'px';pl.style.width=on.offsetWidth+'px';if(window.matchMedia('(min-width:861px)').matches){pl.style.top=on.offsetTop+'px';pl.style.height=on.offsetHeight+'px'}else{pl.style.top='';pl.style.height=''}pl.style.opacity=1}else if(pl)pl.style.opacity=0}catch(e){}
   if(route.last!==h){window.scrollTo(0,0);route.last=h}
   if(isLocked()){
@@ -258,8 +259,66 @@ function route(){
   if(p[1]==='rs')return relStrength();
   if(p[1]==='orderflow')return orderFlowPage();
   if(p[1]==='quant')return quantLab();
+  if(p[1]==='portfolio')return portfolioPage();
   return market();
 }
+// ---------- My portfolio: holdings with buy price, quantity and an optional buy date ----------
+// Saved under the key tl_portfolio, so it stays in this browser and, when signed in, follows the account to other devices.
+function pfLoad(){const a=lsGet('portfolio');return Array.isArray(a)?a.filter(x=>x&&x.s&&x.p>0&&x.q>0):[]}
+function pfXirr(cf){const f=r=>cf.reduce((s,[t,v])=>s+v/Math.pow(1+r,t/365),0);let lo=-0.99,hi=20;if(!(f(lo)*f(hi)<0))return null;for(let i=0;i<200;i++){const m=(lo+hi)/2;if(f(lo)*f(m)<=0)hi=m;else lo=m}return (lo+hi)/2*100}
+async function portfolioPage(){
+  try{await liveLoad()}catch(e){}
+  const todayS=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),tNow=Date.parse(todayS+'T00:00:00Z');
+  const nm={};(D.uni||[]).forEach(u=>nm[u.symbol]=u.company);
+  const priceOf=s=>{const r=D.rsk&&D.rsk[s],v=r?parseFloat(r.price):NaN;return isFinite(v)&&v>0?v:null};
+  const LX=liveSrc(),src=LX&&new Date(LX.t).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})===todayS?'live as of '+new Date(LX.t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'})+' IST':'the latest close';
+  const resolve=t=>{t=(t||'').trim();if(!t)return null;const U=D.uni||[],up=t.toUpperCase(),u=U.find(x=>x.symbol.toUpperCase()===up);if(u)return u.symbol;const l=t.toLowerCase(),c=U.filter(x=>(x.company||'').toLowerCase().includes(l));if(c.length===1)return c[0].symbol;const st=c.filter(x=>x.company.toLowerCase().startsWith(l));return st.length===1?st[0].symbol:null};
+  const inr=v=>v==null?'–':(v<0?'-':'')+'₹'+T.fmt(Math.abs(v),Math.abs(v)<1000?2:0),pc=v=>v==null?'–':`<span class="${cls(v)}">${v>0?'+':''}${T.fmt(v,2)}%</span>`;
+  const draw=()=>{
+    const H=pfLoad(),tdays=d=>d?(tNow-Date.parse(d+'T00:00:00Z'))/864e5:null;
+    const R=H.map((h,i)=>{const px=priceOf(h.s),inv=h.p*h.q,val=px!=null?px*h.q:null,ret=px!=null?(px/h.p-1)*100:null,days=tdays(h.d),cagr=ret!=null&&days!=null&&days>=365?((px/h.p)**(365/days)-1)*100:null;return {i,s:h.s,p:h.p,q:h.q,d:h.d||'',px,inv,val,pl:val!=null?val-inv:null,ret,days,cagr}});
+    // IRR per stock (all its dated lots together; the same as CAGR when there is a single purchase)
+    const irrOf={};[...new Set(R.map(r=>r.s))].forEach(s=>{const L=R.filter(r=>r.s===s&&r.d&&r.val!=null);if(!L.length)return;const t0=Math.max(...L.map(r=>r.days));if(t0<365)return;
+      irrOf[s]=pfXirr(L.map(r=>[t0-r.days,-r.inv]).concat([[t0,L.reduce((a,r)=>a+r.val,0)]]))});
+    const P=R.filter(r=>r.val!=null),inv=P.reduce((a,r)=>a+r.inv,0),val=P.reduce((a,r)=>a+r.val,0),pl=val-inv,ret=inv>0?(val/inv-1)*100:null;
+    const DL=P.filter(r=>r.d),t0=DL.length?Math.max(...DL.map(r=>r.days)):0;let xirr=null,cagr=null;
+    if(DL.length&&t0>=365){xirr=pfXirr(DL.map(r=>[t0-r.days,-r.inv]).concat([[t0,DL.reduce((a,r)=>a+r.val,0)]]));
+      const di=DL.reduce((a,r)=>a+r.inv,0),dv=DL.reduce((a,r)=>a+r.val,0),yw=DL.reduce((a,r)=>a+r.inv*r.days,0)/di/365;cagr=yw>=1&&di>0?((dv/di)**(1/yw)-1)*100:null}
+    const nUndated=P.filter(r=>!r.d).length,nNoPx=R.length-P.length;
+    const tile2=(k,v,sub)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div>${sub?`<div class="k" style="font-size:11px;font-weight:400;margin-top:2px">${sub}</div>`:''}</div>`;
+    const rows=R.map(r=>`<tr><td style="text-align:left"><a href="#/stock/${encodeURIComponent(r.s)}"><b>${esc(r.s)}</b></a><div class="mut" style="font-size:11px">${esc((nm[r.s]||'').slice(0,30))}</div></td><td class="num">${T.fmt(r.q,0)}</td><td class="num">${inr(r.p)}</td><td class="num">${r.d?esc(new Date(r.d+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})):'<span class="mut">–</span>'}</td><td class="num">${inr(r.inv)}</td><td class="num">${inr(r.px)}</td><td class="num">${inr(r.val)}</td><td class="num ${cls(r.pl)}">${r.pl==null?'–':(r.pl>0?'+':'')+inr(r.pl)}</td><td class="num">${pc(r.ret)}</td><td class="num">${pc(r.cagr)}</td><td class="num">${pc(irrOf[r.s])}</td><td><button class="pfdel" data-i="${r.i}" title="Remove this holding" style="padding:2px 8px">✕</button></td></tr>`).join('');
+    const tot=R.length?`<tr style="font-weight:700"><td style="text-align:left">Total</td><td></td><td></td><td></td><td class="num">${inr(inv)}</td><td></td><td class="num">${inr(val)}</td><td class="num ${cls(pl)}">${(pl>0?'+':'')+inr(pl)}</td><td class="num">${pc(ret)}</td><td class="num">${pc(cagr)}</td><td class="num">${pc(xirr)}</td><td></td></tr>`:'';
+    $('#pfout').innerHTML=R.length?`<div class="tiles" style="margin-bottom:12px">${tile2('Invested',inr(inv))}${tile2('Current value',inr(val))}${tile2('Profit / loss',`<span class="${cls(pl)}">${(pl>0?'+':'')+inr(pl)}</span>`)}${tile2('Return',pc(ret))}${tile2('CAGR',pc(cagr),'weighted by how long each rupee was invested')}${tile2('IRR (XIRR)',pc(xirr),'uses every buy date and amount')}</div>
+      <div class="card scroll" style="padding:0"><table class="peer"><thead><tr><th style="text-align:left">Stock</th><th class="num">Qty</th><th class="num">Buy price</th><th class="num">Buy date</th><th class="num">Invested</th><th class="num">Price now</th><th class="num">Value</th><th class="num">Profit / loss</th><th class="num">Return</th><th class="num">CAGR</th><th class="num">IRR</th><th></th></tr></thead><tbody>${rows}${tot}</tbody></table></div>
+      <p class="mut" style="font-size:12px;margin:8px 0 0">Prices are ${esc(src)}. Return is the gain on what you paid. CAGR and IRR are yearly rates and need a buy date at least one year ago; a shorter holding shows a dash. For a single purchase CAGR and IRR are the same number; they differ when you buy the same stock more than once, because IRR uses every date and amount.${nUndated?' '+nUndated+' holding'+(nUndated>1?'s':'')+' without a buy date '+(nUndated>1?'are':'is')+' in Return but not in the portfolio CAGR or IRR.':''}${nNoPx?' '+nNoPx+' holding'+(nNoPx>1?'s':'')+' with no current price '+(nNoPx>1?'are':'is')+' left out of the totals.':''}</p>
+      <p style="margin:10px 0 0"><button id="pfclr" style="font-size:12px">Remove all holdings</button></p>`:'<div class="card"><p class="mut" style="margin:0">No holdings yet. Add a stock above with the price you paid and the number of shares. The buy date is optional, but CAGR and IRR need it.</p></div>';
+    document.querySelectorAll('.pfdel').forEach(b=>b.onclick=()=>{const a=pfLoad();a.splice(+b.dataset.i,1);lsSet('portfolio',a);draw()});
+    const c=$('#pfclr');if(c)c.onclick=()=>{if(confirm('Remove all holdings from your portfolio?')){lsSet('portfolio',[]);draw()}};
+  };
+  view.innerHTML=`<h2 style="margin:4px 0 2px">My portfolio</h2><p class="mut" style="margin:0 0 14px">Add the stocks you hold to see return, CAGR and IRR. Saved in this browser${typeof window!=='undefined'?', and follows your account to other devices when you are signed in':''}.</p>
+  <div class="card"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+   <label style="flex:2 1 220px;display:grid;gap:4px;font-size:13px;color:var(--m)">Stock<input id="pfs" list="pfl" placeholder="Symbol or company, e.g. TCS" autocomplete="off"><datalist id="pfl">${(D.uni||[]).map(u=>`<option value="${esc(u.symbol)}">${esc(u.company||'')}</option>`).join('')}</datalist></label>
+   <label style="flex:1 1 120px;display:grid;gap:4px;font-size:13px;color:var(--m)">Buy price (₹)<input id="pfp" type="number" min="0" step="any" inputmode="decimal"></label>
+   <label style="flex:1 1 100px;display:grid;gap:4px;font-size:13px;color:var(--m)">Quantity<input id="pfq" type="number" min="0" step="any" inputmode="decimal"></label>
+   <label style="flex:1 1 150px;display:grid;gap:4px;font-size:13px;color:var(--m)">Buy date (optional)<input id="pfd" type="date" max="${todayS}"></label>
+   <button id="pfadd" class="primary">Add</button></div><p id="pferr" class="neg" style="margin:8px 0 0;font-size:13px"></p></div>
+  <div id="pfout" style="margin-top:14px"></div>`;
+  const add=()=>{const s=resolve($('#pfs').value),p=parseFloat($('#pfp').value),q=parseFloat($('#pfq').value),d=$('#pfd').value,er=$('#pferr');
+    if(!s){er.textContent='Pick a stock from the list, or type its exact symbol.';return}
+    if(!(p>0)){er.textContent='Enter the price you paid per share.';return}
+    if(!(q>0)){er.textContent='Enter the quantity.';return}
+    if(d&&d>todayS){er.textContent='The buy date cannot be in the future.';return}
+    er.textContent='';const a=pfLoad();a.push({s,p,q,d:d||''});lsSet('portfolio',a);
+    ['pfs','pfp','pfq','pfd'].forEach(id=>$('#'+id).value='');$('#pfs').focus();draw()};
+  $('#pfadd').onclick=add;['pfs','pfp','pfq','pfd'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter')add()}));
+  draw();
+}
+// "Portfolio" button in the header, to the left of the search box
+(function(){
+  const st=document.createElement('style');st.textContent='#pfbtn{order:3;margin-left:auto;display:inline-flex;align-items:center;padding:7px 14px;margin-right:8px;border:1px solid var(--b);border-radius:999px;background:var(--p);color:var(--t);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap;cursor:pointer}#pfbtn+.searchbox{margin-left:0!important}#pfbtn:hover,#pfbtn.on{background:var(--brand2);border-color:var(--brand);color:var(--brand)}@media(max-width:860px){#pfbtn{padding:6px 10px;font-size:13px;margin-right:6px;margin-left:auto}}';document.head.appendChild(st);
+  const put=()=>{const sb=document.querySelector('.searchbox');if(!sb||document.getElementById('pfbtn'))return !!document.getElementById('pfbtn');const a=document.createElement('a');a.id='pfbtn';a.href='#/portfolio';a.textContent='Portfolio';sb.parentNode.insertBefore(a,sb);return true};
+  if(!put())document.addEventListener('DOMContentLoaded',put);
+})();
 function research(){
   view.innerHTML=`<div class="rs"><h2>Company research</h2><p class="mut">Search any of the top 750 stocks by name or symbol</p><div class="rsbox"><input id="rs-q" placeholder="e.g. Reliance, TCS, HDFC Bank" autocomplete="off"></div></div>`;
   const q=$('#rs-q');attachSuggest(q);q.focus();
