@@ -90,14 +90,22 @@ function priceChart(cv,rows,opt){
         ctx.beginPath();rows.forEach((r,i)=>i?ctx.lineTo(X(i),Y(r.c)):ctx.moveTo(X(i),Y(r.c)));ctx.lineTo(X(n-1),Tp+PH);ctx.lineTo(X(0),Tp+PH);ctx.closePath();ctx.fillStyle=g;ctx.fill()}
       ctx.strokeStyle=brand;ctx.lineWidth=2;ctx.lineJoin='round';ctx.beginPath();rows.forEach((r,i)=>i?ctx.lineTo(X(i),Y(r.c)):ctx.moveTo(X(i),Y(r.c)));ctx.stroke()}
     (opt.smas||[]).forEach(sm=>{ctx.strokeStyle=sm.color;ctx.lineWidth=1.3;ctx.beginPath();let st=false;sm.y.forEach((v,i)=>{if(v==null)return;st?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v));st=true});ctx.stroke()});
-    if(OV&&OV.bars){ctx.fillStyle=OV.color;ctx.globalAlpha=.28;let i=0;const bot=Tp+PH;
-      while(i<n){const v=OV.y[i];if(v==null){i++;continue}let j=i;while(j+1<n&&OV.y[j+1]===v)j++;const x0=X(i)-(i?0:0),x1=j+1<n?X(j+1):X(j)+3;ctx.fillRect(x0,Y2(v),Math.max(1,x1-x0-2),bot-Y2(v));i=j+1}
-      ctx.globalAlpha=1}
+    if(OV&&OV.bars){const bot=Tp+PH,runs=[];let i=0;
+      // trailing-12-month EPS only changes when a new result is out, so draw it as a step line: flat between results, a jump at each one, a dot and the value at every jump
+      while(i<n){const v=OV.y[i];if(v==null){i++;continue}let j=i;while(j+1<n&&OV.y[j+1]===v)j++;runs.push([i,j,v]);i=j+1}
+      if(runs.length){
+        ctx.save();ctx.beginPath();runs.forEach((r,k)=>{const x0=X(r[0]),x1=X(r[1]),y=Y2(r[2]);if(!k)ctx.moveTo(x0,bot);ctx.lineTo(x0,y);ctx.lineTo(x1,y)});
+        ctx.lineTo(X(runs[runs.length-1][1]),bot);ctx.closePath();ctx.fillStyle=OV.color;ctx.globalAlpha=.10;ctx.fill();ctx.restore();
+        ctx.strokeStyle=OV.color;ctx.lineWidth=2.6;ctx.lineJoin='round';ctx.beginPath();
+        runs.forEach((r,k)=>{const x0=X(r[0]),x1=X(r[1]),y=Y2(r[2]);if(!k)ctx.moveTo(x0,y);else ctx.lineTo(x0,y);ctx.lineTo(x1,y)});ctx.stroke();
+        ctx.font='bold 11px system-ui,sans-serif';ctx.textAlign='left';
+        runs.forEach((r,k)=>{const x0=X(r[0]),y=Y2(r[2]);ctx.fillStyle=OV.color;ctx.beginPath();ctx.arc(x0,y,3.6,0,7);ctx.fill();
+          const nx=k+1<runs.length?X(runs[k+1][0]):X(r[1])+60;if(nx-x0>46||k===runs.length-1){ctx.fillStyle=OV.color;ctx.fillText('₹'+T.fmt(r[2],Math.abs(r[2])<10?2:1),Math.min(x0+6,w-R-44),Math.max(Tp+10,y-8))}})}}
     else if(OV){ctx.strokeStyle=OV.color;ctx.lineWidth=2;ctx.lineJoin='round';ctx.beginPath();let st=false;
       OV.y.forEach((v,i)=>{if(v==null){st=false;return}if(!st){ctx.moveTo(X(i),Y2(v));st=true}else ctx.lineTo(X(i),Y2(v))});ctx.stroke();
       if(OV.median!=null){ctx.setLineDash([5,4]);ctx.strokeStyle='#8b94a3';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L,Y2(OV.median));ctx.lineTo(w-R,Y2(OV.median));ctx.stroke();ctx.setLineDash([])}}
     ctx.restore();
-    if(OV){ctx.fillStyle=OV.color;ctx.font='11px system-ui,sans-serif';ctx.textAlign='right';for(let k=0;k<=4;k++){const v=lo2+(hi2-lo2)*k/4;ctx.fillText(T.fmt(v,Math.abs(hi2-lo2)<20?1:0)+(OV.bars?'':'x'),w-4,Math.round(Y2(v))+4)}ctx.textAlign='left'}
+    if(OV){ctx.fillStyle=OV.color;ctx.font='11px system-ui,sans-serif';ctx.textAlign='right';for(let k=0;k<=4;k++){const v=lo2+(hi2-lo2)*k/4;ctx.fillText(T.fmt(v,Math.abs(hi2-lo2)<2?2:Math.abs(hi2-lo2)<20?1:0)+(OV.bars?'':'x'),w-4,Math.round(Y2(v))+4)}ctx.textAlign='left'}
     // high / low markers
     if(prog>=1){ctx.fillStyle=mut;ctx.font='11px system-ui,sans-serif';
       [[iMax,'High '],[iMin,'Low ']].forEach(([i,t])=>{const lbl=t+T.fmt(rows[i].c,0),tw=ctx.measureText(lbl).width;
@@ -3886,7 +3894,7 @@ async function stock(s,tab){
         ovl={label:'P/E',color:'#6b5bd6',y:py,median:srt.length?srt[srt.length>>1]:null}}
       const tg=id=>{const e=document.getElementById(id);return !e||e.checked};
       priceChart($('#pc'),rows,{mode,volume:tg('tvol'),smas:[tg('t50')?{y:s50.slice(off),color:'#2f6fdb'}:null,tg('t200')?{y:s200.slice(off),color:'#9b59d0'}:null].filter(Boolean),ovl,animate:false});
-      const lk=$('#ovlk');if(lk)lk.innerHTML=ovl?(ovl.bars?'<span style="color:#e08a1e">▮</span> EPS, trailing 12 months (bars, right axis)':'<span style="color:#6b5bd6">▬</span> P/E on trailing EPS (right axis) &nbsp; <span style="color:#8b94a3">┅</span> median '+T.fmt(ovl.median,1)+'x'):'<span style="color:#e08a1e;opacity:.45">▬</span> <span style="opacity:.6">EPS '+(EPS?'(hidden)':'(not available)')+'</span>';
+      const lk=$('#ovlk');if(lk)lk.innerHTML=ovl?(ovl.bars?'<span style="color:#e08a1e">▮</span> EPS, trailing 12 months (step line, right axis)':'<span style="color:#6b5bd6">▬</span> P/E on trailing EPS (right axis) &nbsp; <span style="color:#8b94a3">┅</span> median '+T.fmt(ovl.median,1)+'x'):'<span style="color:#e08a1e;opacity:.45">▬</span> <span style="opacity:.6">EPS '+(EPS?'(hidden)':'(not available)')+'</span>';
       document.querySelectorAll('#ovl button').forEach(b=>b.classList.toggle('on',b.dataset.o===ovk));
       try{const bi=Math.max(0,all.length-rows.length-1),a0=all[bi],a1=all[all.length-1],ch=a1.c/a0.c-1,yrs=(new Date(a1.d)-new Date(a0.d))/31557600000;
         const cg=(range==='All'||range==='3Y')&&yrs>1.05?` &nbsp;·&nbsp; CAGR <b class="${cls(ch)}">${T.pct(((a1.c/a0.c)**(1/yrs)-1)*100)}</b>`:'';
