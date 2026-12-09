@@ -3063,10 +3063,10 @@ async function nseTable(s){
     note="Revenue, expenses and EBITDA come from the full results file each company files with NSE. EBITDA is revenue from operations less operating expenses (all expenses except depreciation and finance costs), so it leaves out other income. Quarters with a dash have no full file yet.";
   }else if(nx&&bank){
     const rev=pick('rev'),fin=pick('fin'),nii=pick('nii'),oth=pick('oth'),opx=pick('opx'),prov=pick('prov'),tax=pick('tax');
-    rows=[['Interest earned',rev],['Interest expended',fin],['Net interest income',nii],['Other income',oth],['Total income',inc],['Operating expenses',opx],['Provisions',prov],
+    rows=[['Interest earned',rev],['Interest expended',fin],['Net interest income',nii],['Other income',oth],['Total income',inc],['Operating expenses',opx],['Total expenses',pick('exp')],['Provisions',prov],
       ['Pretax Income',pbt],['Tax expense',tax],['Net Income',pat],['Diluted EPS',eps],['Net margin %',ratio(pat,inc)],
       ['Net interest income growth vs last year %',yoy(nii)],['Net profit growth vs last year %',yoy(pat)]].filter(r=>r[1].some(v=>v!=null));
-    keyset=['Net interest income','Total income','Pretax Income','Net Income','Diluted EPS'];
+    keyset=['Net interest income','Total income','Total expenses','Pretax Income','Net Income','Diluted EPS'];
     grow=['Net interest income','Pretax Income','Net Income','Diluted EPS'];
     note="A bank: interest earned, interest expended and net interest income come from the full results file filed with NSE. EBITDA is not meaningful for banks. Quarters with a dash have no full file yet.";
   }else{
