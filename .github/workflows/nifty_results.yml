@@ -18,6 +18,7 @@ jobs:
           python-version: "3.12"
       - run: pip install curl_cffi
       - name: Fetch results from NSE (all stocks)
+        timeout-minutes: 70   # leave time for the build and commit steps even if NSE is slow
         run: python scripts/fetch_nifty_results.py
       - name: Build site files
         if: always()
