@@ -2991,13 +2991,13 @@ async function screener(){
 }
 
 // ---------- statements: P&L, balance sheet, cash flow, shareholding ----------
-const STMT_KEY={pl:['Total Revenue','Operating Revenue','Gross Profit','EBITDA','Operating Income','Pretax Income','Net Income','Diluted EPS','Basic EPS','Net Interest Income','Total Expenses'],
+const STMT_KEY={pl:['Total Income','Total Revenue','Operating Revenue','Gross Profit','EBITDA','Operating Income','Pretax Income','Net Income','Diluted EPS','Pretax margin %','Net margin %','Income growth vs last year %','Net profit growth vs last year %','Basic EPS','Net Interest Income','Total Expenses'],
  bs:['Total Assets','Total Liabilities Net Minority Interest','Stockholders Equity','Total Equity Gross Minority Interest','Total Debt','Net Debt','Cash And Cash Equivalents','Current Assets','Current Liabilities','Working Capital','Invested Capital','Tangible Book Value','Net Tangible Assets','Retained Earnings','Total Capitalization'],
  cf:['Operating Cash Flow','Investing Cash Flow','Financing Cash Flow','Capital Expenditure','Free Cash Flow','End Cash Position','Cash Dividends Paid','Repurchase Of Capital Stock','Issuance Of Debt','Repayment Of Debt']};
-const STMT_GROW={pl:['Total Revenue','Operating Revenue','Net Interest Income','EBITDA','Operating Income','Pretax Income','Net Income','Diluted EPS'],bs:['Total Assets','Stockholders Equity','Total Debt'],cf:['Operating Cash Flow','Free Cash Flow']};
+const STMT_GROW={pl:['Total Income','Pretax Income','Total Revenue','Operating Revenue','Net Interest Income','EBITDA','Operating Income','Pretax Income','Net Income','Diluted EPS'],bs:['Total Assets','Stockholders Equity','Total Debt'],cf:['Operating Cash Flow','Free Cash Flow']};
 function stmtTable(tb,kind,per){
   if(!tb)return '<div class="card"><p class="mut">No '+(per==='q'?'quarterly ':'')+'data available for this statement.</p></div>';
-  const raw=/EPS|Tax Rate|Per Share/i,key=new Set(STMT_KEY[kind]),gk=new Set(STMT_GROW[kind]);
+  const raw=/EPS|Tax Rate|Per Share|margin| %$/i,key=new Set(STMT_KEY[kind]),gk=new Set(STMT_GROW[kind]);
   const mn=FS.unit==='mn';
   const cr=(n,v)=>{if(v==null)return '–';if(raw.test(n))return T.fmt(v,2);if(mn){const x=v/1e6;return x.toLocaleString('en-US',{maximumFractionDigits:Math.abs(x)<100?1:0,minimumFractionDigits:Math.abs(x)<100?1:0})}return T.fmt(v/1e7,Math.abs(v/1e7)<100?2:0)};
   const dl=d=>{const x=new Date(d);return per==='q'?x.toLocaleString('en-GB',{month:'short',year:'2-digit'}):'FY'+String(x.getFullYear()).slice(2)};
@@ -3036,24 +3036,18 @@ function shareholdingHtml(st,sh){
   }
   return h||'<div class="card"><p class="mut">Shareholding data is not available for this stock yet.</p></div>';
 }
-// quarterly P&L: Yahoo skips some quarters (e.g. Sep 25 for Aeroflex) and has no EPS for others. NSE's own filings (data/nsefin) carry pre-tax profit, net profit and EPS for every quarter, so add the missing quarters and fill empty cells for those three lines
-async function mergeNse(s,tb){
+// quarterly P&L from NSE's own filings (data/nsefin): the latest 8 quarters the company has filed, with no gaps. NSE's summary carries total income, pre-tax profit, net profit and EPS; Yahoo's table (more lines, fewer quarters) stays below it
+async function nseTable(s){
   await epsSeries(s).catch(()=>null);
-  const nf=await get(`data/nsefin/${s.replace(/&/g,'_')}.json`,'json');if(!nf||!nf.q||!nf.q.length||!tb||!tb.dates)return tb;
-  const mult=nf.unit==='lakh'?1e5:nf.unit==='cr'?1e7:0;if(!mult)return tb;
+  const nf=await get(`data/nsefin/${s.replace(/&/g,'_')}.json`,'json');if(!nf||!nf.q||nf.q.length<2)return null;
+  const mult=nf.unit==='lakh'?1e5:nf.unit==='cr'?1e7:0;if(!mult)return null;
   const ea={};(nf._adj||[]).forEach(x=>ea[x.d]=x.eps);
-  const nq={};nf.q.forEach(x=>nq[x.d]=x);
-  const dates=tb.dates.map(d=>String(d).slice(0,10)),have=new Set(dates),first=dates.length?dates.slice().sort()[0]:'0000';
-  const added=nf.q.map(x=>x.d).filter(d=>!have.has(d)&&d>=first).sort();
-  if(!added.length&&!tb.rows.some(r=>/^(pretax income|net income|diluted eps)$/i.test(r[0])&&r[1].some(v=>v==null)))return tb;
-  const all=dates.concat(added),ord=all.map((d,i)=>i).sort((a,b)=>all[a]<all[b]?-1:all[a]>all[b]?1:0);
-  const fill={'pretax income':q=>q.pbt!=null?q.pbt*mult:null,'net income':q=>q.pat!=null?q.pat*mult:null,'net income common stockholders':q=>q.pat!=null?q.pat*mult:null,'net income from continuing operation net minority interest':q=>q.pat!=null?q.pat*mult:null,'net income including noncontrolling interests':q=>q.pat!=null?q.pat*mult:null,'net income continuous operations':q=>q.pat!=null?q.pat*mult:null,'diluted eps':q=>ea[q.d]!=null?ea[q.d]:q.eps};
-  const rows=tb.rows.map(r=>{const f=fill[r[0].toLowerCase()],old=r[1];
-    const vals=all.map((d,i)=>{let v=i<dates.length?old[i]:null;if(v==null&&f&&nq[d]){const x=f(nq[d]);if(x!=null)v=x}return v});
-    return [r[0],ord.map(i=>vals[i])]});
-  // some Yahoo statements have no EPS row at all: add one from the filings
-  if(!rows.some(r=>/^(diluted|basic) eps$/i.test(r[0]))&&nf.q.some(x=>x.eps!=null)){const nd=ord.map(i=>all[i]);rows.push(['Diluted EPS',nd.map(d=>nq[d]&&nq[d].eps!=null?(ea[d]!=null?ea[d]:nq[d].eps):null)])}
-  return Object.assign({},tb,{dates:ord.map(i=>all[i]),rows,nseAdded:added});
+  const q=nf.q.slice(-8),dates=q.map(x=>x.d),v=k=>q.map(x=>x[k]!=null?x[k]*mult:null);
+  const yoy=k=>q.map(x=>{const p=q.find(y=>{const g=(new Date(x.d)-new Date(y.d))/864e5;return g>335&&g<395});return p&&p[k]>0&&x[k]!=null?(x[k]/p[k]-1)*100:null});
+  const mg=k=>q.map(x=>x.inc>0&&x[k]!=null?x[k]/x.inc*100:null);
+  const rows=[['Total Income',v('inc')],['Pretax Income',v('pbt')],['Net Income',v('pat')],['Diluted EPS',q.map(x=>ea[x.d]!=null?ea[x.d]:x.eps)],
+    ['Pretax margin %',mg('pbt')],['Net margin %',mg('pat')],['Income growth vs last year %',yoy('inc')],['Net profit growth vs last year %',yoy('pat')]];
+  return {tb:{dates,rows},basis:nf.basis||'',n:q.length};
 }
 async function finTabs(s){
   const st=await get(`data/statements/${s}.json`,'json');
@@ -3069,11 +3063,11 @@ async function finTabs(s){
     const kind=FS.sub,pc=FS.per==='quarterly'?'q':'a';
     const map={pl:['annual_income','quarterly_income'],bs:['annual_balance','quarterly_balance'],cf:['annual_cashflow','quarterly_cashflow']}[kind];
     let tb=st[map[pc==='q'?1:0]];
-    if(kind==='pl'&&pc==='q'&&tb){try{tb=await mergeNse(s,tb)}catch(e){}}
+    let nse=null;if(kind==='pl'&&pc==='q'){try{nse=await nseTable(s)}catch(e){}}
     const title={pl:'Profit & Loss',bs:'Balance Sheet',cf:'Cash Flow'}[kind];
     body.innerHTML=`<div class="fbar"><div class="seg" id="fper"><button data-p="annual" class="${FS.per==='annual'?'on':''}">Annual</button><button data-p="quarterly" class="${FS.per==='quarterly'?'on':''}">${kind==='pl'?'Quarterly':'Half-yearly'}</button></div>
       <div class="seg" id="funit"><button data-u="cr" class="${FS.unit==='cr'?'on':''}">₹ Crore</button><button data-u="mn" class="${FS.unit==='mn'?'on':''}">₹ Million</button></div>
-      <label class="chk"><input type="checkbox" id="fkey" ${FS.keyonly?'checked':''}> Key lines only</label><span class="mut" style="margin-left:auto;font-size:12px">${esc(title)} · ${FS.unit==='mn'?'₹ million':'₹ crore'} · Yahoo Finance · updated ${esc(st.fetched||'')}</span></div>${pc==='q'&&kind!=='pl'?'<p class="mut" style="max-width:1040px;margin:0 auto 10px;font-size:12px">Indian companies publish the balance sheet and cash flow twice a year (March and September), so this view is half-yearly. Only the Profit & Loss is reported every quarter. Cash flow in the September column normally covers the first six months only.</p>':''}${stmtTable(tb,kind,pc)}${tb&&tb.nseAdded&&tb.nseAdded.length?'<p class="mut" style="max-width:1040px;margin:8px auto 0;font-size:12px">Yahoo has no data for '+tb.nseAdded.map(d=>new Date(d).toLocaleString('en-GB',{month:'short',year:'2-digit'})).join(', ')+', so the column was added from the company\'s NSE filing. NSE\'s summary only has pre-tax profit, net profit and EPS, so the other lines show a dash for it. Growth rows compare with the previous column.</p>':''}${kind==='pl'&&((D.met[s]||{}).type==='financial')?'<p class="mut" style="max-width:1040px;margin:10px auto 0;font-size:12px">For lenders, Yahoo Finance\'s <b>Total Revenue</b> can leave out part of fee and assignment income, so it may be lower than the total income in the company\'s own results or on other sites. Pre-tax income and net income are reported in full and are the better lines to compare.</p>':''}`;
+      <label class="chk"><input type="checkbox" id="fkey" ${FS.keyonly?'checked':''}> Key lines only</label><span class="mut" style="margin-left:auto;font-size:12px">${esc(title)} · ${FS.unit==='mn'?'₹ million':'₹ crore'} · ${nse?'NSE filings, '+esc(nse.basis)+', latest '+nse.n+' quarters':'Yahoo Finance · updated '+esc(st.fetched||'')}</span></div>${pc==='q'&&kind!=='pl'?'<p class="mut" style="max-width:1040px;margin:0 auto 10px;font-size:12px">Indian companies publish the balance sheet and cash flow twice a year (March and September), so this view is half-yearly. Only the Profit & Loss is reported every quarter. Cash flow in the September column normally covers the first six months only.</p>':''}${nse?stmtTable(nse.tb,'pl','q')+'<p class="mut" style="max-width:1040px;margin:8px auto 10px;font-size:12px">Source: the company\'s own results filed with NSE, '+esc(nse.basis)+'. Total income includes other income. NSE\'s summary has no EBITDA, gross profit or tax lines; those are in the Yahoo Finance table below, which has fewer quarters.</p><details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600">More lines from Yahoo Finance (EBITDA, gross profit, tax and more)</summary>'+stmtTable(tb,kind,pc)+'</details>':stmtTable(tb,kind,pc)}${kind==='pl'&&((D.met[s]||{}).type==='financial')?'<p class="mut" style="max-width:1040px;margin:10px auto 0;font-size:12px">For lenders, Yahoo Finance\'s <b>Total Revenue</b> can leave out part of fee and assignment income, so it may be lower than the total income in the company\'s own results or on other sites. Pre-tax income and net income are reported in full and are the better lines to compare.</p>':''}`;
     $('#fper').querySelectorAll('button').forEach(b=>b.onclick=()=>{FS.per=b.dataset.p;draw()});
     $('#funit').querySelectorAll('button').forEach(b=>b.onclick=()=>{FS.unit=b.dataset.u;draw()});
     $('#fkey').onchange=e=>{FS.keyonly=e.target.checked;draw()};
