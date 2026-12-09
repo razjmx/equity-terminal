@@ -138,12 +138,17 @@ async function epsSeries(sym){
   const nf=await get(`data/nsefin/${sym}.json`,'json'),st=await get(`data/statements/${sym}.json`,'json'),nm={};
   const pick=t=>{if(!t||!t.rows||!t.dates)return null;const r=t.rows.find(x=>/^diluted eps$/i.test(x[0]))||t.rows.find(x=>/^basic eps$/i.test(x[0]));if(!r)return null;
     return t.dates.map((d,i)=>[String(d).slice(0,10),r[1][i]]).filter(p=>p[1]!=null&&isFinite(p[1])).sort((a,b)=>a[0]<b[0]?-1:1)};
-  if(nf&&nf.q){const q=nf.q.filter(x=>x.eps!=null).map(x=>({d:x.d,eps:x.eps}));
-    // NSE filings are not restated for a later bonus issue or split (HDFC Bank, Kotak, Nestle), Yahoo's quarterly EPS is. Where the two differ by a clean whole number (2, 5, ...), divide that quarter and every earlier one by it
-    const yq=st&&pick(st.quarterly_income);
-    if(yq&&yq.length){const ym={};yq.forEach(p=>ym[p[0]]=p[1]);let cut=null,fac=1;
-      for(const x of q){const y=ym[x.d];if(y>0&&x.eps>0){const r=x.eps/y,k=Math.round(r);if(k>=2&&k<=20&&Math.abs(r-k)/k<0.03&&(cut==null||x.d>cut)){cut=x.d;fac=k}}}
-      if(cut)q.forEach(x=>{if(x.d<=cut)x.eps=x.eps/fac})}
+  if(nf&&nf.q){const q=nf.q.filter(x=>x.eps!=null).map(x=>({d:x.d,eps:x.eps,pat:x.pat}));
+    // NSE filings are not restated for a later bonus issue or split (HDFC Bank, Kotak, Nestle, Bajaj Finance). Yahoo's share counts are. Shares implied by the filing (profit / EPS) vs Yahoo's share count at that date gives the factor: a clean whole number (2, 5, 10) on the earliest quarters means divide their EPS by it
+    const mult=nf.unit==='lakh'?1e5:nf.unit==='cr'?1e7:0,sm={};
+    if(st&&mult)[st.annual_balance,st.quarterly_balance].forEach(b=>{const r=b&&b.rows&&(b.rows.find(x=>/^ordinary shares number$/i.test(x[0]))||b.rows.find(x=>/^share issued$/i.test(x[0])));if(r&&b.dates)b.dates.forEach((d,i)=>{if(r[1][i])sm[String(d).slice(0,10)]=r[1][i]})});
+    const sd=Object.keys(sm).sort();
+    if(sd.length){const ks=q.map(x=>{if(!(x.pat>0&&x.eps>0))return 1;let u=sd[0];for(const d of sd)if(d<=x.d)u=d;const r=sm[u]/(x.pat*mult/x.eps),k=Math.round(r);return k>=2&&k<=20&&r>=k*0.92&&r<=k*1.08?k:1});
+      let c=-1;ks.forEach((k,i)=>{if(k>1)c=i});
+      // a real bonus or split touches every quarter before it, with the same factor; a single odd quarter must match very closely
+      if(c>=0){const k=ks[c];let ok=true;for(let i=0;i<=c;i++)if(ks[i]!==k)ok=false;
+        if(ok&&c===0){const x=q[0];let u=sd[0];for(const d of sd)if(d<=x.d)u=d;const r=sm[u]/(x.pat*mult/x.eps);ok=Math.abs(r-k)/k<0.03}
+        if(ok)for(let i=0;i<=c;i++)q[i].eps=q[i].eps/k}}
     for(let i=3;i<q.length;i++){const gap=(new Date(q[i].d)-new Date(q[i-3].d))/864e5;if(gap>250&&gap<290)nm[q[i].d]=q[i].eps+q[i-1].eps+q[i-2].eps+q[i-3].eps}}
   const nks=Object.keys(nm).sort(),first=nks[0];
   if(!st&&!nks.length)return null;
