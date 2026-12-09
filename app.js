@@ -127,20 +127,31 @@ function priceChart(cv,rows,opt){
 // EPS history for the price chart: annual EPS at each fiscal year end, replaced by trailing-twelve-month EPS wherever four consecutive quarters exist
 async function epsSeries(sym){
   // NSE quarterly filings (Nifty 50, last ~7 quarters) give a trailing-12-month EPS at every quarter end; Yahoo annual EPS fills the years before them
-  const nf=await get(`data/nsefin/${sym}.json`,'json'),nm={};
-  if(nf&&nf.q){const q=nf.q.filter(x=>x.eps!=null);for(let i=3;i<q.length;i++){const gap=(new Date(q[i].d)-new Date(q[i-3].d))/864e5;if(gap>250&&gap<290)nm[q[i].d]=q[i].eps+q[i-1].eps+q[i-2].eps+q[i-3].eps}}
-  const nks=Object.keys(nm).sort(),first=nks[0];
-  const st=await get(`data/statements/${sym}.json`,'json');if(!st&&!nks.length)return null;
-  if(!st){return nks.map(d=>[d,nm[d]])}
+  const nf=await get(`data/nsefin/${sym}.json`,'json'),st=await get(`data/statements/${sym}.json`,'json'),nm={};
   const pick=t=>{if(!t||!t.rows||!t.dates)return null;const r=t.rows.find(x=>/^diluted eps$/i.test(x[0]))||t.rows.find(x=>/^basic eps$/i.test(x[0]));if(!r)return null;
     return t.dates.map((d,i)=>[String(d).slice(0,10),r[1][i]]).filter(p=>p[1]!=null&&isFinite(p[1])).sort((a,b)=>a[0]<b[0]?-1:1)};
+  if(nf&&nf.q){const q=nf.q.filter(x=>x.eps!=null).map(x=>({d:x.d,eps:x.eps}));
+    // NSE filings are not restated for a later bonus issue or split (HDFC Bank, Kotak, Nestle), Yahoo's quarterly EPS is. Where the two differ by a clean whole number (2, 5, ...), divide that quarter and every earlier one by it
+    const yq=st&&pick(st.quarterly_income);
+    if(yq&&yq.length){const ym={};yq.forEach(p=>ym[p[0]]=p[1]);let cut=null,fac=1;
+      for(const x of q){const y=ym[x.d];if(y>0&&x.eps>0){const r=x.eps/y,k=Math.round(r);if(k>=2&&k<=20&&Math.abs(r-k)/k<0.03&&(cut==null||x.d>cut)){cut=x.d;fac=k}}}
+      if(cut)q.forEach(x=>{if(x.d<=cut)x.eps=x.eps/fac})}
+    for(let i=3;i<q.length;i++){const gap=(new Date(q[i].d)-new Date(q[i-3].d))/864e5;if(gap>250&&gap<290)nm[q[i].d]=q[i].eps+q[i-1].eps+q[i-2].eps+q[i-3].eps}}
+  const nks=Object.keys(nm).sort(),first=nks[0];
+  if(!st&&!nks.length)return null;
+  if(!st){return nks.map(d=>[d,nm[d]])}
   // some Yahoo statements carry no EPS row (e.g. Laurus Labs): rebuild annual EPS as net income / shares outstanding at the same date
   const rowOf=(t,re)=>t&&t.rows&&t.rows.find(x=>re.test(x[0])),
   niEps=()=>{const ni=rowOf(st.annual_income,/^net income common stockholders$/i)||rowOf(st.annual_income,/^net income$/i),sh=rowOf(st.annual_balance,/^ordinary shares number$/i)||rowOf(st.annual_balance,/^share issued$/i);
     if(!ni||!sh||!st.annual_income.dates||!st.annual_balance||!st.annual_balance.dates)return [];
     const sm={};st.annual_balance.dates.forEach((d,i)=>{if(sh[1][i])sm[String(d).slice(0,10)]=sh[1][i]});
     return st.annual_income.dates.map((d,i)=>{const k=String(d).slice(0,10),v=ni[1][i],n=sm[k];return v!=null&&n?[k,v/n]:null}).filter(Boolean).sort((x,y)=>x[0]<y[0]?-1:1)};
-  const A=pick(st.annual_income)||niEps(),Q=pick(st.quarterly_income)||[],m={};
+  // same idea for quarters: when Yahoo has no quarterly EPS row, use quarterly net income / shares outstanding (nearest balance sheet date at or before the quarter, else the earliest) so the line also covers the latest four quarters
+  const niQ=()=>{const qi=st.quarterly_income,ni=rowOf(qi,/^net income common stockholders$/i)||rowOf(qi,/^net income$/i);if(!ni||!qi.dates)return [];
+    const sm={};[st.annual_balance,st.quarterly_balance].forEach(b=>{const sh=rowOf(b,/^ordinary shares number$/i)||rowOf(b,/^share issued$/i);if(sh&&b.dates)b.dates.forEach((d,i)=>{if(sh[1][i])sm[String(d).slice(0,10)]=sh[1][i]})});
+    const sd=Object.keys(sm).sort();if(!sd.length)return [];
+    return qi.dates.map((d,i)=>{const k=String(d).slice(0,10),v=ni[1][i];if(v==null)return null;let u=sd[0];for(const x of sd)if(x<=k)u=x;return [k,v/sm[u]]}).filter(Boolean).sort((a,b)=>a[0]<b[0]?-1:1)};
+  const A=pick(st.annual_income)||niEps(),Q=pick(st.quarterly_income)||niQ(),m={};
   A.forEach(p=>m[p[0]]=p[1]);
   for(let i=3;i<Q.length;i++){const gap=(new Date(Q[i][0])-new Date(Q[i-3][0]))/864e5;if(gap>250&&gap<290)m[Q[i][0]]=Q[i][1]+Q[i-1][1]+Q[i-2][1]+Q[i-3][1]}
   if(first){for(const d of Object.keys(m))if(d>=first)delete m[d];for(const d of nks)m[d]=nm[d]}
