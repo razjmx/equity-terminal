@@ -134,7 +134,7 @@ function priceChart(cv,rows,opt){
 // EPS history for the price chart: annual EPS at each fiscal year end, replaced by trailing-twelve-month EPS wherever four consecutive quarters exist
 async function epsSeries(sym){
   // NSE quarterly filings (Nifty 50, last ~7 quarters) give a trailing-12-month EPS at every quarter end; Yahoo annual EPS fills the years before them
-  const nf=await get(`data/nsefin/${sym}.json`,'json'),st=await get(`data/statements/${sym}.json`,'json'),nm={};
+  const nf=await get(`data/nsefin/${sym.replace(/&/g,'_')}.json`,'json'),st=await get(`data/statements/${sym}.json`,'json'),nm={};
   const pick=t=>{if(!t||!t.rows||!t.dates)return null;const r=t.rows.find(x=>/^diluted eps$/i.test(x[0]))||t.rows.find(x=>/^basic eps$/i.test(x[0]));if(!r)return null;
     return t.dates.map((d,i)=>[String(d).slice(0,10),r[1][i]]).filter(p=>p[1]!=null&&isFinite(p[1])).sort((a,b)=>a[0]<b[0]?-1:1)};
   if(nf&&nf.q){const q=nf.q.filter(x=>x.eps!=null).map(x=>({d:x.d,eps:x.eps,pat:x.pat}));
