@@ -2318,6 +2318,30 @@ async function market(){
   try{await liveLoad()}catch(e){}
   renderMarket(true);
 }
+const BRD={ix:'all'};
+const BRD_OPT=[['all','All stocks'],['Nifty 50','Nifty 50'],['Nifty Midcap 150','Midcap 150'],['Nifty Smallcap 250','Smallcap 250'],['Nifty 500','Nifty 500']];
+async function brdUpdate(){
+  const d=MH.data,A=$('#brda'),Dn=$('#brdd'),nt=$('#brdnote');if(!d||!A||!Dn)return;
+  let set=null;
+  if(BRD.ix!=='all'){
+    try{if(IXC===undefined)IXC=await get('data/index_constituents.json','json')}catch(e){IXC=null}
+    const m=IXC&&IXC.members&&IXC.members[BRD.ix];if(m)set=new Set(m)
+  }
+  if(!document.getElementById('brdbox'))return;
+  const st=(d.stocks||[]).filter(x=>!set||set.has(x.s));
+  let a=0,dc=0,n=0,how=' as of the close of '+esc(d.last_date);
+  const LX=liveSrc(),td=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+  if(LX&&LX.s&&d.last_date<td&&new Date(LX.t).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})===td){
+    let la=0,ld=0,ln=0;st.forEach(x=>{const r=LX.s[x.s];if(r&&r[0]!=null&&r[4]){ln++;if(r[0]>r[4])la++;else if(r[0]<r[4])ld++}});
+    if(ln>=st.length*0.5){a=la;dc=ld;n=ln;how=' live as of '+new Date(LX.t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'})+' IST'}
+  }
+  if(!n){
+    if(!set){a=d.series.adv[d.series.adv.length-1];dc=d.series.dec[d.series.dec.length-1];n=st.length}
+    else st.forEach(x=>{const v=x.r&&x.r.r1d;if(v==null)return;n++;if(v>0)a++;else if(v<0)dc++})
+  }
+  A.innerHTML='Advances&nbsp;&nbsp;'+T.fmt(a,0);Dn.innerHTML='Declines&nbsp;&nbsp;'+T.fmt(dc,0);
+  if(nt)nt.textContent='Market Breadth: '+(set?'stocks of '+(BRD_OPT.find(o=>o[0]===BRD.ix)||[0,BRD.ix])[1]+' that are in our data':'all '+d.n_stocks+' stocks in our data')+' ('+n+' counted) that are up (advances) and down (declines) versus the previous close,'+how.replace(/&nbsp;/g,' ')+'.';
+}
 function renderMarket(anim){
   {const t=TFM[MH.range]||'r1d';GL.tf=t;IXH.tf=t;HM.tf=t}
   const d=MH.data,S=d.series,N=RANGES[MH.range],pm=false,C=mcol();
@@ -2350,16 +2374,10 @@ function renderMarket(anim){
       const a=W(ix.y),l=last(a),f=first(a),ch=l!=null&&f?(l/f-1)*100:null;
       h+=mcard('ix'+i,ix.name,{big:l==null?'–':T.fmt(l,ix.real?0:1),delta:ch==null?'':sgn(ch,MH.range==='1D'?2:1,'%'),dcls:cls(ch)});
       specs.push({id:'ix'+i,x:X,layers:[{y:a,type:'area'}],auto:true,dec:ix.real?0:1})});
-    // market breadth: how many of our stocks are up and how many down (live count when today's file is not stored yet, else the last close)
-    {let ba=S.adv[S.adv.length-1],bd=S.dec[S.dec.length-1],bl=' as of the close of '+esc(d.last_date);
-     try{const LX=liveSrc(),td=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
-      if(LX&&LX.s&&d.last_date<td&&new Date(LX.t).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})===td){
-       let a=0,dc=0,n=0;(d.stocks||[]).forEach(x=>{const r=LX.s[x.s];if(r&&r[0]!=null&&r[4]){n++;if(r[0]>r[4])a++;else if(r[0]<r[4])dc++}});
-       if(n>=(d.n_stocks||0)*0.5){ba=a;bd=dc;bl=' live as of '+new Date(LX.t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'})+' IST, of '+n+' stocks'}}}catch(e){}
-     h+=`<div class="mc"><div class="mt">Market Breadth</div><div style="padding:14px 0 6px;display:grid;gap:12px;font-size:20px;font-weight:600"><div style="color:${C.g}">Advances&nbsp;&nbsp;${T.fmt(ba,0)}</div><div style="color:${C.r}">Declines&nbsp;&nbsp;${T.fmt(bd,0)}</div></div></div>`;
-     d._brdNote='Market Breadth: number of our '+d.n_stocks+' stocks that are up (advances) and down (declines) versus the previous close,'+bl+'.'}
+    // market breadth card: advances and declines, for all stocks or one index (filled in by brdUpdate)
+    h+=`<div class="mc" id="brdbox"><div class="mt" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>Market Breadth</span><select id="brdsel" style="padding:5px 8px;border:1px solid var(--edge);border-radius:8px;background:var(--p);color:var(--t);font-size:13px;font-weight:500">${BRD_OPT.map(o=>`<option value="${esc(o[0])}"${BRD.ix===o[0]?' selected':''}>${esc(o[1])}</option>`).join('')}</select></div><div style="padding:14px 0 6px;display:grid;gap:12px;font-size:20px;font-weight:600"><div id="brda" style="color:${C.g}">Advances&nbsp;&nbsp;–</div><div id="brdd" style="color:${C.r}">Declines&nbsp;&nbsp;–</div></div></div>`;
     h+='</div>';
-    h+=`<p class="mut ixnote">${esc(d._brdNote)}</p>`;
+    h+=`<p class="mut ixnote" id="brdnote"></p>`;
     if(MH.range==='1D')h+=`<p class="mut ixnote">${MH.idx&&MH.idx.idx?'Index charts are intraday, session of '+esc(MH.idx.d)+', updated '+esc(new Date(MH.idx.gen+':00Z').toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).toUpperCase())+' IST (refreshed about every 15 minutes in market hours).':'1D index charts show the last two closes (the intraday file is not available).'}</p>`}
 
   // top gainers and losers (second)
@@ -2381,6 +2399,7 @@ function renderMarket(anim){
   {const L=document.querySelector('.mk-side a');if(L)L.classList.add('on')}
   document.querySelectorAll('tr.ind').forEach(tr=>tr.onclick=()=>{FILT.ind=tr.dataset.ind;FILT.q='';FILT.rel='all';location.hash='#/screener'});
   MH.charts=specs;specs.forEach(sp=>{const cv=document.getElementById(sp.id);if(cv)mchart(cv,sp,anim)});
+  try{const sel=$('#brdsel');if(sel)sel.onchange=()=>{BRD.ix=sel.value;brdUpdate()};brdUpdate()}catch(e){}
   try{glPanel()}catch(e){}
   try{w52Panel()}catch(e){}
   try{idxHeatPanel()}catch(e){const w=$('#hmwrap');if(w)w.innerHTML='<div class="card"><p class="mut">Heatmap needs the latest market data. Run the Daily refresh once.</p></div>'}
