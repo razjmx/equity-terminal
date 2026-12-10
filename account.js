@@ -47,7 +47,9 @@
   }
   const mine = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!skip(k)) o[k] = { v: localStorage.getItem(k), t: meta[k] || 0 }; } } catch (e) { } return o; };
   async function sync(first) {
-    if (busy || !sess) return false; busy = true; let reload = false;
+    if (busy || !sess) return false;
+    if (first) { await verifyAllowed(); if (!sess) return false; }   // right after signing in (or opening the page): are they on the approved list?
+    busy = true; let reload = false;
     try {
       const tk = await token(); if (!tk) return false;
       const g = await fetch(URL_ + '/rest/v1/user_data?select=data&user_id=eq.' + sess.user.id, { headers: hdr(tk) });
