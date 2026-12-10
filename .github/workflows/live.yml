@@ -50,6 +50,8 @@ jobs:
         run: |
           [ -f /tmp/live_out/live_log.txt ] || exit 0
           cp -r /tmp/live_out /tmp/pub
+          # a bad run (for example Groww refusing every call) must not wipe the last good prices: keep the previous live.json
+          if [ ! -f /tmp/pub/live.json ] && [ -s /tmp/prev_live.json ] && [ "$(cat /tmp/prev_live.json)" != '{}' ]; then cp /tmp/prev_live.json /tmp/pub/live.json; fi
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git checkout --orphan live-tmp
