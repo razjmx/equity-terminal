@@ -364,12 +364,8 @@ async function portfolioPage(selId){
   const names=S.list.map(x=>x.name);
   view.innerHTML=`<h2 style="margin:4px 0 2px">Portfolios</h2><p class="mut" style="margin:0 0 14px">Shared portfolios with return, CAGR and IRR. Every approved user sees and can change the same portfolios; the public cannot see them.</p>
   <div id="pfcards" class="pfcards"></div>
-  ${S.cur||legacy.length?`<div class="card" style="margin-top:10px;padding:8px 12px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-   ${canEdit()&&S.cur?'<button id="pfdelp">Delete portfolio</button>':''}
-   ${S.cur?'<button id="pfcopy" title="Copy a link to this portfolio">Copy link</button>':''}
-   <span id="pflast" class="mut" style="font-size:12px;margin-left:auto"></span>
-   ${canEdit()&&S.cur?'<button id="pfaddb" class="primary" style="padding:6px 16px">+ Add stock</button>':''}</div>
-   ${canEdit()&&legacy.length?`<p style="margin:10px 0 0;font-size:13px">You have ${legacy.length} holding${legacy.length>1?'s':''} saved only on this device from before. <button id="pfimp" style="font-size:12px">Move them into a shared portfolio</button></p>`:''}</div>`:''}
+  ${canEdit()&&S.cur?'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;margin-top:12px"><button id="pfaddb" class="primary" style="padding:7px 18px">+ Add stock</button><span id="pflast" class="mut" style="font-size:12px"></span></div>':''}
+  ${canEdit()&&legacy.length?`<div class="card" style="margin-top:10px;padding:8px 12px"><p style="margin:0;font-size:13px">You have ${legacy.length} holding${legacy.length>1?'s':''} saved only on this device from before. <button id="pfimp" style="font-size:12px">Move them into a shared portfolio</button></p></div>`:''}
   <datalist id="pfl">${(D.uni||[]).map(u=>`<option value="${esc(u.symbol)}">${esc(u.company||'')}</option>`).join('')}</datalist>
   <p id="pferr" class="neg" style="margin:8px 0 0;font-size:13px"></p><div id="pfout" style="margin-top:6px"></div>`;
   if(!document.getElementById('pfcss')){const st=document.createElement('style');st.id='pfcss';st.textContent='.pfcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.pfc{background:var(--p);border:1px solid var(--b);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:92px;display:flex;flex-direction:column;gap:2px}.pfc:hover{border-color:var(--g,#0f6e4a)}.pfc.on{border:2px solid var(--g,#0f6e4a);padding:11px 13px;box-shadow:0 1px 6px rgba(0,0,0,.06)}.pfc.new{align-items:center;justify-content:center;border-style:dashed;font-weight:700;color:var(--g,#0f6e4a)}.pfn{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:600;font-size:14px}.pfn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pfpen{border:0;background:transparent;cursor:pointer;font-size:15px;padding:0 2px;color:var(--m)}.pfv{font-size:20px;font-weight:700}.pfr{font-size:13px;font-weight:600}.pfm{font-size:11px;color:var(--m);margin-top:auto}';document.head.appendChild(st)}
@@ -381,15 +377,15 @@ async function portfolioPage(selId){
     const L=S.list.slice().sort((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||''));
     const card=x=>{const H=x.holdings||[];let inv=0,val=0;H.forEach(h=>{const px=priceOf(h.s);if(px!=null){inv+=h.p*h.q;val+=px*h.q}});const ret=inv>0?(val/inv-1)*100:null,on=S.cur&&x.id===S.cur.id;
       const ed=x.updated_at?new Date(x.updated_at).toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'}):'';
-      return `<div class="pfc${on?' on':''}" data-id="${esc(x.id)}"><div class="pfn"><span title="${esc(x.name)}">${esc(x.name)}</span>${on&&canEdit()?'<button class="pfpen" title="Rename this portfolio">✎</button>':''}</div><div class="pfv">${H.length?inr(val):'–'}</div><div class="pfr">${H.length?pc(ret):'<span class="mut">no holdings yet</span>'}</div><div class="pfm">${H.length} holding${H.length===1?'':'s'}${ed?' · edited '+esc(ed):''}</div></div>`};
+      return `<div class="pfc${on?' on':''}" data-id="${esc(x.id)}"><div class="pfn"><span title="${esc(x.name)}">${esc(x.name)}</span>${on&&canEdit()?'<span style="display:flex;gap:2px"><button class="pfpen pfren" title="Rename this portfolio">✎</button><button class="pfpen pfdelb" title="Delete this portfolio"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></span>':''}</div><div class="pfv">${H.length?inr(val):'–'}</div><div class="pfr">${H.length?pc(ret):'<span class="mut">no holdings yet</span>'}</div><div class="pfm">${H.length} holding${H.length===1?'':'s'}${ed?' · edited '+esc(ed):''}</div></div>`};
     box.innerHTML=(canEdit()?'<div class="pfc new" id="pfnew">+ New portfolio</div>':'')+L.map(card).join('');
     const nb=$('#pfnew');if(nb)nb.onclick=newP;
     box.querySelectorAll('.pfc[data-id]').forEach(c=>c.onclick=()=>{if(!S.cur||c.dataset.id!==S.cur.id)go(c.dataset.id)});
-    const pn=box.querySelector('.pfpen');if(pn)pn.onclick=e=>{e.stopPropagation();renameP()};
+    const pn=box.querySelector('.pfren');if(pn)pn.onclick=e=>{e.stopPropagation();renameP()};
+    const pd=box.querySelector('.pfdelb');if(pd)pd.onclick=e=>{e.stopPropagation();delP()};
     const lc=$('#pflast');if(lc)lc.textContent=S.cur&&S.cur.updated_at?'Last changed '+new Date(S.cur.updated_at).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})+' IST':'';
   };
-  const dp=$('#pfdelp');if(dp)dp.onclick=async()=>{if(!confirm('Delete the portfolio "'+S.cur.name+'" and all its holdings for every approved user?'))return;try{await pfApi('DELETE','?id=eq.'+S.cur.id,null,true);go('')}catch(e){err(msg(e))}};
-  const cp=$('#pfcopy');if(cp)cp.onclick=()=>{const u=location.origin+location.pathname+'#/portfolio/'+S.cur.id;try{navigator.clipboard.writeText(u);cp.textContent='Link copied'}catch(e){prompt('Copy this link:',u)}};
+  const delP=async()=>{if(!confirm('Delete the portfolio "'+S.cur.name+'" and all its holdings for every approved user?'))return;try{await pfApi('DELETE','?id=eq.'+S.cur.id,null,true);go('')}catch(e){err(msg(e))}};
   const im=$('#pfimp');if(im)im.onclick=async()=>{const n=(prompt('Name for the shared portfolio:','Imported portfolio')||'').trim();if(!n)return;try{const id=await mk(n,legacy.map(x=>({id:newId(),s:x.s,p:x.p,q:x.q,d:x.d||''})));lsSet('portfolio',[]);go(id)}catch(e){err(msg(e))}};
   const openAdd=()=>{
     const ov=document.createElement('div');ov.id='pfmodal';ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px';
