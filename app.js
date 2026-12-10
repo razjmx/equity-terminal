@@ -225,8 +225,16 @@ function setMode(m,go){
   if(go){location.hash=m==='m'?'#/mf':'#/research'}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('#modesw button');if(b)setMode(b.dataset.m,b.dataset.m!==MODE.cur)});
+const siteLocked=()=>!!(window.TL_AUTH&&window.TL_AUTH.lockAll&&window.TL_AUTH.in&&!window.TL_AUTH.in());
+function siteWall(){
+  view.innerHTML=`<div class="card" style="max-width:460px;margin:60px auto;text-align:center;padding:30px 24px"><h2 style="margin:0 0 8px">Private access</h2><p class="mut" style="margin:0 0 18px">Analyst Cave is open to approved users only. Sign in with the email the admin approved to continue.</p><button id="wlin" class="primary" style="width:100%;padding:11px;font-size:15px">Sign in</button><p style="margin:12px 0 0;font-size:13px"><a href="#" id="wlup">First time? Create your account</a></p><p class="mut" style="margin:14px 0 0;font-size:12px">Not approved yet? Ask the admin to add your email, then sign in.</p></div>`;
+  const open=m=>{try{window.TL_AUTH.open(m)}catch(e){const a=document.getElementById('acct');if(a)a.click()}};
+  $('#wlin').onclick=()=>open('in');$('#wlup').onclick=e=>{e.preventDefault();open('up')};
+}
+window.addEventListener('tl-auth',()=>{try{route()}catch(e){}});
 function route(){
   const h=location.hash||'#/research';const p=h.split('/');
+  {const lk=siteLocked();document.body.classList.toggle('sitelock',lk);if(lk){document.title='Analyst Cave';return siteWall()}}
   const key=p[1]==='stock'?'research':(p[1]==='sector'?'market':(p[1]||'research'));
   {const MK=/^(mf|etf|fundresearch|mfscreener|mfcompare)$/.test(key)?'m':(/^(research|market|data|fiidii|ipo|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
   {const hk=key==='mfcompare'?'mfscreener':key;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.dataset.k===hk))}
@@ -352,7 +360,7 @@ async function portfolioPage(selId){
 }
 // "Portfolio" button in the header, to the left of the search box
 (function(){
-  const st=document.createElement('style');st.textContent='#pfbtn{order:3;margin-left:auto;display:inline-flex;align-items:center;padding:7px 14px;margin-right:8px;border:1px solid var(--b);border-radius:999px;background:var(--p);color:var(--t);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap;cursor:pointer}#pfbtn+.searchbox{margin-left:0!important}#pfbtn:hover,#pfbtn.on{background:var(--brand2);border-color:var(--brand);color:var(--brand)}@media(max-width:860px){#pfbtn{padding:6px 10px;font-size:13px;margin-right:6px;margin-left:auto}}';document.head.appendChild(st);
+  const st=document.createElement('style');st.textContent='#pfbtn{order:3;margin-left:auto;display:inline-flex;align-items:center;padding:7px 14px;margin-right:8px;border:1px solid var(--b);border-radius:999px;background:var(--p);color:var(--t);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap;cursor:pointer}#pfbtn+.searchbox{margin-left:0!important}body.sitelock .topnav,body.sitelock .navrow,body.sitelock .searchbox,body.sitelock #pfbtn,body.sitelock .modesw,body.sitelock .quote,body.sitelock .tape,body.sitelock footer.site{display:none!important}#pfbtn:hover,#pfbtn.on{background:var(--brand2);border-color:var(--brand);color:var(--brand)}@media(max-width:860px){#pfbtn{padding:6px 10px;font-size:13px;margin-right:6px;margin-left:auto}}';document.head.appendChild(st);
   const put=()=>{const sb=document.querySelector('.searchbox');if(!sb||document.getElementById('pfbtn'))return !!document.getElementById('pfbtn');const a=document.createElement('a');a.id='pfbtn';a.href='#/portfolio';a.textContent='Portfolio';sb.parentNode.insertBefore(a,sb);return true};
   if(!put())document.addEventListener('DOMContentLoaded',put);
 })();
