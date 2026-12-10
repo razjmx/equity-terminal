@@ -15,6 +15,14 @@ def shape(v, d=0):
     if isinstance(v, (list, tuple)): return f"list[{len(v)}]" + (" of " + shape(v[0], d + 1) if v and d < 2 else "")
     return type(v).__name__
 
+def retry(fn, *a, **kw):
+    # Groww refuses calls that come too fast ("Rate limit has breached"): wait a little and try again, up to 4 times
+    for k in range(4):
+        try: return fn(*a, **kw)
+        except Exception as e:
+            if k == 3 or "rate limit" not in str(e).lower(): raise
+            time.sleep(2 * (k + 1))
+
 def main():
     now = datetime.datetime.now(IST); os.makedirs(OUT, exist_ok=True)
     force = os.environ.get("LIVE_FORCE") == "1"
@@ -58,7 +66,7 @@ def main():
         except Exception: return 0
     ext = sorted([s for s in allr if s not in have], key=adv, reverse=True)
     TIER1 = int(os.environ.get("TIER1", "1000")); REST_EVERY = int(os.environ.get("REST_EVERY", "15"))
-    fast = top750 + ext[:max(0, TIER1 - len(top750))]; rest = ext[max(0, TIER1 - len(top750)):]
+    fast = top750; rest = []   # Analyst Cave: live prices for the 750 stocks only
     prev = {}
     try: prev = json.load(open("/tmp/prev_live.json"))
     except Exception: pass
@@ -74,7 +82,7 @@ def main():
     for i in range(0, len(names), 50):
         part = tuple("NSE_" + s for s in names[i:i + 50])
         for store, fn in ((ltp, g.get_ltp), (ohlc, g.get_ohlc)):
-            try: store.update(fn(segment=g.SEGMENT_CASH, exchange_trading_symbols=part))
+            try: store.update(retry(fn, segment=g.SEGMENT_CASH, exchange_trading_symbols=part))
             except Exception as e:
                 errs += 1
                 if errs <= 3: log.append(f"call failed: {type(e).__name__}: {str(e)[:120]}")
@@ -122,7 +130,7 @@ def main():
         except Exception: return 0
     for s in top + todo:
         try:
-            q = g.get_quote(exchange="NSE", segment=g.SEGMENT_CASH, trading_symbol=s)
+            q = retry(g.get_quote, exchange="NSE", segment=g.SEGMENT_CASH, trading_symbol=s)
             if q.get("upper_circuit_limit") is not None and q.get("lower_circuit_limit") is not None:
                 cc[s] = [r2(q.get("upper_circuit_limit")), r2(q.get("lower_circuit_limit")), today]
             if s in set(top):
@@ -132,7 +140,7 @@ def main():
         except Exception as e:
             qerr += 1
             if qerr <= 2: log.append(f"quote failed for {s}: {type(e).__name__}: {str(e)[:100]}")
-        time.sleep(0.15)
+        time.sleep(0.25)
     out["c"] = cc
     log.append(f"circuit limits known for {len(cc)} stocks ({len(todo)} fetched this run)")
     out["q"] = qd
