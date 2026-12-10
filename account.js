@@ -202,6 +202,20 @@
     box.hidden = false; paint();
   }
   if (btn) btn.onclick = () => { if (box && !box.hidden) box.hidden = true; else open(); };
+  // is this person still on the approved list? Checked on every page load, when the tab comes back and every 5 minutes.
+  // Only a clear "no" signs them out; a network or database error leaves them in, so a bad moment never locks anyone out.
+  async function verifyAllowed() {
+    if (!sess || !LOCKALL) return;
+    try {
+      const tk = await token(); if (!tk) return;
+      const r = await fetch(URL_ + '/rest/v1/rpc/is_allowed', { method: 'POST', headers: hdr(tk), body: '{}' });
+      if (!r.ok) return;
+      if ((await r.json()) === false) { sess = null; ls.del(SK); note = 'Your access has been paused by the admin.'; paint(); }
+    } catch (e) { }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) verifyAllowed(); });
+  setInterval(verifyAllowed, 300000);
+  verifyAllowed();
   paint();
   if (sess && sess.user.pic === undefined) token().then(t => t && fetch(URL_ + '/auth/v1/user', { headers: hdr(t) })).then(r => r && r.json()).then(u => { if (u && u.id && sess) { const um = u.user_metadata || {}; sess.user.pic = um.avatar_url || um.picture || ''; if (!sess.user.name) sess.user.name = um.name || um.full_name || ''; ls.set(SK, JSON.stringify(sess)); paint(); } }).catch(() => { });
   if (sess) sync(true);
