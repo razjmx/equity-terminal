@@ -31,7 +31,7 @@
   async function auth(path, body) {
     const r = await fetch(URL_ + '/auth/v1/' + path, { method: 'POST', headers: hdr(), body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error_description || j.msg || j.message || 'Sign-in failed (' + r.status + ')');
+    if (!r.ok) { const m = j.error_description || j.msg || j.message || ''; throw new Error(/database error saving new user|not allowed to sign up/i.test(m) ? 'This email is not on the approved list. Ask the admin to add it, then try again.' : (m || 'Sign-in failed (' + r.status + ')')); }
     return j;
   }
   function keep(j) {
