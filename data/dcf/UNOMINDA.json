@@ -3,14 +3,14 @@
  "latest_fy": "2026-03-31",
  "status": "ok",
  "reliability": "low confidence",
- "price": 1429.7,
+ "price": 1412.0,
  "fair_value": 134.3,
  "fair_low": 112.3,
  "fair_high": 160.4,
- "upside_pct": -90.6,
+ "upside_pct": -90.5,
  "flags": [
   "low return: ROIC 13.4% below WACC 15.1%",
-  "far from price: model value is 9% of the market price"
+  "far from price: model value is 10% of the market price"
  ],
  "assumptions": {
   "rf_pct": 7.2,
@@ -119,18 +119,18 @@
  ],
  "terminal": {
   "roic_pct": 15.1,
-  "fcff_cr": 2475.0,
+  "fcff_cr": 2474.0,
   "pv_share_of_ev_pct": 84.6
  },
  "bridge_cr": {
-  "enterprise_value": 8894.0,
+  "enterprise_value": 8896.0,
   "debt": 2740.0,
   "cash": 368.0,
   "investments": 924.0,
   "minority": 431.0,
-  "equity_value": 7014.0,
+  "equity_value": 7016.0,
   "shares_cr": 57.746,
-  "market_cap": 82559.0
+  "market_cap": 81537.0
  },
  "sensitivity": {
   "wacc_pct": [
@@ -150,20 +150,20 @@
   "fair_value": [
    [
     190.5,
-    192.6,
-    194.9,
-    197.3,
-    199.9
+    192.7,
+    195.0,
+    197.4,
+    200.0
    ],
    [
     157.9,
     159.1,
     160.4,
-    161.6,
+    161.7,
     163.0
    ],
    [
-    132.5,
+    132.6,
     133.4,
     134.3,
     135.2,
@@ -174,20 +174,20 @@
     111.7,
     112.3,
     112.9,
-    113.5
+    113.6
    ],
    [
     93.0,
     93.4,
     93.7,
     94.1,
-    94.4
+    94.5
    ]
   ]
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 32.5,
+  "implied_ebit_margin_pct": 32.2,
   "implied_discount_rate_pct": null,
   "implied_rate_note": "below 8.6%",
   "note": "growth outside -10% to 60%"
@@ -198,7 +198,7 @@
   "tax": 0.25,
   "s2c": 2.225733079663678,
   "g1": 0.1804941244517615,
-  "wacc": 0.15127508655030894,
+  "wacc": 0.15126501849105012,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -207,8 +207,8 @@
   "cash": 367.57,
   "invest": 923.53,
   "minority": 430.9,
-  "shares_cr": 57.745683568193456,
-  "roll": 1.1052829290032926,
+  "shares_cr": 57.74568356819346,
+  "roll": 1.1052992872711247,
   "mid_year": true
  }
 }
