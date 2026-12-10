@@ -328,7 +328,12 @@ async function portfolioPage(selId){
       <p class="mut" style="font-size:12px;margin:8px 0 0">Prices are ${esc(src)}. Return is the gain on what was paid. CAGR and IRR are yearly rates and need a buy date at least one year ago; a shorter holding shows a dash. For a single purchase CAGR and IRR are the same number; they differ when the same stock is bought more than once, because IRR uses every date and amount.${nUndated?' '+nUndated+' holding'+(nUndated>1?'s':'')+' without a buy date '+(nUndated>1?'are':'is')+' in Return but not in the portfolio CAGR or IRR.':''}${nNoPx?' '+nNoPx+' holding'+(nNoPx>1?'s':'')+' with no current price '+(nNoPx>1?'are':'is')+' left out of the totals.':''}</p>`:`<div class="card"><p class="mut" style="margin:0">${S.cur?(ed?'No holdings yet. Add a stock above with the price paid and the number of shares. The buy date is optional, but CAGR and IRR need it.':'No holdings in this portfolio yet.'):''}</p></div>`;
     document.querySelectorAll('.pfdel').forEach(b=>b.onclick=async()=>{try{await mutate(h=>h.filter(x=>x.id!==b.dataset.id));err('');calc()}catch(e){err(msg(e))}});
   };
-  const legacy=pfLoad();
+  let legacy=pfLoad();
+  if(legacy.length){   // already moved? if some shared portfolio holds all of these exact holdings, the old copy is just a leftover
+    const key=x=>[x.s,+x.p,+x.q,x.d||''].join('|'),have=new Map();
+    const done=S.list.some(pf=>{have.clear();(pf.holdings||[]).forEach(h=>have.set(key(h),(have.get(key(h))||0)+1));return legacy.every(x=>{const n=have.get(key(x))||0;if(!n)return false;have.set(key(x),n-1);return true})});
+    if(done){lsSet('portfolio',[]);legacy=[]}
+  }
   const names=S.list.map(x=>x.name);
   view.innerHTML=`<h2 style="margin:4px 0 2px">Portfolios</h2><p class="mut" style="margin:0 0 14px">Shared portfolios with return, CAGR and IRR. Every approved user sees and can change the same portfolios; the public cannot see them.</p>
   <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
