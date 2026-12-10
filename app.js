@@ -259,14 +259,32 @@ function route(){
   if(p[1]==='rs')return relStrength();
   if(p[1]==='orderflow')return orderFlowPage();
   if(p[1]==='quant')return quantLab();
-  if(p[1]==='portfolio')return portfolioPage();
+  if(p[1]==='portfolio')return portfolioPage(p[2]);
   return market();
 }
 // ---------- My portfolio: holdings with buy price, quantity and an optional buy date ----------
 // Saved under the key tl_portfolio, so it stays in this browser and, when signed in, follows the account to other devices.
 function pfLoad(){const a=lsGet('portfolio');return Array.isArray(a)?a.filter(x=>x&&x.s&&x.p>0&&x.q>0):[]}
 function pfXirr(cf){const f=r=>cf.reduce((s,[t,v])=>s+v/Math.pow(1+r,t/365),0);let lo=-0.99,hi=20;if(!(f(lo)*f(hi)<0))return null;for(let i=0;i<200;i++){const m=(lo+hi)/2;if(f(lo)*f(m)<=0)hi=m;else lo=m}return (lo+hi)/2*100}
-async function portfolioPage(){
+// Shared portfolios live in the Supabase table public.portfolios (see SETUP-PORTFOLIOS.md): everyone can view them, signed-in users can add and change them.
+async function pfToken(){
+  let s=null;try{s=JSON.parse(localStorage.getItem('tl_session'))}catch(e){}
+  if(!s)return null;if(Date.now()<s.expires_at)return s.access_token;
+  try{localStorage.setItem('tl_ping',String(Date.now()))}catch(e){}   // makes the login code refresh the session
+  for(let i=0;i<20;i++){await new Promise(r=>setTimeout(r,500));try{const n=JSON.parse(localStorage.getItem('tl_session'));if(n&&Date.now()<n.expires_at)return n.access_token}catch(e){}}
+  return null;
+}
+async function pfApi(method,qs,body,auth){
+  const C=window.ACCOUNT_CFG||{};if(!C.url||!C.key)throw new Error('nocfg');
+  const inn=!!(window.TL_AUTH&&window.TL_AUTH.in&&window.TL_AUTH.in()),tok=(auth||inn)?await pfToken():null;if(auth&&!tok)throw new Error('signin');
+  const h={apikey:C.key,'Content-Type':'application/json',Prefer:'return=representation'};
+  if(tok)h.Authorization='Bearer '+tok;else if(/^eyJ/.test(C.key))h.Authorization='Bearer '+C.key;
+  const r=await fetch(C.url.replace(/\/+$/,'')+'/rest/v1/portfolios'+(qs||''),{method,headers:h,body:body?JSON.stringify(body):undefined});
+  if(!r.ok){const t=await r.text().catch(()=>'');throw new Error(r.status===404||/relation|schema cache|does not exist/i.test(t)?'notable':(r.status===401||r.status===403)?'denied':'http '+r.status)}
+  return r.status===204?null:r.json();
+}
+async function portfolioPage(selId){
+  if(!(window.TL_AUTH&&window.TL_AUTH.in&&window.TL_AUTH.in())){view.innerHTML='<h2 style="margin:4px 0 2px">Portfolios</h2><div class="card"><p style="margin:0 0 10px">Portfolios are private. Sign in with an approved account to view them.</p><button id="pfsign" class="primary">Sign in</button></div>';const sb=$('#pfsign');if(sb)sb.onclick=()=>{try{window.TL_AUTH.open('in')}catch(e){const a=document.getElementById('acct');if(a)a.click()}};return}
   try{await liveLoad()}catch(e){}
   const todayS=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),tNow=Date.parse(todayS+'T00:00:00Z');
   const nm={};(D.uni||[]).forEach(u=>nm[u.symbol]=u.company);
@@ -274,44 +292,63 @@ async function portfolioPage(){
   const LX=liveSrc(),src=LX&&new Date(LX.t).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})===todayS?'live as of '+new Date(LX.t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'})+' IST':'the latest close';
   const resolve=t=>{t=(t||'').trim();if(!t)return null;const U=D.uni||[],up=t.toUpperCase(),u=U.find(x=>x.symbol.toUpperCase()===up);if(u)return u.symbol;const l=t.toLowerCase(),c=U.filter(x=>(x.company||'').toLowerCase().includes(l));if(c.length===1)return c[0].symbol;const st=c.filter(x=>x.company.toLowerCase().startsWith(l));return st.length===1?st[0].symbol:null};
   const inr=v=>v==null?'–':(v<0?'-':'')+'₹'+T.fmt(Math.abs(v),Math.abs(v)<1000?2:0),pc=v=>v==null?'–':`<span class="${cls(v)}">${v>0?'+':''}${T.fmt(v,2)}%</span>`;
-  const draw=()=>{
-    const H=pfLoad(),tdays=d=>d?(tNow-Date.parse(d+'T00:00:00Z'))/864e5:null;
-    const R=H.map((h,i)=>{const px=priceOf(h.s),inv=h.p*h.q,val=px!=null?px*h.q:null,ret=px!=null?(px/h.p-1)*100:null,days=tdays(h.d),cagr=ret!=null&&days!=null&&days>=365?((px/h.p)**(365/days)-1)*100:null;return {i,s:h.s,p:h.p,q:h.q,d:h.d||'',px,inv,val,pl:val!=null?val-inv:null,ret,days,cagr}});
-    // IRR per stock (all its dated lots together; the same as CAGR when there is a single purchase)
-    const irrOf={};[...new Set(R.map(r=>r.s))].forEach(s=>{const L=R.filter(r=>r.s===s&&r.d&&r.val!=null);if(!L.length)return;const t0=Math.max(...L.map(r=>r.days));if(t0<365)return;
-      irrOf[s]=pfXirr(L.map(r=>[t0-r.days,-r.inv]).concat([[t0,L.reduce((a,r)=>a+r.val,0)]]))});
+  const canEdit=()=>true;
+  const MSG={nocfg:'Shared portfolios need the Supabase project from the login setup (see SETUP-PORTFOLIOS.md).',notable:'The shared portfolio table is not set up yet. Run the SQL in SETUP-PORTFOLIOS.md once in Supabase, then reload this page.',denied:'This account is not on the approved list, or the sign-in has expired. Sign in again, or ask the admin to add your email.',signin:'Your sign-in has expired. Sign in again (account icon, top right) and retry.'};
+  const msg=e=>MSG[e.message]||'Could not reach the portfolio database ('+e.message+'). Try again in a moment.';
+  const S={list:[],cur:null};
+  view.innerHTML='<h2 style="margin:4px 0 2px">Portfolios</h2><p class="mut">Loading…</p>';
+  const load=async()=>{S.list=(await pfApi('GET','?select=id,name,holdings,updated_at&order=name.asc'))||[];S.cur=S.list.find(x=>x.id===selId)||S.list[0]||null};
+  try{await load()}catch(e){view.innerHTML=`<h2 style="margin:4px 0 2px">Portfolios</h2><div class="card"><p class="neg" style="margin:0">${esc(msg(e))}</p></div>`;return}
+  const err=t=>{const e=$('#pferr');if(e)e.textContent=t||''};
+  const go=id=>{const h='#/portfolio'+(id?'/'+id:'');if(location.hash===h)portfolioPage(id);else location.hash=h};
+  const mutate=async fn=>{const rows=await pfApi('GET','?select=holdings&id=eq.'+S.cur.id),h=fn((rows&&rows[0]&&rows[0].holdings)||[]),out=await pfApi('PATCH','?id=eq.'+S.cur.id,{holdings:h,updated_at:new Date().toISOString()},true);S.cur.holdings=out&&out[0]?out[0].holdings:h;S.cur.updated_at=new Date().toISOString()};
+  const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const calc=()=>{
+    const H=(S.cur&&S.cur.holdings)||[],tdays=d=>d?(tNow-Date.parse(d+'T00:00:00Z'))/864e5:null;
+    const R=H.map(h=>{const px=priceOf(h.s),inv=h.p*h.q,val=px!=null?px*h.q:null,ret=px!=null?(px/h.p-1)*100:null,days=tdays(h.d),cagr=ret!=null&&days!=null&&days>=365?((px/h.p)**(365/days)-1)*100:null;return {id:h.id,s:h.s,p:h.p,q:h.q,d:h.d||'',px,inv,val,pl:val!=null?val-inv:null,ret,days,cagr}});
+    const irrOf={};[...new Set(R.map(r=>r.s))].forEach(s=>{const L=R.filter(r=>r.s===s&&r.d&&r.val!=null);if(!L.length)return;const t0=Math.max(...L.map(r=>r.days));if(t0<365)return;irrOf[s]=pfXirr(L.map(r=>[t0-r.days,-r.inv]).concat([[t0,L.reduce((a,r)=>a+r.val,0)]]))});
     const P=R.filter(r=>r.val!=null),inv=P.reduce((a,r)=>a+r.inv,0),val=P.reduce((a,r)=>a+r.val,0),pl=val-inv,ret=inv>0?(val/inv-1)*100:null;
     const DL=P.filter(r=>r.d),t0=DL.length?Math.max(...DL.map(r=>r.days)):0;let xirr=null,cagr=null;
     if(DL.length&&t0>=365){xirr=pfXirr(DL.map(r=>[t0-r.days,-r.inv]).concat([[t0,DL.reduce((a,r)=>a+r.val,0)]]));
       const di=DL.reduce((a,r)=>a+r.inv,0),dv=DL.reduce((a,r)=>a+r.val,0),yw=DL.reduce((a,r)=>a+r.inv*r.days,0)/di/365;cagr=yw>=1&&di>0?((dv/di)**(1/yw)-1)*100:null}
-    const nUndated=P.filter(r=>!r.d).length,nNoPx=R.length-P.length;
+    const nUndated=P.filter(r=>!r.d).length,nNoPx=R.length-P.length,ed=canEdit();
     const tile2=(k,v,sub)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div>${sub?`<div class="k" style="font-size:11px;font-weight:400;margin-top:2px">${sub}</div>`:''}</div>`;
-    const rows=R.map(r=>`<tr><td style="text-align:left"><a href="#/stock/${encodeURIComponent(r.s)}"><b>${esc(r.s)}</b></a><div class="mut" style="font-size:11px">${esc((nm[r.s]||'').slice(0,30))}</div></td><td class="num">${T.fmt(r.q,0)}</td><td class="num">${inr(r.p)}</td><td class="num">${r.d?esc(new Date(r.d+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})):'<span class="mut">–</span>'}</td><td class="num">${inr(r.inv)}</td><td class="num">${inr(r.px)}</td><td class="num">${inr(r.val)}</td><td class="num ${cls(r.pl)}">${r.pl==null?'–':(r.pl>0?'+':'')+inr(r.pl)}</td><td class="num">${pc(r.ret)}</td><td class="num">${pc(r.cagr)}</td><td class="num">${pc(irrOf[r.s])}</td><td><button class="pfdel" data-i="${r.i}" title="Remove this holding" style="padding:2px 8px">✕</button></td></tr>`).join('');
-    const tot=R.length?`<tr style="font-weight:700"><td style="text-align:left">Total</td><td></td><td></td><td></td><td class="num">${inr(inv)}</td><td></td><td class="num">${inr(val)}</td><td class="num ${cls(pl)}">${(pl>0?'+':'')+inr(pl)}</td><td class="num">${pc(ret)}</td><td class="num">${pc(cagr)}</td><td class="num">${pc(xirr)}</td><td></td></tr>`:'';
+    const rows=R.map(r=>`<tr><td style="text-align:left"><a href="#/stock/${encodeURIComponent(r.s)}"><b>${esc(r.s)}</b></a><div class="mut" style="font-size:11px">${esc((nm[r.s]||'').slice(0,30))}</div></td><td class="num">${T.fmt(r.q,0)}</td><td class="num">${inr(r.p)}</td><td class="num">${r.d?esc(new Date(r.d+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})):'<span class="mut">–</span>'}</td><td class="num">${inr(r.inv)}</td><td class="num">${inr(r.px)}</td><td class="num">${inr(r.val)}</td><td class="num ${cls(r.pl)}">${r.pl==null?'–':(r.pl>0?'+':'')+inr(r.pl)}</td><td class="num">${pc(r.ret)}</td><td class="num">${pc(r.cagr)}</td><td class="num">${pc(irrOf[r.s])}</td>${ed?`<td><button class="pfdel" data-id="${esc(r.id)}" title="Remove this holding" style="padding:2px 8px">✕</button></td>`:''}</tr>`).join('');
+    const tot=R.length?`<tr style="font-weight:700"><td style="text-align:left">Total</td><td></td><td></td><td></td><td class="num">${inr(inv)}</td><td></td><td class="num">${inr(val)}</td><td class="num ${cls(pl)}">${(pl>0?'+':'')+inr(pl)}</td><td class="num">${pc(ret)}</td><td class="num">${pc(cagr)}</td><td class="num">${pc(xirr)}</td>${ed?'<td></td>':''}</tr>`:'';
     $('#pfout').innerHTML=R.length?`<div class="tiles" style="margin-bottom:12px">${tile2('Invested',inr(inv))}${tile2('Current value',inr(val))}${tile2('Profit / loss',`<span class="${cls(pl)}">${(pl>0?'+':'')+inr(pl)}</span>`)}${tile2('Return',pc(ret))}${tile2('CAGR',pc(cagr),'weighted by how long each rupee was invested')}${tile2('IRR (XIRR)',pc(xirr),'uses every buy date and amount')}</div>
-      <div class="card scroll" style="padding:0"><table class="peer"><thead><tr><th style="text-align:left">Stock</th><th class="num">Qty</th><th class="num">Buy price</th><th class="num">Buy date</th><th class="num">Invested</th><th class="num">Price now</th><th class="num">Value</th><th class="num">Profit / loss</th><th class="num">Return</th><th class="num">CAGR</th><th class="num">IRR</th><th></th></tr></thead><tbody>${rows}${tot}</tbody></table></div>
-      <p class="mut" style="font-size:12px;margin:8px 0 0">Prices are ${esc(src)}. Return is the gain on what you paid. CAGR and IRR are yearly rates and need a buy date at least one year ago; a shorter holding shows a dash. For a single purchase CAGR and IRR are the same number; they differ when you buy the same stock more than once, because IRR uses every date and amount.${nUndated?' '+nUndated+' holding'+(nUndated>1?'s':'')+' without a buy date '+(nUndated>1?'are':'is')+' in Return but not in the portfolio CAGR or IRR.':''}${nNoPx?' '+nNoPx+' holding'+(nNoPx>1?'s':'')+' with no current price '+(nNoPx>1?'are':'is')+' left out of the totals.':''}</p>
-      <p style="margin:10px 0 0"><button id="pfclr" style="font-size:12px">Remove all holdings</button></p>`:'<div class="card"><p class="mut" style="margin:0">No holdings yet. Add a stock above with the price you paid and the number of shares. The buy date is optional, but CAGR and IRR need it.</p></div>';
-    document.querySelectorAll('.pfdel').forEach(b=>b.onclick=()=>{const a=pfLoad();a.splice(+b.dataset.i,1);lsSet('portfolio',a);draw()});
-    const c=$('#pfclr');if(c)c.onclick=()=>{if(confirm('Remove all holdings from your portfolio?')){lsSet('portfolio',[]);draw()}};
+      <div class="card scroll" style="padding:0"><table class="peer"><thead><tr><th style="text-align:left">Stock</th><th class="num">Qty</th><th class="num">Buy price</th><th class="num">Buy date</th><th class="num">Invested</th><th class="num">Price now</th><th class="num">Value</th><th class="num">Profit / loss</th><th class="num">Return</th><th class="num">CAGR</th><th class="num">IRR</th>${ed?'<th></th>':''}</tr></thead><tbody>${rows}${tot}</tbody></table></div>
+      <p class="mut" style="font-size:12px;margin:8px 0 0">Prices are ${esc(src)}. Return is the gain on what was paid. CAGR and IRR are yearly rates and need a buy date at least one year ago; a shorter holding shows a dash. For a single purchase CAGR and IRR are the same number; they differ when the same stock is bought more than once, because IRR uses every date and amount.${nUndated?' '+nUndated+' holding'+(nUndated>1?'s':'')+' without a buy date '+(nUndated>1?'are':'is')+' in Return but not in the portfolio CAGR or IRR.':''}${nNoPx?' '+nNoPx+' holding'+(nNoPx>1?'s':'')+' with no current price '+(nNoPx>1?'are':'is')+' left out of the totals.':''}</p>`:`<div class="card"><p class="mut" style="margin:0">${S.cur?(ed?'No holdings yet. Add a stock above with the price paid and the number of shares. The buy date is optional, but CAGR and IRR need it.':'No holdings in this portfolio yet.'):''}</p></div>`;
+    document.querySelectorAll('.pfdel').forEach(b=>b.onclick=async()=>{try{await mutate(h=>h.filter(x=>x.id!==b.dataset.id));err('');calc()}catch(e){err(msg(e))}});
   };
-  view.innerHTML=`<h2 style="margin:4px 0 2px">My portfolio</h2><p class="mut" style="margin:0 0 14px">Add the stocks you hold to see return, CAGR and IRR. Saved in this browser${typeof window!=='undefined'?', and follows your account to other devices when you are signed in':''}.</p>
-  <div class="card"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+  const legacy=pfLoad();
+  const names=S.list.map(x=>x.name);
+  view.innerHTML=`<h2 style="margin:4px 0 2px">Portfolios</h2><p class="mut" style="margin:0 0 14px">Shared portfolios with return, CAGR and IRR. Every approved user sees and can change the same portfolios; the public cannot see them.</p>
+  <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+   ${S.list.length?`<label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--m)">Portfolio<select id="pfsel" style="min-width:200px;font-size:14px;color:var(--t)">${S.list.map(x=>`<option value="${esc(x.id)}"${S.cur&&x.id===S.cur.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:'<span class="mut">No portfolios yet.</span>'}
+   ${canEdit()?'<button id="pfnew" class="primary" style="padding:6px 14px">+ New portfolio</button>':''}
+   ${canEdit()&&S.cur?'<button id="pfren">Rename</button><button id="pfdelp">Delete portfolio</button>':''}
+   ${S.cur?'<button id="pfcopy" title="Copy a link to this portfolio">Copy link</button>':''}
+   ${S.cur&&S.cur.updated_at?`<span class="mut" style="font-size:12px;margin-left:auto">Last changed ${esc(new Date(S.cur.updated_at).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}))} IST</span>`:''}</div>
+   ${canEdit()&&legacy.length?`<p style="margin:10px 0 0;font-size:13px">You have ${legacy.length} holding${legacy.length>1?'s':''} saved only on this device from before. <button id="pfimp" style="font-size:12px">Move them into a shared portfolio</button></p>`:''}</div>
+  ${S.cur&&canEdit()?`<div class="card" style="margin-top:12px"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
    <label style="flex:2 1 220px;display:grid;gap:4px;font-size:13px;color:var(--m)">Stock<input id="pfs" list="pfl" placeholder="Symbol or company, e.g. TCS" autocomplete="off"><datalist id="pfl">${(D.uni||[]).map(u=>`<option value="${esc(u.symbol)}">${esc(u.company||'')}</option>`).join('')}</datalist></label>
    <label style="flex:1 1 120px;display:grid;gap:4px;font-size:13px;color:var(--m)">Buy price (₹)<input id="pfp" type="number" min="0" step="any" inputmode="decimal"></label>
    <label style="flex:1 1 100px;display:grid;gap:4px;font-size:13px;color:var(--m)">Quantity<input id="pfq" type="number" min="0" step="any" inputmode="decimal"></label>
    <label style="flex:1 1 150px;display:grid;gap:4px;font-size:13px;color:var(--m)">Buy date (optional)<input id="pfd" type="date" max="${todayS}"></label>
-   <button id="pfadd" class="primary">Add</button></div><p id="pferr" class="neg" style="margin:8px 0 0;font-size:13px"></p></div>
-  <div id="pfout" style="margin-top:14px"></div>`;
-  const add=()=>{const s=resolve($('#pfs').value),p=parseFloat($('#pfp').value),q=parseFloat($('#pfq').value),d=$('#pfd').value,er=$('#pferr');
-    if(!s){er.textContent='Pick a stock from the list, or type its exact symbol.';return}
-    if(!(p>0)){er.textContent='Enter the price you paid per share.';return}
-    if(!(q>0)){er.textContent='Enter the quantity.';return}
-    if(d&&d>todayS){er.textContent='The buy date cannot be in the future.';return}
-    er.textContent='';const a=pfLoad();a.push({s,p,q,d:d||''});lsSet('portfolio',a);
-    ['pfs','pfp','pfq','pfd'].forEach(id=>$('#'+id).value='');$('#pfs').focus();draw()};
-  $('#pfadd').onclick=add;['pfs','pfp','pfq','pfd'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter')add()}));
-  draw();
+   <button id="pfadd" class="primary">Add</button></div></div>`:''}
+  <p id="pferr" class="neg" style="margin:8px 0 0;font-size:13px"></p><div id="pfout" style="margin-top:6px"></div>`;
+  const sel=$('#pfsel');if(sel)sel.onchange=()=>go(sel.value);
+  const mk=async(name,holdings)=>{const out=await pfApi('POST','',{name,holdings:holdings||[]},true);return out&&out[0]&&out[0].id};
+  const nn=$('#pfnew');if(nn)nn.onclick=async()=>{const n=(prompt('Name for the new portfolio (shared with every approved user):')||'').trim();if(!n)return;if(names.some(x=>x.toLowerCase()===n.toLowerCase())){err('A portfolio with that name already exists.');return}try{const id=await mk(n);go(id)}catch(e){err(msg(e))}};
+  const rn=$('#pfren');if(rn)rn.onclick=async()=>{const n=(prompt('New name for this portfolio:',S.cur.name)||'').trim();if(!n||n===S.cur.name)return;try{await pfApi('PATCH','?id=eq.'+S.cur.id,{name:n,updated_at:new Date().toISOString()},true);portfolioPage(S.cur.id)}catch(e){err(msg(e))}};
+  const dp=$('#pfdelp');if(dp)dp.onclick=async()=>{if(!confirm('Delete the portfolio "'+S.cur.name+'" and all its holdings for every approved user?'))return;try{await pfApi('DELETE','?id=eq.'+S.cur.id,null,true);go('')}catch(e){err(msg(e))}};
+  const cp=$('#pfcopy');if(cp)cp.onclick=()=>{const u=location.origin+location.pathname+'#/portfolio/'+S.cur.id;try{navigator.clipboard.writeText(u);cp.textContent='Link copied'}catch(e){prompt('Copy this link:',u)}};
+  const im=$('#pfimp');if(im)im.onclick=async()=>{const n=(prompt('Name for the shared portfolio:','Imported portfolio')||'').trim();if(!n)return;try{const id=await mk(n,legacy.map(x=>({id:newId(),s:x.s,p:x.p,q:x.q,d:x.d||''})));try{localStorage.removeItem('tl_portfolio')}catch(e){}go(id)}catch(e){err(msg(e))}};
+  const add=async()=>{const s=resolve($('#pfs').value),p=parseFloat($('#pfp').value),q=parseFloat($('#pfq').value),d=$('#pfd').value;
+    if(!s)return err('Pick a stock from the list, or type its exact symbol.');if(!(p>0))return err('Enter the price paid per share.');if(!(q>0))return err('Enter the quantity.');if(d&&d>todayS)return err('The buy date cannot be in the future.');
+    try{await mutate(h=>h.concat([{id:newId(),s,p,q,d:d||''}]));err('');['pfs','pfp','pfq','pfd'].forEach(id=>$('#'+id).value='');$('#pfs').focus();calc()}catch(e){err(msg(e))}};
+  const ab=$('#pfadd');if(ab){ab.onclick=add;['pfs','pfp','pfq','pfd'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter')add()}))}
+  calc();
 }
 // "Portfolio" button in the header, to the left of the search box
 (function(){
