@@ -4323,3 +4323,47 @@ boot();
 })();
 
 window.addEventListener('resize',()=>{try{const on=document.querySelector('#topnav a.on'),pl=document.getElementById('pill');if(on&&pl){pl.style.left=on.offsetLeft+'px';pl.style.width=on.offsetWidth+'px';if(window.matchMedia('(min-width:861px)').matches){pl.style.top=on.offsetTop+'px';pl.style.height=on.offsetHeight+'px'}else{pl.style.top='';pl.style.height=''}}}catch(e){}});
+
+/* auto-update: every 5 min (and when the tab is shown again) ask the server whether the site files changed since this page loaded; if so reload, or show a bar when the user is in the middle of typing */
+(function(){
+  const FILES=['app.js','account.js','style.css','index.html'];
+  let base=null,timer=null,pending=false;
+  async function stamp(){
+    const out={};
+    await Promise.all(FILES.map(async f=>{
+      try{
+        const r=await fetch(f+(f==='index.html'?'':'')+'?_='+Date.now(),{method:'HEAD',cache:'no-store'});
+        if(r.ok)out[f]=(r.headers.get('etag')||'')+'|'+(r.headers.get('last-modified')||'')+'|'+(r.headers.get('content-length')||'');
+      }catch(e){}
+    }));
+    return out;
+  }
+  function busy(){
+    const a=document.activeElement;
+    return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!document.querySelector('#pfmodal');
+  }
+  function bar(){
+    if(document.getElementById('upbar'))return;
+    const d=document.createElement('div');d.id='upbar';
+    d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:var(--card,#fff);color:var(--tx,#111);border:1px solid var(--bd,#ccc);border-radius:10px;padding:10px 14px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:13px;display:flex;gap:12px;align-items:center';
+    d.innerHTML='A new version of Analyst Cave is ready. <button style="padding:5px 12px;border-radius:7px;border:0;background:#16a34a;color:#fff;font-weight:600;cursor:pointer">Refresh</button>';
+    d.querySelector('button').onclick=()=>location.reload();
+    document.body.appendChild(d);
+  }
+  async function check(){
+    try{
+      const now=await stamp();
+      if(!base){if(Object.keys(now).length)base=now;return}
+      const changed=Object.keys(now).some(k=>base[k]!==undefined&&now[k]!==base[k]);
+      if(!changed)return;
+      pending=true;
+      if(busy())bar();else location.reload();
+    }catch(e){}
+  }
+  function start(){
+    stamp().then(s=>{if(Object.keys(s).length)base=s});
+    timer=setInterval(()=>{if(pending&&!busy())location.reload();else check()},300000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+  }
+  if(document.readyState==='complete')start();else window.addEventListener('load',start);
+})();
