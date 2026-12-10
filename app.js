@@ -367,14 +367,10 @@ async function portfolioPage(selId){
   ${S.cur||legacy.length?`<div class="card" style="margin-top:10px;padding:8px 12px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
    ${canEdit()&&S.cur?'<button id="pfdelp">Delete portfolio</button>':''}
    ${S.cur?'<button id="pfcopy" title="Copy a link to this portfolio">Copy link</button>':''}
-   <span id="pflast" class="mut" style="font-size:12px;margin-left:auto"></span></div>
+   <span id="pflast" class="mut" style="font-size:12px;margin-left:auto"></span>
+   ${canEdit()&&S.cur?'<button id="pfaddb" class="primary" style="padding:6px 16px">+ Add stock</button>':''}</div>
    ${canEdit()&&legacy.length?`<p style="margin:10px 0 0;font-size:13px">You have ${legacy.length} holding${legacy.length>1?'s':''} saved only on this device from before. <button id="pfimp" style="font-size:12px">Move them into a shared portfolio</button></p>`:''}</div>`:''}
-  ${S.cur&&canEdit()?`<div class="card" style="margin-top:12px"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
-   <label style="flex:2 1 220px;display:grid;gap:4px;font-size:13px;color:var(--m)">Stock<input id="pfs" list="pfl" placeholder="Symbol or company, e.g. TCS" autocomplete="off"><datalist id="pfl">${(D.uni||[]).map(u=>`<option value="${esc(u.symbol)}">${esc(u.company||'')}</option>`).join('')}</datalist></label>
-   <label style="flex:1 1 120px;display:grid;gap:4px;font-size:13px;color:var(--m)">Buy price (₹)<input id="pfp" type="number" min="0" step="any" inputmode="decimal"></label>
-   <label style="flex:1 1 100px;display:grid;gap:4px;font-size:13px;color:var(--m)">Quantity<input id="pfq" type="number" min="0" step="any" inputmode="decimal"></label>
-   <label style="flex:1 1 150px;display:grid;gap:4px;font-size:13px;color:var(--m)">Buy date (optional)<input id="pfd" type="date" max="${todayS}"></label>
-   <button id="pfadd" class="primary">Add</button></div></div>`:''}
+  <datalist id="pfl">${(D.uni||[]).map(u=>`<option value="${esc(u.symbol)}">${esc(u.company||'')}</option>`).join('')}</datalist>
   <p id="pferr" class="neg" style="margin:8px 0 0;font-size:13px"></p><div id="pfout" style="margin-top:6px"></div>`;
   if(!document.getElementById('pfcss')){const st=document.createElement('style');st.id='pfcss';st.textContent='.pfcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.pfc{background:var(--p);border:1px solid var(--b);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:92px;display:flex;flex-direction:column;gap:2px}.pfc:hover{border-color:var(--g,#0f6e4a)}.pfc.on{border:2px solid var(--g,#0f6e4a);padding:11px 13px;box-shadow:0 1px 6px rgba(0,0,0,.06)}.pfc.new{align-items:center;justify-content:center;border-style:dashed;font-weight:700;color:var(--g,#0f6e4a)}.pfn{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:600;font-size:14px}.pfn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pfpen{border:0;background:transparent;cursor:pointer;font-size:15px;padding:0 2px;color:var(--m)}.pfv{font-size:20px;font-weight:700}.pfr{font-size:13px;font-weight:600}.pfm{font-size:11px;color:var(--m);margin-top:auto}';document.head.appendChild(st)}
   const mk=async(name,holdings)=>{const out=await pfApi('POST','',{name,holdings:holdings||[]},true);return out&&out[0]&&out[0].id};
@@ -395,10 +391,29 @@ async function portfolioPage(selId){
   const dp=$('#pfdelp');if(dp)dp.onclick=async()=>{if(!confirm('Delete the portfolio "'+S.cur.name+'" and all its holdings for every approved user?'))return;try{await pfApi('DELETE','?id=eq.'+S.cur.id,null,true);go('')}catch(e){err(msg(e))}};
   const cp=$('#pfcopy');if(cp)cp.onclick=()=>{const u=location.origin+location.pathname+'#/portfolio/'+S.cur.id;try{navigator.clipboard.writeText(u);cp.textContent='Link copied'}catch(e){prompt('Copy this link:',u)}};
   const im=$('#pfimp');if(im)im.onclick=async()=>{const n=(prompt('Name for the shared portfolio:','Imported portfolio')||'').trim();if(!n)return;try{const id=await mk(n,legacy.map(x=>({id:newId(),s:x.s,p:x.p,q:x.q,d:x.d||''})));lsSet('portfolio',[]);go(id)}catch(e){err(msg(e))}};
-  const add=async()=>{const s=resolve($('#pfs').value),p=parseFloat($('#pfp').value),q=parseFloat($('#pfq').value),d=$('#pfd').value;
-    if(!s)return err('Pick a stock from the list, or type its exact symbol.');if(!(p>0))return err('Enter the price paid per share.');if(!(q>0))return err('Enter the quantity.');if(d&&d>todayS)return err('The buy date cannot be in the future.');
-    try{await mutate(h=>h.concat([{id:newId(),s,p,q,d:d||''}]));err('');['pfs','pfp','pfq','pfd'].forEach(id=>$('#'+id).value='');$('#pfs').focus();calc()}catch(e){err(msg(e))}};
-  const ab=$('#pfadd');if(ab){ab.onclick=add;['pfs','pfp','pfq','pfd'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter')add()}))}
+  const openAdd=()=>{
+    const ov=document.createElement('div');ov.id='pfmodal';ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px';
+    const lb='display:grid;gap:4px;font-size:13px;color:var(--m)';
+    ov.innerHTML=`<style>#pfmodal input{width:100%;box-sizing:border-box;min-width:0}#pfmodal label{min-width:0}</style><div class="card" style="width:100%;max-width:460px;margin:0;box-shadow:0 10px 40px rgba(0,0,0,.25)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="margin:0">Add stock to ${esc(S.cur.name)}</h3><button id="pfmx" title="Close" style="padding:2px 9px">✕</button></div>
+      <div style="display:grid;gap:12px">
+       <label style="${lb}">Stock<input id="pfs" list="pfl" placeholder="Search by symbol or company, e.g. TCS" autocomplete="off"></label><div id="pfinfo" class="mut" style="font-size:12px;margin-top:-6px;min-height:16px"></div>
+       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label style="${lb}">Buy price (₹)<input id="pfp" type="number" min="0" step="any" inputmode="decimal"></label><label style="${lb}">Quantity<input id="pfq" type="number" min="0" step="any" inputmode="decimal"></label></div>
+       <label style="${lb}">Buy date (optional)<input id="pfd" type="date" max="${todayS}"></label>
+       <p id="pfmerr" class="neg" style="margin:0;font-size:13px;min-height:16px"></p>
+       <div style="display:flex;gap:8px;justify-content:flex-end"><button id="pfmc">Cancel</button><button id="pfadd" class="primary" style="padding:7px 22px">Add</button></div></div></div>`;
+    document.body.appendChild(ov);
+    const close=()=>{ov.remove();document.removeEventListener('keydown',esc_)},esc_=e=>{if(e.key==='Escape')close()},me=t=>{$('#pfmerr').textContent=t||''};
+    document.addEventListener('keydown',esc_);ov.addEventListener('mousedown',e=>{if(e.target===ov)close()});
+    $('#pfmx').onclick=close;$('#pfmc').onclick=close;
+    const info=()=>{const sy=resolve($('#pfs').value),px=sy&&priceOf(sy);$('#pfinfo').textContent=sy?((nm[sy]||sy)+(px!=null?' · price now '+inr(px):'')):''};
+    $('#pfs').addEventListener('input',info);$('#pfs').addEventListener('change',info);
+    const doAdd=async()=>{const sy=resolve($('#pfs').value),pr=parseFloat($('#pfp').value),q=parseFloat($('#pfq').value),d=$('#pfd').value;
+      if(!sy)return me('Pick a stock from the list, or type its exact symbol.');if(!(pr>0))return me('Enter the price paid per share.');if(!(q>0))return me('Enter the quantity.');if(d&&d>todayS)return me('The buy date cannot be in the future.');
+      try{await mutate(h=>h.concat([{id:newId(),s:sy,p:pr,q,d:d||''}]));close();err('');calc()}catch(e){me(msg(e))}};
+    $('#pfadd').onclick=doAdd;['pfs','pfp','pfq','pfd'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter')doAdd()}));
+    $('#pfs').focus();
+  };
+  const ab=$('#pfaddb');if(ab)ab.onclick=openAdd;
   calc();
 }
 // "Portfolio" button in the header, to the left of the search box
