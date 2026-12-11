@@ -1,5 +1,7 @@
-Run (UTC): 2026-12-10 03:48
-stocks checked: 750; with an upcoming results date (Yahoo): 272; with an upcoming ex-dividend date (Yahoo): 1; with NSE filings (buyback, split, bonus, dividend, results): 0; no data or error: 0
-NSE corporate actions: 7 of 7 requests failed
-NSE board meetings: 7 of 7 requests failed
+Run (UTC): 2026-12-11 03:45
+stocks checked: 750; with an upcoming results date (Yahoo): 272; with an upcoming ex-dividend date (Yahoo): 1; with NSE filings (buyback, split, bonus, dividend, results): 6; no data or error: 0
+NSE corporate actions sample: {"bcEndDate": "-", "bcStartDate": "-", "caBroadcastDate": null, "comp": "Milkfood Limited", "exDate": "11-Dec-2026", "faceVal": "5", "ind": "-", "isin": "INE588G01021", "ndEndDate": "-", "ndStartDate": "-", "recDate": "11-Dec-2026", "series": "EQ", "subject": "Interim Dividend - Rs 1.25 Per Share", "symbol": "MLKFOOD"}
+NSE corporate actions: 3 rows, 1 upcoming items kept {'Dividend': 1}; skipped {'no type': 1, 'no date': 0, 'past': 0, 'not in universe': 1}
+NSE board meetings sample: {"bm_symbol": "STCINDIA", "bm_date": "17-Dec-2026", "bm_purpose": "Board Meeting Intimation", "bm_desc": "THE STATE TRADING CORPORATION OF INDIA LIMITED has informed the Exchange about Board Meeting to be held on 17-Dec-2026 to consider Other business.", "sm_indusrty": "Trading", "bm_timestamp": "09-Dec-2026 12:08:59", "sm_name": "The State Trading Corporation of India Limited", "sm_isin": "INE655A01013", "diff": "00
+NSE board meetings: 38 rows, 5 upcoming items kept {'Bonus': 1, 'Split': 1, 'Results': 3}; skipped {'no type': 22, 'no date': 0, 'past': 0, 'not in universe': 5}
 Results dates from Yahoo are often estimates; NSE items come from the exchange's corporate-action and board-meeting lists.
