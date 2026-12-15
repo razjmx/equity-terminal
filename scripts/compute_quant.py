@@ -184,7 +184,9 @@ def trend_block(df, cal_dates):
 def main():
     t0 = time.time()
     os.makedirs(OUT, exist_ok=True)
-    uni = [row for row in csv.DictReader(open("data/universe.csv", newline="")) if not row["symbol"].startswith("DUMMY")]
+    uni = [row for row in csv.DictReader(open(__import__("uni").PATH, newline="", encoding="utf-8-sig")) if not row["symbol"].startswith("DUMMY")]
+    # every stock gets its own volatility and trend models; the PCA risk factors and factor model stay on the top 750
+    top = {r["symbol"] for r in csv.DictReader(open("data/universe.csv", newline="", encoding="utf-8-sig"))}
     if LIMIT:
         uni = uni[:LIMIT]
     mk = load_prices("NIFTY500")
@@ -239,12 +241,14 @@ def main():
             print(f"{j + 1}/{len(uni)} stocks, {time.time() - t0:.0f}s", flush=True)
 
     # ------------------------------------------------------------------ PCA (needs the whole universe)
-    pca = pca_block(uni, PX, TV, mret)
+    sel = [j for j, row in enumerate(uni) if row["symbol"] in top]
+    uni_m = [uni[j] for j in sel]; PXm = PX[:, sel]; TVm = TV[:, sel]
+    pca = pca_block(uni_m, PXm, TVm, mret)
     for s, rec in per.items():
         if pca and s in pca["stocks"]:
             rec["pca"] = pca["stocks"][s]
     # ------------------------------------------------------------------ factors
-    fac = factor_block(uni, per, PX, TV, mret, full_cal)
+    fac = factor_block(uni_m, {k: v for k, v in per.items() if k in top}, PXm, TVm, mret, full_cal)
 
     for s, rec in per.items():
         json.dump(rec, open(f"{OUT}/{s}.json", "w"), separators=(",", ":"))
