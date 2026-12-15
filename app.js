@@ -419,7 +419,7 @@ async function portfolioPage(selId){
   if(!put())document.addEventListener('DOMContentLoaded',put);
 })();
 function research(){
-  view.innerHTML=`<div class="rs"><h2>Company research</h2><p class="mut">Search any of the top 750 stocks by name or symbol</p><div class="rsbox"><input id="rs-q" placeholder="e.g. Reliance, TCS, HDFC Bank" autocomplete="off"></div></div>`;
+  view.innerHTML=`<div class="rs"><h2>Company research</h2><p class="mut">Search any listed stock by name or symbol</p><div class="rsbox"><input id="rs-q" placeholder="e.g. Reliance, TCS, HDFC Bank" autocomplete="off"></div></div>`;
   const q=$('#rs-q');attachSuggest(q);q.focus();
   view.insertAdjacentHTML('beforeend','<div class="rsgrid"><div class="rscell lh"><h3 style="margin:26px 0 4px">Macro news</h3><p class="mut" style="margin:0 0 10px">Market-moving news in India and around the world. For news on one company, open the company and use its News tab.</p><div class="subtabs" id="msub"></div><div class="chips" id="mnav"></div></div><div class="rscell lb" id="mbody"><div class="skel" style="height:240px"></div></div><div class="rscell rh" id="evh"></div><div class="rscell rb" id="evbox"></div></div>');
   upEvents($('#evbox'),$('#evh'));
@@ -2167,7 +2167,7 @@ function aboutPage(){
   view.innerHTML=`<div class="rs" style="max-width:1240px;margin:0 auto;text-align:left">
    <h2 style="text-align:left">About</h2>
    <div class="abg"><div class="card ab1" style="margin-top:0"><h3>What this site is</h3>
-    <p>Analyst Cave is a research platform for Indian stocks, mutual funds and ETFs. For stocks, it shows the market at a glance, gives each company a page with financials, valuation models and peer comparison, and adds order-flow and quantitative research tools. Full research covers the top 750 listed stocks, with prices and key ratios for 2,600+ others. For funds, use the MF &amp; ETF switch in the menu: about 1,800 direct-plan mutual funds and 350+ ETFs, with returns, risk, fund details, holdings and a SIP calculator. All of it is calculated from public data.${c.author?` Built by ${esc(c.author)}.`:''}</p>
+    <p>Analyst Cave is a research platform for Indian stocks, mutual funds and ETFs. For stocks, it shows the market at a glance, gives each company a page with financials, valuation models and peer comparison, and adds order-flow and quantitative research tools. Full research covers all 2,600+ listed stocks. For funds, use the MF &amp; ETF switch in the menu: about 1,800 direct-plan mutual funds and 350+ ETFs, with returns, risk, fund details, holdings and a SIP calculator. All of it is calculated from public data.${c.author?` Built by ${esc(c.author)}.`:''}</p>
     <ul class="mut" style="margin:6px 0 0 18px;line-height:1.7">
      <li><b>Market Overview:</b> indices, top gainers and losers, an NSE-style index heatmap (Broad, Sectoral, Thematic and Strategy indices, 1D to 1Y, click an index to see its stocks) and a stocks-by-industry heatmap.</li>
      <li><b>Company Research:</b> overview, financials, valuation (DCF, P/B, multiples, DDM, residual income, asset based, NAV and a summary) and peers.</li>
@@ -4021,7 +4021,7 @@ async function ffPanel(s,price,dcf,fin,rl,fnc,payer){
 
 // ---------- stock ----------
 let FIN_RATIO='',FS={sub:'pl',per:'annual',keyonly:false,unit:'cr'};
-const EXTONLY=['orderflow','quant','news','shareholding'];   // data that exists for the top 750 only
+const EXTONLY=[];   // tabs that were limited to the top 750; now every stock has them (a stock with no data yet shows the tab's own empty message)
 async function stock(s,tab){
   tab=tab||'overview';
   view.innerHTML=SKEL;
@@ -4030,7 +4030,7 @@ async function stock(s,tab){
   if((!u.symbol||u.index==='ext')&&!dcf&&!met&&!rsk&&!pcsv){
     const XD=await get(`data/ext/${s}.json`,'json');if(XD){extStock(s,XD,tab);return}
     view.innerHTML=`<div class="card" style="max-width:720px"><h3 style="margin-top:0">${esc(s)} is not covered yet</h3>
-      <p><b>${esc(s)}</b> is not in our lists yet, so there is no price history, financials or models for it here. Full coverage (all nine models, order flow, quant) is for the top 750; other main-board NSE stocks get standard coverage. Recently listed companies are added when the lists are refreshed.</p>
+      <p><b>${esc(s)}</b> is not in our lists yet, so there is no price history, financials or models for it here. Full coverage (all nine models, order flow, quant) is being rolled out to every main-board NSE stock. Recently listed companies are added when the lists are refreshed.</p>
       <p class="mut" style="font-size:13px">Check the spelling, or search by company name in the box on the left. Suggestions appear as you type, and only covered companies are listed.</p>
       <p><a class="link" href="#/">Back to Company Research</a> &nbsp;·&nbsp; <a class="link" href="#/fundresearch">Looking for a mutual fund or ETF? Search funds</a></p></div>`;return}
   if(u.index==='ext'&&EXTONLY.includes(tab)){location.hash='#/stock/'+s+'/overview';return}
