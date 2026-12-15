@@ -157,7 +157,7 @@ def update_history(log):
         if all((e["lp"][e["d"].index(newest)] if newest in e["d"] else 1) is None for e in hist["stocks"].values()):
             refetch = newest
             have.discard(newest)
-    uni = {r["symbol"] for r in csv.DictReader(open("data/universe.csv", newline=""))}
+    uni = {r["symbol"] for r in csv.DictReader(open(__import__("uni").PATH, newline="", encoding="utf-8-sig"))}
     today = datetime.date.today()
     new = []
     misses = refused = 0
