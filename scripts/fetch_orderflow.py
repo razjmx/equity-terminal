@@ -204,7 +204,9 @@ def main():
     LIMIT = int(os.environ.get("LIMIT", "0") or 0)
     CH = int(os.environ.get("CHUNK", "40") or 40)
     os.makedirs(OUT, exist_ok=True)
-    syms = [r["symbol"] for r in csv.DictReader(open("data/universe.csv", newline=""))]
+    # per-stock files for every stock on the site; the market-wide ranking table (data/orderflow.json) stays on the top 750
+    top = {r["symbol"] for r in csv.DictReader(open("data/universe.csv", newline="", encoding="utf-8-sig"))}
+    syms = [r["symbol"] for r in csv.DictReader(open(__import__("uni").PATH, newline="", encoding="utf-8-sig")) if not r["symbol"].startswith("DUMMY")]
     if LIMIT:
         syms = syms[:LIMIT]
     ind = {}
@@ -232,9 +234,10 @@ def main():
                 res["s"] = s
                 json.dump(res, open(f"{OUT}/{s}.json", "w"), separators=(",", ":"))
                 i = ind.get(s, {})
-                rank.append({"s": s, "px": res["px"], "chg": res["chg"], "score": res["score"], "bias": res["bias"], "net": res["net"],
-                             "zone": res["zone"], "rr": res["rr"], "vwap": res["vwap"], "dr": res["dr"], "rv": res["rv"],
-                             "m": i.get("macro", ""), "sec": i.get("sector", "")})
+                if s in top:
+                  rank.append({"s": s, "px": res["px"], "chg": res["chg"], "score": res["score"], "bias": res["bias"], "net": res["net"],
+                               "zone": res["zone"], "rr": res["rr"], "vwap": res["vwap"], "dr": res["dr"], "rv": res["rv"],
+                               "m": i.get("macro", ""), "sec": i.get("sector", "")})
                 ok += 1
             except Exception as e:
                 bad.append(s)
