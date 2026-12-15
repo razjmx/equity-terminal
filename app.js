@@ -3264,6 +3264,48 @@ async function nseTable(s){
   const tb2=rows2&&rows2.length?{dates,rows:rows2,keyset:[],grow:[]}:null;
   return {tb:{dates,rows,keyset,grow},tb2,basis:nf.basis||'',n:q.length,full:!!nx,note};
 }
+
+// Annual Profit & Loss in the same layout as the NSE quarterly table, built from Yahoo Finance's annual statements.
+// Revenue, pretax income, tax, net profit, interest and depreciation match the company's own results; operating profit is Yahoo's operating income plus depreciation.
+function yahooPL(st,isFin){
+  const t=st&&st.annual_income;if(!t||!t.dates||!t.rows)return null;
+  let dates=t.dates.slice();const at=n=>{const r=t.rows.find(x=>x[0]===n);return r?r[1]:null};
+  const g=(...ns)=>{for(const n of ns){const v=at(n);if(v&&v.some(x=>x!=null))return v}return dates.map(()=>null)};
+  const N=v=>v==null||!isFinite(v)?null:+v;
+  const rev=g('Total Revenue','Operating Revenue').map(N);
+  let k0=0;while(k0<dates.length&&rev[k0]==null&&g('Pretax Income')[k0]==null)k0++;
+  const cut=a=>a.slice(k0);dates=dates.slice(k0);
+  const G=(...ns)=>cut(g(...ns).map(N));
+  const R=cut(rev),pbt=G('Pretax Income'),tax=G('Tax Provision'),pat=G('Net Income Including Noncontrolling Interests','Net Income','Net Income Common Stockholders'),eps=G('Diluted EPS','Basic EPS');
+  const fin=G('Interest Expense','Interest Expense Non Operating'),dep=G('Reconciled Depreciation','Depreciation And Amortization In Income Statement','Depreciation Income Statement');
+  const yoy=v=>v.map((x,i)=>i>0&&v[i-1]>0&&x!=null?(x/v[i-1]-1)*100:null);
+  const ratio=(a,b)=>a.map((v,i)=>b[i]>0&&v!=null?v/b[i]*100:null);
+  const nz=r=>r[1].some(v=>v!=null);
+  let rows,rows2,keyset,note;
+  const ie0=G('Interest Income'),ix0=G('Interest Expense','Interest Expense Non Operating');
+  const rr=ie0.map((v,i)=>v>0&&ix0[i]!=null?ix0[i]/v:null).filter(v=>v!=null).sort((a,b)=>a-b),lender=isFin&&rr.length&&rr[Math.floor(rr.length/2)]>0.1;
+  if(isFin&&!lender){
+    rows=[['Total revenue',R],['Revenue growth YoY %',yoy(R)],['PBT',pbt],['Tax',tax],['PAT',pat],['PAT growth YoY %',yoy(pat)],['NPM %',ratio(pat,R)],['EPS',eps]].filter(nz);
+    rows2=[['Total expenses',G('Total Expenses')],['Pretax margin %',ratio(pbt,R)]].filter(nz);
+    keyset=['Total revenue','PAT','EPS'];
+    note="An insurer or other financial company: revenue includes premiums and investment income, so operating profit, EBITDA and net interest income are not meaningful here.";
+  }else if(isFin){
+    const ie=G('Interest Income'),ix=G('Interest Expense','Interest Expense Non Operating'),nii=G('Net Interest Income'),oth=G('Non Interest Income','Other Income Expense'),prov=G('Provision For Credit Losses','Provisionfor Doubtful Accounts','Provision For Doubtful Accounts'),opx=G('Operating Expense','Non Interest Expense');
+    rows=[['Interest earned',ie],['Interest expended',ix],['Net interest income',nii],['Net interest income growth YoY %',yoy(nii)],['Other income',oth],['Operating expenses',opx],['Provisions',prov],['PBT',pbt],['Tax',tax],['PAT',pat],['PAT growth YoY %',yoy(pat)],['NPM %',ratio(pat,R)],['EPS',eps]].filter(nz);
+    rows2=[['Total revenue (Yahoo)',R],['Total expenses',G('Total Expenses')]].filter(nz);
+    keyset=['Net interest income','PBT','PAT','EPS'];
+    note="A bank or lender, so the lines are interest earned, interest expended and net interest income. Operating profit is not meaningful for lenders. Yahoo's lines for lenders can leave out part of fee income, so pretax and net profit are the better lines to compare.";
+  }else{
+    const gp=G('Gross Profit'),oi=G('Operating Income'),op=oi.map((v,i)=>v!=null&&dep[i]!=null?v+dep[i]:null),exp=R.map((v,i)=>v!=null&&op[i]!=null?v-op[i]:null);
+    const oth=pbt.map((v,i)=>v!=null&&op[i]!=null&&dep[i]!=null&&fin[i]!=null?v-(op[i]-dep[i]-fin[i]):null);
+    rows=[['Revenue',R],['Revenue growth YoY %',yoy(R)],['Gross profit',gp],['GPM %',ratio(gp,R)],['Expenses',exp],['Operating profit',op],['OPM %',ratio(op,R)],['Other income and exceptional items (net)',oth],['Interest expense',fin],['Depreciation',dep],['PBT',pbt],['Tax',tax],['PAT',pat],['PAT growth YoY %',yoy(pat)],['NPM %',ratio(pat,R)],['EPS',eps]].filter(nz);
+    rows2=[['Cost of revenue',G('Cost Of Revenue','Reconciled Cost Of Revenue')],['Total expenses (Yahoo)',G('Total Expenses')],['Operating expense',G('Operating Expense')],['EBITDA (Yahoo)',G('EBITDA')],['Net profit to owners of the company',G('Net Income Common Stockholders','Net Income')],['Operating profit growth YoY %',yoy(op)],['Pretax margin %',ratio(pbt,R)]].filter(nz);
+    keyset=['Revenue','Operating profit','PAT','EPS'];
+    note="Operating profit is Yahoo's operating income plus depreciation, and expenses are revenue less operating profit, so they can differ slightly from the company's own figures. Other income is shown net of exceptional items, because Yahoo does not split them.";
+  }
+  if(!rows.length||dates.length<2)return null;
+  return {tb:{dates,rows,keyset,grow:[]},tb2:rows2.length?{dates,rows:rows2,keyset:[],grow:[]}:null,basis:'',n:dates.length,full:false,note,src:'yahoo'};
+}
 async function finTabs(s){
   const st=await get(`data/statements/${s}.json`,'json');
   let sh=null;try{sh=await get(`data/shareholding/${s}.json`,'json')}catch(e){}
@@ -3279,10 +3321,11 @@ async function finTabs(s){
     const map={pl:['annual_income','quarterly_income'],bs:['annual_balance','quarterly_balance'],cf:['annual_cashflow','quarterly_cashflow']}[kind];
     let tb=st[map[pc==='q'?1:0]];
     let nse=null;if(kind==='pl'&&pc==='q'){try{nse=await nseTable(s)}catch(e){}}
+    if(kind==='pl'&&pc==='a'){try{nse=yahooPL(st,(D.met[s]||{}).type==='financial')}catch(e){}}
     const title={pl:'Profit & Loss',bs:'Balance Sheet',cf:'Cash Flow'}[kind];
     body.innerHTML=`<div class="fbar"><div class="seg" id="fper"><button data-p="annual" class="${FS.per==='annual'?'on':''}">Annual</button><button data-p="quarterly" class="${FS.per==='quarterly'?'on':''}">${kind==='pl'?'Quarterly':'Half-yearly'}</button></div>
       <div class="seg" id="funit"><button data-u="cr" class="${FS.unit==='cr'?'on':''}">₹ Crore</button><button data-u="mn" class="${FS.unit==='mn'?'on':''}">₹ Million</button></div>
-      <label class="chk"><input type="checkbox" id="fkey" ${FS.keyonly?'checked':''}> Key lines only</label><span class="mut" style="margin-left:auto;font-size:12px">${esc(title)} · ${FS.unit==='mn'?'₹ million':'₹ crore'} · ${nse?'NSE filings, '+esc(nse.basis)+', latest '+nse.n+' quarters':'Yahoo Finance · updated '+esc(st.fetched||'')}</span></div>${pc==='q'&&kind!=='pl'?'<p class="mut" style="max-width:1040px;margin:0 auto 10px;font-size:12px">Indian companies publish the balance sheet and cash flow twice a year (March and September), so this view is half-yearly. Only the Profit & Loss is reported every quarter. Cash flow in the September column normally covers the first six months only.</p>':''}${nse?stmtTable(nse.tb,'pl','q')+'<p class="mut" style="max-width:1040px;margin:8px auto 10px;font-size:12px">Source: the company\'s own results filed with NSE, '+esc(nse.basis)+'. '+esc(nse.note)+'</p><details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600">More lines (cost breakup, total income, other detail)</summary>'+(nse.tb2?stmtTable(nse.tb2,'pl','q'):'')+'</details>':stmtTable(tb,kind,pc)}${kind==='pl'&&((D.met[s]||{}).type==='financial')?'<p class="mut" style="max-width:1040px;margin:10px auto 0;font-size:12px">For lenders, Yahoo Finance\'s <b>Total Revenue</b> can leave out part of fee and assignment income, so it may be lower than the total income in the company\'s own results or on other sites. Pre-tax income and net income are reported in full and are the better lines to compare.</p>':''}`;
+      <label class="chk"><input type="checkbox" id="fkey" ${FS.keyonly?'checked':''}> Key lines only</label><span class="mut" style="margin-left:auto;font-size:12px">${esc(title)} · ${FS.unit==='mn'?'₹ million':'₹ crore'} · ${nse?(nse.src==='yahoo'?'Yahoo Finance annual, same layout · updated '+esc(st.fetched||''):'NSE filings, '+esc(nse.basis)+', latest '+nse.n+' quarters'):'Yahoo Finance · updated '+esc(st.fetched||'')}</span></div>${pc==='q'&&kind!=='pl'?'<p class="mut" style="max-width:1040px;margin:0 auto 10px;font-size:12px">Indian companies publish the balance sheet and cash flow twice a year (March and September), so this view is half-yearly. Only the Profit & Loss is reported every quarter. Cash flow in the September column normally covers the first six months only.</p>':''}${nse?stmtTable(nse.tb,'pl',pc)+'<p class="mut" style="max-width:1040px;margin:8px auto 10px;font-size:12px">'+(nse.src==='yahoo'?'Source: Yahoo Finance annual statements. ':'Source: the company\'s own results filed with NSE, '+esc(nse.basis)+'. ')+esc(nse.note)+'</p><details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600">More lines (cost breakup, total income, other detail)</summary>'+(nse.tb2?stmtTable(nse.tb2,'pl',pc):'')+'</details>':stmtTable(tb,kind,pc)}${kind==='pl'&&((D.met[s]||{}).type==='financial')?'<p class="mut" style="max-width:1040px;margin:10px auto 0;font-size:12px">For lenders, Yahoo Finance\'s <b>Total Revenue</b> can leave out part of fee and assignment income, so it may be lower than the total income in the company\'s own results or on other sites. Pre-tax income and net income are reported in full and are the better lines to compare.</p>':''}`;
     $('#fper').querySelectorAll('button').forEach(b=>b.onclick=()=>{FS.per=b.dataset.p;draw()});
     $('#funit').querySelectorAll('button').forEach(b=>b.onclick=()=>{FS.unit=b.dataset.u;draw()});
     $('#fkey').onchange=e=>{FS.keyonly=e.target.checked;draw()};
