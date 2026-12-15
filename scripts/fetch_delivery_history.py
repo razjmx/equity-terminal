@@ -15,7 +15,7 @@ KEEP = 400
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    syms = {r["symbol"] for r in csv.DictReader(open("data/universe.csv", newline="")) if not r["symbol"].startswith("DUMMY")}
+    syms = {r["symbol"] for r in csv.DictReader(open(__import__("uni").PATH, newline="", encoding="utf-8-sig")) if not r["symbol"].startswith("DUMMY")}
     store = {}
     have = set()
     for s in syms:
