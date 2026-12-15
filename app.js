@@ -1396,20 +1396,90 @@ async function marketData(only){
   const src=at=>`<p class="mut" style="font-size:12px;margin:10px 0 0">Source: NSE public data. Updated ${istTxt(at)}. For information only, not investment advice.</p>`;
   let h='';
   if(tab==='fii'){
-    const F=await J('fiidii'),R=F&&F.rows||[];
+    const F=await J('fiidii'),FD=await J('fii_deriv'),R=F&&F.rows||[];
     if(!R.length)h=empty();
     else{
-      const L=R[R.length-1],sum=(k,n)=>R.slice(-n).reduce((a,r)=>a+(r[k]||0),0),col=v=>v==null?'':v>=0?'pos':'neg';
-      const last=R.slice(-30),mx=Math.max(1,...last.flatMap(r=>[Math.abs(r.fii_net||0),Math.abs(r.dii_net||0)]));
-      const W=900,H=200,bw=W/last.length;
-      const bars=last.map((r,i)=>{const b=(v,off,c)=>{const hh=Math.abs(v||0)/mx*(H/2-6),y=v>=0?H/2-hh:H/2;return `<rect x="${(i*bw+off).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw/2-2).toFixed(1)}" height="${hh.toFixed(1)}" fill="${c}"><title>${dfmt(r.d)}: ${c==='#2563eb'?'FII':'DII'} ${cr(v)}</title></rect>`};return b(r.fii_net,2,'#2563eb')+b(r.dii_net,bw/2,'#f59e0b')}).join('');
-      h=`<div class="card"><h3>FII / FPI and DII activity in the cash market <span class="tag">${dfmt(L.d)}</span></h3>
-        <div class="stats">${tile('FII net, latest day',`<span class="${col(L.fii_net)}">${cr(L.fii_net)}</span>`,'Bought '+cr(L.fii_buy)+' · Sold '+cr(L.fii_sell))}${tile('DII net, latest day',`<span class="${col(L.dii_net)}">${cr(L.dii_net)}</span>`,'Bought '+cr(L.dii_buy)+' · Sold '+cr(L.dii_sell))}
-        ${tile('FII net, last 5 days',`<span class="${col(sum('fii_net',5))}">${cr(sum('fii_net',5))}</span>`)}${tile('FII net, last 20 days',`<span class="${col(sum('fii_net',20))}">${cr(sum('fii_net',20))}</span>`,R.length<20?'only '+R.length+' days stored so far':'')}
-        ${tile('DII net, last 5 days',`<span class="${col(sum('dii_net',5))}">${cr(sum('dii_net',5))}</span>`)}${tile('DII net, last 20 days',`<span class="${col(sum('dii_net',20))}">${cr(sum('dii_net',20))}</span>`,R.length<20?'only '+R.length+' days stored so far':'')}</div></div>
-        <div class="card"><h3>Daily net buying (+) and selling (−), last ${last.length} days</h3><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Daily FII and DII net flows"><line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="currentColor" opacity=".25"/>${bars}</svg>
-        <div class="k"><span style="color:#2563eb">■</span> FII / FPI &nbsp; <span style="color:#f59e0b">■</span> DII</div></div>
-        <div class="card"><h3>Daily figures</h3><div class="scroll"><table class="peer"><thead><tr><th>Date</th><th class="num">FII buy</th><th class="num">FII sell</th><th class="num">FII net</th><th class="num">DII buy</th><th class="num">DII sell</th><th class="num">DII net</th></tr></thead><tbody>${R.slice().reverse().slice(0,60).map(r=>`<tr><td>${dfmt(r.d)}</td><td class="num">${T.fmt(r.fii_buy,0)}</td><td class="num">${T.fmt(r.fii_sell,0)}</td><td class="num ${col(r.fii_net)}">${T.fmt(r.fii_net,0)}</td><td class="num">${T.fmt(r.dii_buy,0)}</td><td class="num">${T.fmt(r.dii_sell,0)}</td><td class="num ${col(r.dii_net)}">${T.fmt(r.dii_net,0)}</td></tr>`).join('')}</tbody></table></div><p class="mut" style="font-size:12px;margin:8px 0 0">₹ crore, provisional NSE and BSE cash-market figures. History builds up from the day this feed was switched on.</p>${src(F.at)}</div>`}
+      const L=R[R.length-1],col=v=>v==null?'':v>=0?'pos':'neg',n0=R.length;
+      const sum=(k,n)=>R.slice(-n).reduce((a,r)=>a+(r[k]||0),0);
+      const MR=R.filter(r=>r.d.slice(0,7)===L.d.slice(0,7)),msum=k=>MR.reduce((a,r)=>a+(r[k]||0),0);
+      const note=n=>n0<n?'only '+n0+' days stored so far':'';
+      const cc=v=>`<span class="${col(v)}">${cr(v)}</span>`;
+      const W=900,H=200;
+      const SER={fii:{c:'#2563eb',n:'FII / FPI',f:r=>r.fii_net},dii:{c:'#f59e0b',n:'DII',f:r=>r.dii_net},diff:{c:'#7c3aed',n:'FII − DII',f:r=>(r.fii_net||0)-(r.dii_net||0)},comb:{c:'#0d9488',n:'FII + DII combined',f:r=>(r.fii_net||0)+(r.dii_net||0)}};
+      const legend=sr=>`<div class="k">${sr.map(s=>`<span style="color:${s.c}">■</span> ${s.n}`).join(' &nbsp; ')}</div>`;
+      const xl=(a,b)=>`<text x="2" y="${H+14}" font-size="15" fill="currentColor" opacity=".6">${dfmt(a)}</text><text x="${W-2}" y="${H+14}" font-size="15" text-anchor="end" fill="currentColor" opacity=".6">${dfmt(b)}</text>`;
+      const barChart=(sr,title)=>{
+        const last=R.slice(-30),mx=Math.max(1,...last.flatMap(r=>sr.map(s=>Math.abs(s.f(r)||0)))),bw=W/last.length,w=(bw-4)/sr.length;
+        const bars=last.map((r,i)=>sr.map((s,j)=>{const v=s.f(r)||0,hh=Math.abs(v)/mx*(H/2-6),y=v>=0?H/2-hh:H/2;return `<rect x="${(i*bw+2+j*w).toFixed(1)}" y="${y.toFixed(1)}" width="${(w-1).toFixed(1)}" height="${hh.toFixed(1)}" fill="${s.c}"><title>${dfmt(r.d)}: ${s.n} ${cr(v)}</title></rect>`}).join('')).join('');
+        return `<div class="card"><h3>${title}, last ${last.length} days</h3><svg viewBox="0 0 ${W} ${H+20}" style="width:100%;height:auto" role="img" aria-label="${title}"><line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="currentColor" opacity=".25"/>${bars}${xl(last[0].d,last[last.length-1].d)}</svg>${legend(sr)}</div>`};
+      const lineChart=(sr,title)=>{
+        if(n0<2)return `<div class="card"><h3>${title}</h3><p class="mut" style="margin:0">Needs at least two days of data. It fills in as days are stored.</p></div>`;
+        const cums=sr.map(s=>{let a=0;return R.map(r=>a+=(s.f(r)||0))}),all=cums.flat().concat(0),mn=Math.min(...all),mxv=Math.max(...all),rg=(mxv-mn)||1,pad=10;
+        const y=v=>pad+(mxv-v)/rg*(H-2*pad),x=i=>i/(n0-1)*(W-8)+4;
+        const lines=sr.map((s,j)=>`<path d="${cums[j].map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' ')}" fill="none" stroke="${s.c}" stroke-width="2.2"/>`+cums[j].map((v,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3.2" fill="${s.c}"><title>${dfmt(R[i].d)}: ${s.n} cumulative ${cr(v)}</title></circle>`).join('')).join('');
+        return `<div class="card"><h3>${title}</h3><svg viewBox="0 0 ${W} ${H+20}" style="width:100%;height:auto" role="img" aria-label="${title}"><line x1="0" x2="${W}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="currentColor" opacity=".25"/>${lines}${xl(R[0].d,L.d)}</svg>${legend(sr)}<p class="mut" style="font-size:12px;margin:6px 0 0">Running total of daily net flows since the first stored day (${dfmt(R[0].d)}).</p></div>`};
+      const foot=`<p class="mut" style="font-size:12px;margin:8px 0 0">₹ crore, provisional NSE and BSE cash-market figures. History builds up from the day this feed was switched on.</p>${src(F.at)}`;
+      const streak=k=>{const s=Math.sign(L[k]||0);if(!s)return '–';let n=0;for(let i=n0-1;i>=0&&Math.sign(R[i][k]||0)===s;i--)n++;return n+(n===1?' day':' days')+' of net '+(s>0?'buying':'selling')+(n===n0?' so far':'')};
+      const ext=(k,mx)=>R.reduce((b,r)=>b==null||(mx?r[k]>b[k]:r[k]<b[k])?r:b,null);
+      const panel=e=>{
+        const S=SER[e],nk=e+'_net',bk=e+'_buy',sk=e+'_sell',gr=r=>(r[bk]||0)+(r[sk]||0);
+        const cm=(()=>{let a=0;return R.map(r=>a+=(r[nk]||0))})(),bh=ext(nk,true),bl=ext(nk,false);
+        const share=gr(L)/(((L.fii_buy||0)+(L.fii_sell||0)+(L.dii_buy||0)+(L.dii_sell||0))||1)*100;
+        const rows=R.map((r,i)=>[r,cm[i]]).reverse().slice(0,30).map(([r,c])=>`<tr><td>${dfmt(r.d)}</td><td class="num">${T.fmt(r[bk],0)}</td><td class="num">${T.fmt(r[sk],0)}</td><td class="num ${col(r[nk])}">${T.fmt(r[nk],0)}</td><td class="num ${col(c)}">${T.fmt(c,0)}</td><td class="num">${r[sk]?T.fmt(r[bk]/r[sk],2)+'×':'–'}</td><td class="num ${col(r[nk])}">${gr(r)?T.fmt(r[nk]/gr(r)*100,1)+'%':'–'}</td></tr>`).join('');
+        return `<div><div class="card" style="border-top:3px solid ${S.c}"><h3>${S.n} <span class="tag">${dfmt(L.d)}</span></h3><div class="stats">
+          ${tile('Net, latest day',cc(L[nk]),'Bought '+cr(L[bk])+' · Sold '+cr(L[sk]))}${tile('Net, last 5 days',cc(sum(nk,5)),note(5))}${tile('Net, last 20 days',cc(sum(nk,20)),note(20))}${tile('Month to date',cc(msum(nk)),MR.length+(MR.length===1?' trading day':' trading days'))}
+          ${tile('Average daily net',cc(sum(nk,n0)/n0),'over '+n0+(n0===1?' day':' days'))}${tile('Buy / sell ratio, latest day',L[sk]?T.fmt(L[bk]/L[sk],2)+'×':'–','Above 1: more bought than sold')}${tile('Current streak',streak(nk))}${tile('Share of cash-market turnover',T.fmt(share,1)+'%','FII + DII, latest day')}
+          ${tile('Biggest buying day',cc(bh[nk]),dfmt(bh.d))}${tile('Biggest selling day',cc(bl[nk]),dfmt(bl.d))}</div></div>`
+          +barChart([S],S.n+' daily net buying (+) and selling (−)')+lineChart([S],S.n+' cumulative net flow')
+          +`<div class="card"><h3>${S.n} daily figures, latest 30 days</h3><div class="scroll"><table class="peer"><thead><tr><th>Date</th><th class="num">Buy</th><th class="num">Sell</th><th class="num">Net</th><th class="num">Cumulative</th><th class="num">Buy / sell</th><th class="num">Net % of turnover</th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`};
+      const df=r=>(r.fii_net||0)-(r.dii_net||0),cb=r=>(r.fii_net||0)+(r.dii_net||0),ab=r=>r.fii_net<0?r.dii_net/-r.fii_net*100:null;
+      const ds=n=>R.slice(-n).reduce((a,r)=>a+df(r),0),dm=MR.reduce((a,r)=>a+df(r),0);
+      const fb=R.filter(r=>r.fii_net>0).length,db=R.filter(r=>r.dii_net>0).length;
+      const lead=r=>r.fii_net>r.dii_net?'FII':r.dii_net>r.fii_net?'DII':'–';
+      const drows=R.slice().reverse().slice(0,30).map(r=>`<tr><td>${dfmt(r.d)}</td><td class="num ${col(r.fii_net)}">${T.fmt(r.fii_net,0)}</td><td class="num ${col(r.dii_net)}">${T.fmt(r.dii_net,0)}</td><td class="num ${col(df(r))}">${T.fmt(df(r),0)}</td><td class="num ${col(cb(r))}">${T.fmt(cb(r),0)}</td><td class="num" style="color:${lead(r)==='FII'?SER.fii.c:SER.dii.c};font-weight:600">${lead(r)}</td><td class="num">${ab(r)==null?'–':T.fmt(ab(r),0)+'%'}</td></tr>`).join('');
+      const DR=(FD&&FD.rows||[]).filter(r=>r.oi&&r.oi.FII&&Object.keys(r.oi.FII).length);
+      let deriv='';
+      if(!DR.length)deriv=`<div class="card"><h3>Futures and options positions</h3><p class="mut" style="margin:0">Not loaded yet. It fills in after the next evening update.</p></div>`;
+      else{
+        const DL=DR[DR.length-1],DP=DR[DR.length-2],nD=DR.length;
+        const PS=[['FII','#2563eb','FII / FPI'],['DII','#f59e0b','DII'],['Client','#16a34a','Clients'],['Pro','#dc2626','Pro (own account)']];
+        const gv=(r,p,k)=>(r&&r.oi&&r.oi[p]&&r.oi[p][k])||0,f0=n=>T.fmt(n,0);
+        const nif=(r,p)=>gv(r,p,'fil')-gv(r,p,'fis'),nsf=(r,p)=>gv(r,p,'fsl')-gv(r,p,'fss'),nic=(r,p)=>gv(r,p,'oicl')-gv(r,p,'oics'),nip=(r,p)=>gv(r,p,'oipl')-gv(r,p,'oips');
+        const lsh=(r,p)=>{const l=gv(r,p,'fil'),s=gv(r,p,'fis');return l+s?l/(l+s)*100:null};
+        const cn=v=>`<span class="${col(v)}">${v>0?'+':v<0?'−':''}${f0(Math.abs(v))}</span>`;
+        const ls=lsh(DL,'FII'),stance=ls==null?'':ls>=60?'Net long bias':ls<=40?'Net short bias':'Balanced';
+        const tiles=tile('FII index futures, net position',cn(nif(DL,'FII')),'Long '+f0(gv(DL,'FII','fil'))+' · Short '+f0(gv(DL,'FII','fis')))
+          +tile('Change vs previous day',DP?cn(nif(DL,'FII')-nif(DP,'FII')):'–',DP?'since '+dfmt(DP.d):'')
+          +tile('Index futures long share',ls==null?'–':T.fmt(ls,1)+'%',stance)
+          +tile('FII stock futures, net position',cn(nsf(DL,'FII')),'Long '+f0(gv(DL,'FII','fsl'))+' · Short '+f0(gv(DL,'FII','fss')))
+          +tile('FII index calls, net position',cn(nic(DL,'FII')),'Long '+f0(gv(DL,'FII','oicl'))+' · Short '+f0(gv(DL,'FII','oics')))
+          +tile('FII index puts, net position',cn(nip(DL,'FII')),'Long '+f0(gv(DL,'FII','oipl'))+' · Short '+f0(gv(DL,'FII','oips')));
+        const ptab=`<div class="scroll"><table class="peer"><thead><tr><th>Participant</th><th class="num">Index fut long</th><th class="num">Index fut short</th><th class="num">Index fut net</th><th class="num">Stock fut net</th><th class="num">Index calls net</th><th class="num">Index puts net</th><th class="num">Index fut long share</th></tr></thead><tbody>${PS.map(([p,c,n])=>`<tr><td><b style="color:${c}">${n}</b></td><td class="num">${f0(gv(DL,p,'fil'))}</td><td class="num">${f0(gv(DL,p,'fis'))}</td><td class="num">${cn(nif(DL,p))}</td><td class="num">${cn(nsf(DL,p))}</td><td class="num">${cn(nic(DL,p))}</td><td class="num">${cn(nip(DL,p))}</td><td class="num">${lsh(DL,p)==null?'–':T.fmt(lsh(DL,p),1)+'%'}</td></tr>`).join('')}</tbody></table></div>`;
+        const valLine=(sr,title,fmt,zero)=>{
+          if(nD<2)return `<div class="card"><h3>${title}</h3><p class="mut" style="margin:0">Needs at least two days of data. It fills in as days are stored.</p></div>`;
+          const vals=sr.map(s=>DR.map(r=>s.f(r))),all=vals.flat().concat(zero?[0]:[]),mn=Math.min(...all),mxv=Math.max(...all),rg=(mxv-mn)||1,pad=14;
+          const y=v=>pad+(mxv-v)/rg*(H-2*pad),x=i=>i/(nD-1)*(W-8)+4;
+          const lines=sr.map((s,j)=>`<path d="${vals[j].map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' ')}" fill="none" stroke="${s.c}" stroke-width="2.2"/>`+(nD<=60?vals[j].map((v,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3" fill="${s.c}"><title>${dfmt(DR[i].d)}: ${s.n} ${fmt(v)}</title></circle>`).join(''):'')).join('');
+          const zl=zero?`<line x1="0" x2="${W}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="currentColor" opacity=".25"/>`:'';
+          const yl=`<text x="4" y="12" font-size="14" fill="currentColor" opacity=".6">${fmt(mxv)}</text><text x="4" y="${H-4}" font-size="14" fill="currentColor" opacity=".6">${fmt(mn)}</text>`;
+          return `<div class="card"><h3>${title}</h3><svg viewBox="0 0 ${W} ${H+20}" style="width:100%;height:auto" role="img" aria-label="${title}">${zl}${lines}${yl}${xl(DR[0].d,DL.d)}</svg>${legend(sr)}</div>`};
+        const hist=p=>`<div class="card"><h3>${p==='FII'?'FII / FPI':'DII'} index futures, daily</h3><div class="scroll"><table class="peer"><thead><tr><th>Date</th><th class="num">Long</th><th class="num">Short</th><th class="num">Net</th><th class="num">Change</th><th class="num">Long share</th><th class="num">Stock fut net</th><th class="num">Calls net</th><th class="num">Puts net</th></tr></thead><tbody>${DR.slice().reverse().slice(0,30).map((r,i,a)=>{const pr=a[i+1],nt=nif(r,p),ch=pr?nt-nif(pr,p):null,l=lsh(r,p);return `<tr><td>${dfmt(r.d)}</td><td class="num">${f0(gv(r,p,'fil'))}</td><td class="num">${f0(gv(r,p,'fis'))}</td><td class="num">${cn(nt)}</td><td class="num">${ch==null?'–':cn(ch)}</td><td class="num">${l==null?'–':T.fmt(l,1)+'%'}</td><td class="num">${cn(nsf(r,p))}</td><td class="num">${cn(nic(r,p))}</td><td class="num">${cn(nip(r,p))}</td></tr>`}).join('')}</tbody></table></div></div>`;
+        deriv=`<div class="card"><h3>Futures and options: who holds what <span class="tag">${dfmt(DL.d)}</span></h3><div class="stats">${tiles}</div>${ptab}<p class="mut" style="font-size:12px;margin:8px 0 0">Open interest in contracts at the end of the day, from NSE's participant-wise files. These are positions held, not the day's buying and selling. Net = long − short. ${nD} days stored.</p></div>`
+          +`<div class="fiic">${valLine(PS.map(([p,c,n])=>({c,n,f:r=>nif(r,p)})),'Net index futures position by participant (contracts)',f0,true)}${valLine([{c:'#2563eb',n:'FII long share of index futures',f:r=>lsh(r,'FII')||0}],'FII index futures: long share (%)',v=>T.fmt(v,0)+'%',false)}</div>`
+          +`<div class="fiic">${hist('FII')}${hist('DII')}</div>`;
+      }
+      h=`<style>.fiic{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;margin:0 0 16px}.fiic>div{min-width:0}.fiic .card{margin:0 0 16px}.fiic table.peer th,.fiic table.peer td{white-space:nowrap}.fiic .scroll{overflow-x:auto}.fiic>div>.card:last-child{margin-bottom:0}@media(max-width:1100px){.fiic{grid-template-columns:1fr}}</style>
+        <div class="fiic">${panel('fii')}${panel('dii')}</div>
+        <div class="card"><h3>FII vs DII, the difference <span class="tag">${dfmt(L.d)}</span></h3><div class="stats">
+          ${tile('FII net, latest day',cc(L.fii_net))}${tile('DII net, latest day',cc(L.dii_net))}${tile('Difference, latest day (FII − DII)',cc(df(L)),'Positive: FII more bullish than DII')}${tile('Combined net (FII + DII)',cc(cb(L)),'Total institutional net flow')}
+          ${tile('DII absorption of FII selling',ab(L)==null?'FII not a net seller':T.fmt(ab(L),0)+'%','DII net buying as a share of FII net selling')}${tile('Difference, last 5 days',cc(ds(5)),note(5))}${tile('Difference, last 20 days',cc(ds(20)),note(20))}${tile('Difference, month to date',cc(dm),MR.length+(MR.length===1?' trading day':' trading days'))}
+          ${tile('Days as net buyer','FII '+fb+' of '+n0+' · DII '+db+' of '+n0,'Since the first stored day')}</div>
+          <p class="mut" style="font-size:12.5px;margin:10px 0 0">Difference = FII net − DII net. A negative number means DII was buying more (or selling less) than FII. Combined = FII net + DII net.</p></div>
+        <div class="fiic">${barChart([SER.fii,SER.dii],'FII and DII daily net')}${barChart([SER.diff],'Daily difference (FII − DII)')}</div>
+        <div class="fiic">${lineChart([SER.fii,SER.dii],'FII and DII cumulative net flow')}${barChart([SER.comb],'Combined daily net (FII + DII)')}</div>
+        ${deriv}
+        <div class="card"><h3>Daily comparison</h3><div class="scroll"><table class="peer"><thead><tr><th>Date</th><th class="num">FII net</th><th class="num">DII net</th><th class="num">Difference (FII − DII)</th><th class="num">Combined</th><th class="num">Higher net</th><th class="num">DII absorption of FII selling</th></tr></thead><tbody>${drows}</tbody></table></div>${foot}</div>`;
+    }
   }else if(tab==='ipo'){
     const P=await J('ipo'),GL=await J('ipo_groww_list');
     if(!P)h=empty();
