@@ -66,7 +66,7 @@ def main():
         except Exception: return 0
     ext = sorted([s for s in allr if s not in have], key=adv, reverse=True)
     TIER1 = int(os.environ.get("TIER1", "1000")); REST_EVERY = int(os.environ.get("REST_EVERY", "15"))
-    fast = top750; rest = []   # Analyst Cave: live prices for the 750 stocks only
+    fast = top750 + ext[:max(0, TIER1 - len(top750))]; rest = ext[max(0, TIER1 - len(top750)):]
     prev = {}
     try: prev = json.load(open("/tmp/prev_live.json"))
     except Exception: pass
