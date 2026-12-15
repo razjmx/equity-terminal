@@ -238,8 +238,7 @@ function route(){
   const key=p[1]==='stock'?'research':(p[1]==='sector'?'market':(p[1]||'research'));
   {const MK=/^(mf|etf|fundresearch|mfscreener|mfcompare)$/.test(key)?'m':(/^(research|market|data|fiidii|ipo|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
   {const hk=key==='mfcompare'?'mfscreener':key;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.dataset.k===hk))}
-  {const pb=document.getElementById('pfbtn');if(pb)pb.classList.toggle('on',key==='portfolio')}
-  try{const on=document.querySelector('#topnav a.on'),pl=document.getElementById('pill');if(on&&pl){pl.style.left=on.offsetLeft+'px';pl.style.width=on.offsetWidth+'px';if(window.matchMedia('(min-width:861px)').matches){pl.style.top=on.offsetTop+'px';pl.style.height=on.offsetHeight+'px'}else{pl.style.top='';pl.style.height=''}pl.style.opacity=1}else if(pl)pl.style.opacity=0}catch(e){}
+    try{const on=document.querySelector('#topnav a.on'),pl=document.getElementById('pill');if(on&&pl){pl.style.left=on.offsetLeft+'px';pl.style.width=on.offsetWidth+'px';if(window.matchMedia('(min-width:861px)').matches){pl.style.top=on.offsetTop+'px';pl.style.height=on.offsetHeight+'px'}else{pl.style.top='';pl.style.height=''}pl.style.opacity=1}else if(pl)pl.style.opacity=0}catch(e){}
   if(route.last!==h){window.scrollTo(0,0);route.last=h}
   if(isLocked()){
     if(p[1]==='orderflow')return lockPage('Order Flow');
@@ -414,8 +413,8 @@ async function portfolioPage(selId){
 }
 // "Portfolio" button in the header, to the left of the search box
 (function(){
-  const st=document.createElement('style');st.textContent='#pfbtn{order:3;margin-left:auto;display:inline-flex;align-items:center;padding:7px 14px;margin-right:8px;border:1px solid var(--b);border-radius:999px;background:var(--p);color:var(--t);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap;cursor:pointer}#pfbtn+.searchbox{margin-left:0!important}body.sitelock .topnav,body.sitelock .navrow,body.sitelock .searchbox,body.sitelock #pfbtn,body.sitelock .modesw,body.sitelock .quote,body.sitelock .tape,body.sitelock footer.site{display:none!important}#pfbtn:hover,#pfbtn.on{background:var(--brand2);border-color:var(--brand);color:var(--brand)}@media(max-width:860px){#pfbtn{padding:6px 10px;font-size:13px;margin-right:6px;margin-left:auto}}';document.head.appendChild(st);
-  const put=()=>{const sb=document.querySelector('.searchbox');if(!sb||document.getElementById('pfbtn'))return !!document.getElementById('pfbtn');const a=document.createElement('a');a.id='pfbtn';a.href='#/portfolio';a.textContent='Portfolio';sb.parentNode.insertBefore(a,sb);return true};
+  const st=document.createElement('style');st.textContent='body.sitelock .topnav,body.sitelock .navrow,body.sitelock .searchbox,body.sitelock .modesw,body.sitelock .quote,body.sitelock .tape,body.sitelock footer.site{display:none!important}';document.head.appendChild(st);
+  const put=()=>{const nav=document.getElementById('topnav');if(!nav)return false;if(nav.querySelector('a[data-k=portfolio]'))return true;const sup=[...nav.querySelectorAll('.nl')].find(x=>/support/i.test(x.textContent));const a=document.createElement('a');a.href='#/portfolio';a.dataset.k='portfolio';a.title='Portfolio';a.innerHTML='<svg class="ni" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg><span class="t">Portfolio</span>';if(sup)nav.insertBefore(a,sup);else nav.appendChild(a);return true};
   if(!put())document.addEventListener('DOMContentLoaded',put);
 })();
 function research(){
