@@ -99,7 +99,7 @@ def main():
     json.dump({"updated": stamp, "topics": topics}, open("data/news/macro.json", "w", encoding="utf-8"), separators=(",", ":"))
     log.append(f"macro: {ok}/{len(MACRO)} topics fetched")
     # ---- micro
-    uni = list(csv.DictReader(open("data/universe.csv", encoding="utf-8-sig")))
+    uni = list(csv.DictReader(open(__import__("uni").PATH, encoding="utf-8-sig")))
     if LIMIT:
         uni = uni[:LIMIT]
     shards = {}
