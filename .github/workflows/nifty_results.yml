@@ -10,7 +10,7 @@ permissions:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 270
+    timeout-minutes: 345
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,14 +18,14 @@ jobs:
           python-version: "3.12"
       - run: pip install curl_cffi
       - name: Fetch results from NSE (all stocks)
-        timeout-minutes: 70   # leave time for the build and commit steps even if NSE is slow
+        timeout-minutes: 120   # leave time for the build and commit steps even if NSE is slow
         run: python scripts/fetch_nifty_results.py
       - name: Build site files
         if: always()
         run: python scripts/build_nifty_results.py
       - name: Fetch full quarterly P&L (XBRL files)
         if: always()
-        timeout-minutes: 170   # the script stops on its own after XBRL_BUDGET_MIN so the commit step below still runs
+        timeout-minutes: 200   # the script stops on its own after XBRL_BUDGET_MIN so the commit step below still runs
         continue-on-error: true
         env:
           XBRL_BUDGET_MIN: "150"
