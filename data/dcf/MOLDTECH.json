@@ -2,25 +2,24 @@
  "symbol": "MOLDTECH",
  "latest_fy": "2026-03-31",
  "status": "ok",
- "reliability": "low confidence",
- "price": 84.85,
- "fair_value": 19.9,
- "fair_low": 18.9,
- "fair_high": 21.0,
- "upside_pct": -76.6,
+ "reliability": "indicative",
+ "price": 73.91,
+ "fair_value": 20.0,
+ "fair_low": 19.0,
+ "fair_high": 21.1,
+ "upside_pct": -73.0,
  "flags": [
   "margin swing: latest core EBIT margin 7.2% vs 3-year average 13.4% (possible peak or trough)",
-  "low return: ROIC 11.3% below WACC 15.8%",
-  "far from price: model value is 23% of the market price"
+  "low return: ROIC 11.3% below WACC 15.9%"
  ],
  "assumptions": {
   "rf_pct": 7.2,
   "erp_pct": 6.0,
-  "beta_raw": 1.68,
+  "beta_raw": 1.69,
   "beta_used": 1.46,
   "beta_weeks": 156,
-  "cost_of_equity_pct": 15.94,
-  "wacc_pct": 15.84,
+  "cost_of_equity_pct": 15.96,
+  "wacc_pct": 15.86,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -33,8 +32,8 @@
   "sales_to_capital": 2.09,
   "roic_now_pct": 11.3,
   "mid_year": true,
-  "roll_forward_years": 0.68,
-  "roll_factor": 1.106
+  "roll_forward_years": 0.72,
+  "roll_factor": 1.112
  },
  "projection_cr": [
   {
@@ -119,9 +118,9 @@
   }
  ],
  "terminal": {
-  "roic_pct": 15.8,
+  "roic_pct": 15.9,
   "fcff_cr": 11.0,
-  "pv_share_of_ev_pct": 48.7
+  "pv_share_of_ev_pct": 48.6
  },
  "bridge_cr": {
   "enterprise_value": 62.0,
@@ -129,17 +128,17 @@
   "cash": 25.0,
   "investments": 21.0,
   "minority": 0.0,
-  "equity_value": 104.0,
+  "equity_value": 103.0,
   "shares_cr": 5.761,
-  "market_cap": 489.0
+  "market_cap": 426.0
  },
  "sensitivity": {
   "wacc_pct": [
-   13.84,
-   14.84,
-   15.84,
-   16.84,
-   17.84
+   13.86,
+   14.86,
+   15.86,
+   16.86,
+   17.86
   ],
   "terminal_growth_pct": [
    5.5,
@@ -150,45 +149,45 @@
   ],
   "fair_value": [
    [
-    22.3,
     22.4,
-    22.4,
-    22.4,
-    22.5
+    22.5,
+    22.5,
+    22.5,
+    22.6
    ],
    [
-    21.0,
-    21.0,
-    21.0,
-    21.0,
-    21.1
+    21.1,
+    21.1,
+    21.1,
+    21.2,
+    21.2
    ],
    [
-    19.9,
-    19.9,
-    19.9,
-    19.9,
-    19.9
+    20.0,
+    20.0,
+    20.0,
+    20.0,
+    20.0
    ],
    [
-    18.9,
-    18.9,
-    18.9,
-    18.9,
-    18.9
+    19.0,
+    19.0,
+    19.0,
+    19.0,
+    19.0
    ],
    [
+    18.2,
     18.1,
-    18.0,
-    18.0,
-    18.0,
-    18.0
+    18.1,
+    18.1,
+    18.1
    ]
   ]
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 30.6,
+  "implied_ebit_margin_pct": 26.5,
   "implied_discount_rate_pct": null,
   "implied_rate_note": "below 8.6%",
   "note": "growth outside -10% to 60%"
@@ -199,7 +198,7 @@
   "tax": 0.25,
   "s2c": 2.0930527237331678,
   "g1": 0.06312713399260073,
-  "wacc": 0.15844331751137605,
+  "wacc": 0.15855233828130244,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -209,7 +208,7 @@
   "invest": 21.2475,
   "minority": 0.0,
   "shares_cr": 5.761023655528144,
-  "roll": 1.1057140178212435,
+  "roll": 1.1121776386163025,
   "mid_year": true
  }
 }
