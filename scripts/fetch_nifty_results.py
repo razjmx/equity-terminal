@@ -57,10 +57,10 @@ def main():
     S = session(host)
     try: names = nifty50(session("www.nseindia.com"))
     except Exception: names = FALLBACK
-    # every stock on the site (data/universe.csv), with the Nifty 50 first so they are always refreshed even if a run is cut short
+    # every stock on the site (data/universe_all.csv when present, else universe.csv), with the Nifty 50 first so they are always refreshed even if a run is cut short
     try:
         import csv
-        rows = list(csv.DictReader(open("data/universe.csv", newline="", encoding="utf-8-sig")))
+        rows = list(csv.DictReader(open(__import__("uni").PATH, newline="", encoding="utf-8-sig")))
         allsym = [r["symbol"].strip() for r in rows if (r.get("symbol") or "").strip()]
         names = list(dict.fromkeys(list(names) + allsym))
     except Exception as e: log("universe list failed", type(e).__name__)
