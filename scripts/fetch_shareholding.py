@@ -60,7 +60,7 @@ def parse_xbrl(content):
                     got[want[m]] = v
     return got or None
 
-syms = [r["symbol"] for r in csv.DictReader(open("data/universe.csv", newline=""))]
+syms = [r["symbol"] for r in csv.DictReader(open(__import__("uni").PATH, newline="", encoding="utf-8-sig")) if not r["symbol"].startswith("DUMMY")]
 if LIMIT:
     syms = syms[:LIMIT]
 s = new_session(); ok = bad = xb = xbad = 0
