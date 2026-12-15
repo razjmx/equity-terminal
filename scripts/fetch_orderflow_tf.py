@@ -41,7 +41,7 @@ def main():
     LIMIT = int(os.environ.get("LIMIT", "0") or 0)
     CH = int(os.environ.get("CHUNK", "40") or 40)
     os.makedirs(OUT, exist_ok=True)
-    syms = [r["symbol"] for r in csv.DictReader(open("data/universe.csv", newline="")) if not r["symbol"].startswith("DUMMY")]
+    syms = [r["symbol"] for r in csv.DictReader(open(__import__("uni").PATH, newline="", encoding="utf-8-sig")) if not r["symbol"].startswith("DUMMY")]
     if LIMIT:
         syms = syms[:LIMIT]
     hourly, bad = {}, []
@@ -118,6 +118,9 @@ def main():
             n_ok += 1
         else:
             bad.append(s)
+    # per-stock files above cover every stock; the market-wide ranking tables stay on the top 750
+    top = {r["symbol"] for r in csv.DictReader(open("data/universe.csv", newline="", encoding="utf-8-sig"))}
+    table = {k: [x for x in v if x["s"] in top] for k, v in table.items()}
     json.dump({"generated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M"), "last": last,
                **{k: v for k, v in table.items()}}, open("data/orderflow_tf.json", "w"), separators=(",", ":"))
     open("data/orderflow_tf_log.txt", "w").write(
