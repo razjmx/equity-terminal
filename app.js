@@ -321,7 +321,7 @@ async function portfolioPage(selId){
       const di=DL.reduce((a,r)=>a+r.inv,0),dv=DL.reduce((a,r)=>a+r.val,0),yw=DL.reduce((a,r)=>a+r.inv*r.days,0)/di/365;cagr=yw>=1&&di>0?((dv/di)**(1/yw)-1)*100:null}
     const nUndated=P.filter(r=>!r.d).length,nNoPx=R.length-P.length,ed=canEdit();
     const tile2=(k,v,sub)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div>${sub?`<div class="k" style="font-size:11px;font-weight:400;margin-top:2px">${sub}</div>`:''}</div>`;
-    const lotRow=(r,sub)=>`<tr${sub?' style="background:var(--bg)"':''}><td style="text-align:left${sub?';padding-left:34px':''}">${sub?'<span class="mut" style="font-size:12px">Purchase</span>':`<a href="#/stock/${encodeURIComponent(r.s)}"><b>${esc(r.s)}</b></a><div class="mut" style="font-size:11px">${esc((nm[r.s]||'').slice(0,30))}</div>`}</td><td class="num">${T.fmt(r.q,0)}</td><td class="num">${inr(r.p)}</td><td class="num">${r.d?esc(new Date(r.d+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})):'<span class="mut">–</span>'}</td><td class="num">${inr(r.inv)}</td><td class="num">${inr(r.px)}</td><td class="num">${inr(r.val)}</td><td class="num ${cls(r.pl)}">${r.pl==null?'–':(r.pl>0?'+':'')+inr(r.pl)}</td><td class="num">${pc(r.ret)}</td><td class="num">${pc(r.cagr)}</td><td class="num">${pc(irrOf[r.s])}</td>${ed?`<td style="white-space:nowrap"><button class="pfedit" data-id="${esc(r.id)}" title="Edit this holding" style="padding:2px 8px">✎</button> <button class="pfdel" data-id="${esc(r.id)}" title="Remove this holding" style="padding:2px 8px">✕</button></td>`:''}</tr>`;
+    const lotRow=(r,sub)=>`<tr${sub?' class="sub" style="background:var(--bg)"':''}><td style="text-align:left${sub?';padding-left:34px':''}">${sub?'<span class="mut" style="font-size:12px">Purchase</span>':`<a href="#/stock/${encodeURIComponent(r.s)}"><b>${esc(r.s)}</b></a><div class="mut" style="font-size:11px">${esc((nm[r.s]||'').slice(0,30))}</div>`}</td><td class="num">${T.fmt(r.q,0)}</td><td class="num">${inr(r.p)}</td><td class="num">${r.d?esc(new Date(r.d+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})):'<span class="mut">–</span>'}</td><td class="num">${inr(r.inv)}</td><td class="num">${inr(r.px)}</td><td class="num">${inr(r.val)}</td><td class="num ${cls(r.pl)}">${r.pl==null?'–':(r.pl>0?'+':'')+inr(r.pl)}</td><td class="num">${pc(r.ret)}</td><td class="num">${pc(r.cagr)}</td><td class="num">${pc(irrOf[r.s])}</td>${ed?`<td style="white-space:nowrap"><button class="pfedit" data-id="${esc(r.id)}" title="Edit this holding" style="padding:2px 8px">✎</button> <button class="pfdel" data-id="${esc(r.id)}" title="Remove this holding" style="padding:2px 8px">✕</button></td>`:''}</tr>`;
     const G=[],gm=new Map();R.forEach(r=>{if(!gm.has(r.s)){const g={s:r.s,L:[]};gm.set(r.s,g);G.push(g)}gm.get(r.s).L.push(r)});
     const fd=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
     const rows=G.map(g=>{
@@ -1034,7 +1034,7 @@ function labRank(b,F,nm,redraw){
   const cell=(x,k)=>{const p=x.p[k];return `<td class="${p==null?'':p>=70?'pos':p<=30?'neg':''}">${p==null?'–':T.fmt(p,0)}</td>`};
   b.innerHTML=`<div class="card"><h3>Composite weights <span class="tag">saved in this browser</span></h3><div class="qform">${FCOMP.map(k=>`<label title="${FHELP[k]}">${FN[k]} %<input type="number" min="0" max="100" step="5" data-w="${k}" value="${QW[k]}"></label>`).join('')}<button id="qwreset">Reset</button></div>
     <div class="qform" style="margin-top:8px"><label>Show<select id="qdir"><option value="top"${QLS.dir==='top'?' selected':''}>Highest</option><option value="bot"${QLS.dir==='bot'?' selected':''}>Lowest</option></select></label><label>Index<select id="qidx"><option value="all">All</option><option value="nifty500"${QLS.idx==='nifty500'?' selected':''}>Nifty 500</option><option value="microcap250"${QLS.idx==='microcap250'?' selected':''}>Microcap 250</option></select></label><label>Industry<select id="qind"><option value="">All</option>${inds.map(i=>`<option${QLS.ind===i?' selected':''}>${esc(i)}</option>`).join('')}</select></label><label>Min traded value ₹ cr/day<input id="qliq" type="number" min="0" step="0.5" value="${QLS.liq}"></label></div></div>
-    <div class="card scroll"><h3>${QLS.dir==='top'?'Highest':'Lowest'} composite scores <span class="tag">${total} stocks match</span></h3><table class="stmt"><tr><th class="l">Stock</th><th>Rank</th><th>Composite z</th>${FCOMP.map(k=>`<th>${FN[k]}</th>`).join('')}<th>Traded ₹cr/day</th></tr>${rows.map(([s,c])=>{const x=F.stocks[s];return `<tr class="row" onclick="location.hash='#/stock/${esc(s)}/quant'"><td class="l"><b>${esc(s)}</b><div class="mut" style="font-size:11px">${esc((nm[s]||'').slice(0,30))} · ${esc(x.i||'')}</div></td><td>${c.rank}</td><td>${T.fmt(c.z,2)}</td>${FCOMP.map(k=>cell(x,k)).join('')}<td>${T.fmt(x.liq,1)}</td></tr>`}).join('')}</table>
+    <div class="card scroll"><h3>${QLS.dir==='top'?'Highest':'Lowest'} composite scores <span class="tag">${total} stocks match</span></h3><table class="stmt" data-sortable><tr><th class="l">Stock</th><th>Rank</th><th>Composite z</th>${FCOMP.map(k=>`<th>${FN[k]}</th>`).join('')}<th>Traded ₹cr/day</th></tr>${rows.map(([s,c])=>{const x=F.stocks[s];return `<tr class="row" onclick="location.hash='#/stock/${esc(s)}/quant'"><td class="l"><b>${esc(s)}</b><div class="mut" style="font-size:11px">${esc((nm[s]||'').slice(0,30))} · ${esc(x.i||'')}</div></td><td>${c.rank}</td><td>${T.fmt(c.z,2)}</td>${FCOMP.map(k=>cell(x,k)).join('')}<td>${T.fmt(x.liq,1)}</td></tr>`}).join('')}</table>
     <p class="mut" style="font-size:12px">Factor columns are percentiles (100 = best). The composite is the weighted average of group-neutral z-scores, re-ranked across the universe. Fundamentals are the latest annual statements, so this is a current snapshot, not something we can back-test; the next tab tests the price-based factors. This is a screening aid, not a recommendation.</p></div>`;
   b.querySelectorAll('[data-w]').forEach(i=>i.onchange=()=>{QW[i.dataset.w]=Math.max(0,parseFloat(i.value)||0);if(!FCOMP.some(k=>QW[k]>0))QW.value=25;saveQW();redraw()});
   $('#qwreset').onclick=()=>{QW={value:25,quality:25,momentum:25,lowvol:25,growth:0};saveQW();redraw()};
@@ -1179,7 +1179,7 @@ function showPort(p,M,nm,r){
   const st=r.stt[p.method];
   o.innerHTML=`${r.bigjump?'<div class="card"><p class="warn">Some daily moves above 35% were found in the price history (likely an unadjusted split or bonus). Results for those stocks can be distorted.</p></div>':''}
   <div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${qtile('Method',M[p.method])}${qtile('Expected volatility',T.fmt(st.vol*100,1)+'%','annualised, shrunk covariance')}${qtile('Historical return (shrunk)',pfx(st.ret*100),'past mean, 50% pulled to the group average')}${qtile('Covariance shrinkage',T.fmt(r.lwShrink*100,1)+'%','Ledoit-Wolf, '+p.look+' days')}${qtile('Effective number of stocks',T.fmt(1/r.w.reduce((a,x)=>a+x*x,0),1),'1 ÷ Σ weight²')}</div>
-  <div class="card scroll"><h3>Weights and risk contribution <span class="tag">${r.syms.length} stocks · ${esc(r.from)} to ${esc(r.to)}</span></h3><table class="stmt"><tr><th class="l">Stock</th><th style="width:40%">Weight</th><th>Weight %</th><th>Share of risk %</th></tr>${rows.map(x=>`<tr class="row" onclick="location.hash='#/stock/${esc(x.s)}/quant'"><td class="l"><b>${esc(x.s)}</b><div class="mut" style="font-size:11px">${esc((nm[x.s]||'').slice(0,28))}</div></td><td><div class="qpb"><i class="g" style="width:${mxw>0?x.w/mxw*100:0}%"></i></div></td><td>${T.fmt(x.w*100,1)}</td><td>${T.fmt(x.rc*100,1)}</td></tr>`).join('')}</table>
+  <div class="card scroll"><h3>Weights and risk contribution <span class="tag">${r.syms.length} stocks · ${esc(r.from)} to ${esc(r.to)}</span></h3><table class="stmt" data-sortable><tr><th class="l">Stock</th><th style="width:40%">Weight</th><th>Weight %</th><th>Share of risk %</th></tr>${rows.map(x=>`<tr class="row" onclick="location.hash='#/stock/${esc(x.s)}/quant'"><td class="l"><b>${esc(x.s)}</b><div class="mut" style="font-size:11px">${esc((nm[x.s]||'').slice(0,28))}</div></td><td><div class="qpb"><i class="g" style="width:${mxw>0?x.w/mxw*100:0}%"></i></div></td><td>${T.fmt(x.w*100,1)}</td><td>${T.fmt(x.rc*100,1)}</td></tr>`).join('')}</table>
   <p class="mut" style="font-size:12px">Share of risk shows how much of the portfolio's volatility each stock accounts for; equal-risk methods aim to even it out. Weights come from the last ${p.look} days only and the estimates are noisy, so treat the output as a starting point and look at the walk-forward test below before trusting a method.</p></div>
   <div class="card"><h3>All methods side by side</h3><table class="stmt"><tr><th class="l">Method</th><th>Expected volatility</th><th>Largest weight</th><th>Effective stocks</th><th>Sharpe (shrunk, rf 0)</th></tr>${Object.keys(M).map(k=>{const q=r.stt[k],w=r.W[k];return `<tr class="${k===p.method?'sel':''}"><td class="l">${M[k]}</td><td>${T.fmt(q.vol*100,1)}%</td><td>${T.fmt(Math.max(...w)*100,1)}%</td><td>${T.fmt(1/w.reduce((a,x)=>a+x*x,0),1)}</td><td>${T.fmt(q.sharpe,2)}</td></tr>`}).join('')}</table></div>
   ${r.fr?`<div class="card"><h3>Efficient frontier <span class="tag">position limit ${p.cap}%</span></h3><canvas id="pffc" style="height:280px"></canvas>${qleg([['Frontier','#2f6fdb'],['Chosen method (big dot)',BRC()],['Other methods','#8b94a3']])}<p class="mut" style="font-size:12px">Highest expected return for each level of risk, using the shrunk return estimates. Expected returns are the weakest input in portfolio theory, so a portfolio far up the frontier mostly reflects past winners.</p></div>`:''}
@@ -2444,9 +2444,25 @@ function nfoWire(out,NF){
   const S=nfoSplit(NF);
   t.querySelectorAll('button').forEach(x=>x.onclick=()=>{t.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===x));const up=x.dataset.t==='u';b.innerHTML=nfoRows(up?S.u:S.o,S.td,up);b.scrollTop=0});
 }
+const FT={};
+function ftRow(x,sub){return `<tr><td style="text-align:left"><a href="#/mf/${esc(x.c)}">${esc(x.n)}</a><div class="k">${sub(x)}</div></td><td class="num">${mfPc(x.y1)}</td><td class="num">${mfPc(x.y3)}</td><td class="num">${mfPc(x.y5)}</td></tr>`}
+function ftBody(id){
+  const f=FT[id],L=f.k?f.L.slice().sort((a,b)=>{const x=f.k==='n'?(a.n||'').toLowerCase():a[f.k],y=f.k==='n'?(b.n||'').toLowerCase():b[f.k];
+    if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;const c=f.k==='n'?x.localeCompare(y):x-y;return f.d*c}):f.L;
+  return L.slice(0,f.open?L.length:f.n).map(x=>ftRow(x,f.sub)).join('')
+}
 function fundTbl(title,L,sub,n,id){
-  const row=x=>`<tr><td style="text-align:left"><a href="#/mf/${esc(x.c)}">${esc(x.n)}</a><div class="k">${sub(x)}</div></td><td class="num">${mfPc(x.y1)}</td><td class="num">${mfPc(x.y3)}</td><td class="num">${mfPc(x.y5)}</td></tr>`;
-  return `<div class="card" style="padding:0"><h3 style="margin:0;padding:14px 16px 8px">${title}</h3><div class="scroll"><table class="peer"><thead><tr><th style="text-align:left">Fund</th><th class="num">1Y</th><th class="num">3Y (CAGR)</th><th class="num">5Y (CAGR)</th></tr></thead><tbody id="${id}" data-n="${n}">${L.slice(0,n).map(row).join('')}</tbody></table></div>${L.length>n?`<div style="padding:8px 16px 12px"><button class="btn" data-more="${id}" style="cursor:pointer">Show all ${L.length}</button></div>`:''}</div>`
+  FT[id]={L,sub,n,open:false,k:null,d:-1};
+  const th=(k,l,left)=>`<th class="${left?'':'num '}sortable" data-ft="${id}" data-k="${k}" style="${left?'text-align:left;':''}cursor:pointer" title="Click to sort">${l}<span class="ar"></span></th>`;
+  return `<div class="card" style="padding:0"><h3 style="margin:0;padding:14px 16px 8px">${title}</h3><div class="scroll"><table class="peer"><thead><tr>${th('n','Fund',1)}${th('y1','1Y')}${th('y3','3Y (CAGR)')}${th('y5','5Y (CAGR)')}</tr></thead><tbody id="${id}">${ftBody(id)}</tbody></table></div>${L.length>n?`<div style="padding:8px 16px 12px"><button class="btn" data-more="${id}" style="cursor:pointer">Show all ${L.length}</button></div>`:''}</div>`
+}
+function ftWire(box){
+  box.querySelectorAll('th[data-ft]').forEach(th=>th.onclick=()=>{
+    const id=th.dataset.ft,f=FT[id],k=th.dataset.k;
+    if(f.k===k)f.d*=-1;else{f.k=k;f.d=k==='n'?1:-1}
+    box.querySelector('#'+id).innerHTML=ftBody(id);
+    th.closest('tr').querySelectorAll('th').forEach(h=>{h.removeAttribute('data-ts')});th.setAttribute('data-ts',f.d<0?'desc':'asc')});
+  box.querySelectorAll('[data-more]').forEach(bt=>bt.onclick=()=>{const id=bt.dataset.more,f=FT[id];f.open=!f.open;box.querySelector('#'+id).innerHTML=ftBody(id);bt.textContent=f.open?'Show fewer':'Show all '+f.L.length})
 }
 async function nfoPage(id){
   view.innerHTML='<div class="card"><p class="mut">Loading…</p></div>';
@@ -2484,22 +2500,17 @@ async function nfoPage(id){
     const med=(a)=>{a=a.filter(v=>v!=null&&isFinite(v)).sort((x,y)=>x-y);if(!a.length)return null;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
     const st3=(k,v,sub)=>`<div class="stat"><div class="k">${k}</div><div class="sv">${v}</div>${sub?`<div class="k">${sub}</div>`:''}</div>`;
     const pcs=v=>v==null?'–':mfPc(v);
-    let h='',top0=[],A0=[];
+    let h='';
     if(C.length){
       const w3=C.filter(x=>x.y3!=null),by=w3.length?'y3':'y1',lab=by==='y3'?'3-year':'1-year';
       const top=C.filter(x=>x[by]!=null).sort((a,b)=>b[by]-a[by]);
       h+=`<div class="card"><h3>How the category has done <span class="tag">${esc(cat)}</span></h3><div class="stats" style="margin:0 0 6px">${st3('Funds in category',C.length,'direct plans')}${st3('Median 1Y return',pcs(med(C.map(x=>x.y1))))}${st3('Median 3Y CAGR',pcs(med(C.map(x=>x.y3))),w3.length+' funds with 3 years')}${st3('Median 5Y CAGR',pcs(med(C.map(x=>x.y5))))}${st3('Typical volatility',med(C.map(x=>x.vol))!=null?T.fmt(med(C.map(x=>x.vol)),1)+'%':'–','median, annualised')}${st3('Typical worst fall',med(C.map(x=>x.dd))!=null?T.fmt(med(C.map(x=>x.dd)),1)+'%':'–','median max drawdown')}</div><p class="mut" style="font-size:12px;margin:6px 0 0">A new fund has no track record of its own. These are the funds it will be compared with.${w3.length?'':' None of them has a 3-year record yet, so they are ranked by 1-year return.'}</p></div>`;
-      top0=top;
       if(top.length)h+=fundTbl('Top funds in this category by '+lab+' return',top,r=>esc((r.a||'').replace(/ Mutual Fund$/i,'')),6,'topc');
     }
     const an=(r.amc||'').trim().toLowerCase(),AL=an?D.filter(x=>(x.a||'').trim().toLowerCase()===an):[],A=AL.filter(x=>x.y3!=null).sort((a,b)=>b.y3-a.y3);
-    A0=A;
     if(A.length)h+=fundTbl('Other funds from '+(amc||r.amc)+' <span class="tag">'+AL.length+' direct plans, '+A.length+' with a 3-year record</span>',A,r=>esc((r.k||'').split(' - ').pop()),6,'amcf')+`<p class="mut" style="font-size:12px;margin:-4px 0 10px">Ranked by 3-year return. Shows how the fund house has run its existing schemes.</p>`;
     box.innerHTML=h;
-    const LISTS={topc:top0,amcf:A0};
-    box.querySelectorAll('[data-more]').forEach(bt=>bt.onclick=()=>{const id2=bt.dataset.more,tb=box.querySelector('#'+id2),L2=LISTS[id2]||[],open=bt.dataset.open==='1';
-      const row=x=>`<tr><td style="text-align:left"><a href="#/mf/${esc(x.c)}">${esc(x.n)}</a><div class="k">${id2==='amcf'?esc((x.k||'').split(' - ').pop()):esc((x.a||'').replace(/ Mutual Fund$/i,''))}</div></td><td class="num">${mfPc(x.y1)}</td><td class="num">${mfPc(x.y3)}</td><td class="num">${mfPc(x.y5)}</td></tr>`;
-      tb.innerHTML=L2.slice(0,open?6:L2.length).map(row).join('');bt.dataset.open=open?'0':'1';bt.textContent=open?'Show all '+L2.length:'Show fewer'});
+    ftWire(box);
   }catch(e){}
 }
 function fundResearch(){
@@ -4527,3 +4538,71 @@ boot();
 })();
 
 window.addEventListener('resize',()=>{try{const on=document.querySelector('#topnav a.on'),pl=document.getElementById('pill');if(on&&pl){pl.style.left=on.offsetLeft+'px';pl.style.width=on.offsetWidth+'px';if(window.matchMedia('(min-width:861px)').matches){pl.style.top=on.offsetTop+'px';pl.style.height=on.offsetHeight+'px'}else{pl.style.top='';pl.style.height=''}}}catch(e){}});
+
+/* click a column heading to sort a list table, highest first then lowest (names: A to Z, dates: newest first). Works on every list-type table on the site;
+   tables with their own sorting, statements, key-value cards and comparison grids are left alone. */
+(function(){
+  const PER=/\b(19|20)\d\d\b|\bFY\s?\d|\bQ[1-4]\b|\bTTM\b|\bLTM\b|^(year|yr)\s?\d|^proj|^terminal|^\d/i,MON='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+  const cells=r=>[...r.children].filter(c=>c.tagName==='TD'||c.tagName==='TH');
+  const txt=c=>{const k=c.cloneNode(true);k.querySelectorAll('.k,small,.mut,button').forEach(x=>x.remove());return k.textContent.replace(/\s+/g,' ').trim()};
+  function split(t){
+    const rs=[...t.rows],hi=rs.findIndex(r=>cells(r).length&&cells(r).every(c=>c.tagName==='TH'));
+    if(hi<0)return null;
+    const head=rs[hi],body=rs.slice(hi+1).filter(r=>cells(r).some(c=>c.tagName==='TD'));
+    return {head,body}
+  }
+  function elig(t){
+    if(t._tsE!=null)return t._tsE;
+    let ok=false;
+    try{
+      const lst=t.classList.contains('peer')&&!t.classList.contains('kv')&&!t.classList.contains('sotp')&&!t.classList.contains('cmpt')||t.hasAttribute('data-sortable');
+      if(lst&&!t.querySelector('th.sortable,th.srt,th[data-k],th[data-s]')){
+        const sp=split(t);
+        if(sp){
+          const H=cells(sp.head),hs=H.map(h=>h.textContent.trim()),data=sp.body.filter(r=>!r.classList.contains('sub')&&!/^total/i.test(txt(cells(r)[0]||r)));
+          const per=hs.slice(1).filter(x=>PER.test(x)).length;
+          ok=H.length>=2&&hs[0]!==''&&data.length>=3&&per<Math.ceil((H.length-1)/2)&&H.every(h=>!h.colSpan||h.colSpan<2)&&sp.body.every(r=>cells(r).length===H.length||r.classList.contains('sub'))
+            &&new Set(sp.body.map(r=>r.parentNode)).size===1
+        }
+      }
+    }catch(e){ok=false}
+    return t._tsE=ok
+  }
+  function num(s){
+    if(s==null)return null;let x=String(s).replace(/[₹$,\s]/g,'').replace(/[−–]/g,'-');
+    if(x===''||x==='-'||/^(n\/?a|na|nil|--+)$/i.test(x))return null;
+    const m=x.match(/^([+\-]?)\(?([+\-]?\d*\.?\d+)\)?(%|x|×|pp|cr|crore|l|lakh|k|m|b|bn|t|days?|d|y|yrs?)?$/i);
+    if(!m)return NaN;let v=parseFloat(m[2]);if(m[1]==='-'||/^\(/.test(x.replace(/^[+\-]/,'')))v=-Math.abs(v);
+    const u=(m[3]||'').toLowerCase();return v*({cr:1e7,crore:1e7,l:1e5,lakh:1e5,k:1e3,m:1e6,b:1e9,bn:1e9,t:1e12}[u]||1)
+  }
+  function dat(s){
+    let m=String(s).trim().match(/^(\d{1,2})[ \-]([A-Za-z]{3})[a-z]*(?:[ ,\-]+(\d{4}))?$/),y,mo,d;
+    if(m){d=+m[1];mo=MON.indexOf(m[2].toLowerCase());y=m[3]?+m[3]:null;if(mo<0)return null}
+    else{m=String(s).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return null;y=+m[1];mo=+m[2]-1;d=+m[3]}
+    const now=new Date();if(y==null){y=now.getFullYear();if(Date.UTC(y,mo,d)>now.getTime()+30*864e5)y--}
+    return Date.UTC(y,mo,d)
+  }
+  function sortCol(t,i,th){
+    const sp=split(t);if(!sp)return;
+    const par=sp.body[0].parentNode,units=[];
+    sp.body.forEach(r=>{if(r.classList.contains('sub')&&units.length)units[units.length-1].kids.push(r);else units.push({r,kids:[],i:units.length})});
+    const pin=[],U=units.filter(u=>{if(/^total/i.test(txt(cells(u.r)[0]||u.r))){pin.push(u);return false}return true});
+    const raw=U.map(u=>{const c=cells(u.r)[i];return c?txt(c):''});
+    const ne=raw.filter(v=>v!==''&&!/^[–\-—]+$/.test(v)),nn=ne.filter(v=>!isNaN(num(v))&&num(v)!=null).length,nd=ne.filter(v=>dat(v)!=null).length;
+    const kind=ne.length&&nd/ne.length>=.7?'d':ne.length&&nn/ne.length>=.7?'n':'t';
+    const cur=th.getAttribute('data-ts'),dir=cur?(cur==='desc'?'asc':'desc'):(kind==='t'?'asc':'desc');
+    const key=U.map((u,j)=>{const v=raw[j];if(kind==='n'){const x=num(v);return x==null||isNaN(x)?null:x}if(kind==='d')return dat(v);
+      const c=cells(u.r)[i],a=c&&c.querySelector('b,a');return v===''||/^[–\-—]+$/.test(v)?null:(a&&a.textContent.trim()?a.textContent.trim():v).toLowerCase()});
+    const order=U.map((u,j)=>j).sort((a,b)=>{const x=key[a],y=key[b];if(x==null&&y==null)return a-b;if(x==null)return 1;if(y==null)return -1;
+      const c=kind==='t'?x.localeCompare(y,'en',{numeric:true}):x-y;return c?(dir==='asc'?c:-c):a-b});
+    const frag=document.createDocumentFragment();
+    order.forEach(j=>{frag.appendChild(U[j].r);U[j].kids.forEach(k=>frag.appendChild(k))});
+    pin.forEach(u=>{frag.appendChild(u.r);u.kids.forEach(k=>frag.appendChild(k))});
+    par.appendChild(frag);
+    cells(sp.head).forEach(h=>h.removeAttribute('data-ts'));th.setAttribute('data-ts',dir)
+  }
+  const thOf=e=>{const th=e.target.closest&&e.target.closest('th');if(!th||e.target.closest('a,button,input'))return null;const t=th.closest('table');return t&&elig(t)?{th,t}:null};
+  document.addEventListener('mouseover',e=>{const o=thOf(e);if(o&&!o.th.classList.contains('tsh')){cells(o.th.parentNode).forEach(h=>{h.classList.add('tsh');h.title='Click to sort'})}});
+  document.addEventListener('click',e=>{const o=thOf(e);if(!o)return;const i=cells(o.th.parentNode).indexOf(o.th);if(i>=0)sortCol(o.t,i,o.th)});
+  window.TL_sortable=elig;
+})();
