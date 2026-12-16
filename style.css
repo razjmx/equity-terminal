@@ -1123,3 +1123,8 @@ button.icon#acct .av{width:26px;height:26px}
 /* click-to-sort headings (generic, see end of app.js) */
 th.tsh{cursor:pointer;user-select:none}th.tsh:hover{color:var(--t)}
 th[data-ts=desc]::after{content:" \25BC";font-size:9px;color:var(--brand)}th[data-ts=asc]::after{content:" \25B2";font-size:9px;color:var(--brand)}
+/* Ctrl+K hint inside the search box */
+.searchbox{position:relative}.searchbox input{padding-right:66px}
+.kbdhint{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11px;line-height:1;color:var(--m);border:1px solid var(--b);border-radius:5px;padding:3px 6px;pointer-events:none;background:var(--p)}
+.navrow .searchbox{position:absolute}
+@media(max-width:860px){.kbdhint{display:none!important}.searchbox input{padding-right:12px}}
