@@ -132,7 +132,7 @@ def main():
         r = {"id": iid, "name": name, "amc": f.get("mutual fund", ""), "type": f.get("scheme type", ""), "category": f.get("scheme category", ""),
              "open": d8(f.get("new fund launch date")), "close": d8(f.get("new fund offer closure date")), "early": d8(f.get("new fund earliest closure date")),
              "price": num(f.get("offer price (rs.)")), "min": num(f.get("minimum subscription amount")), "min_text": f.get("minimum subscription amount", "")[:120],
-             "load": f.get("indicate load separately", "")[:240], "objective": f.get("objective of scheme", "")[:400], "site": f.get("for further details please visit website", "")[:120],
+             "load": f.get("indicate load separately", "")[:240], "objective": f.get("objective of scheme", "")[:900], "site": f.get("for further details please visit website", "")[:120],
              "url": f"{LIST_URL}?intId={iid}", "sid": sid, "first_seen": (old.get(iid) or {}).get("first_seen") or today}
         if not r["name"] or not (r["open"] or r["close"]):
             log(f"  {iid}: could not read dates; read {list(f.keys())}")
