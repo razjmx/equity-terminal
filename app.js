@@ -2415,6 +2415,34 @@ async function mfSearchItems(q,ne,nf){
   const f=MFQ.f.filter(r=>hit(r.n.toLowerCase())).sort((x,y)=>(x.n.toLowerCase().startsWith(q)?0:1)-(y.n.toLowerCase().startsWith(q)?0:1)||(y.y3??-1e9)-(x.y3??-1e9)).slice(0,nf).map(r=>({symbol:'MF',company:r.n.replace(/ - (Direct|Regular) Plan.*$/i,'').replace(/\s*-\s*Growth.*$/i,''),h:'#/mf/'+r.c,sub:(r.a||'').replace(/ Mutual Fund$/i,'')}));
   return e.concat(f);
 }
+// New fund offers (NFOs) card for the Fund research page: open now and upcoming, from AMFI's NFO listing (data/mf/nfo.json)
+function nfoSplit(NF){
+  const td=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),rows=(NF&&NF.rows)||[];
+  const o=rows.filter(r=>r.open&&r.close&&r.open<=td&&r.close>=td).sort((a,b)=>a.close.localeCompare(b.close)||a.name.localeCompare(b.name));
+  const u=rows.filter(r=>r.open&&r.open>td).sort((a,b)=>a.open.localeCompare(b.open)||a.name.localeCompare(b.name));
+  return {td,o,u};
+}
+function nfoRows(list,td,upcoming){
+  const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],fd=d=>d?(+d.slice(8,10))+' '+MO[+d.slice(5,7)-1]:'',dd=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/864e5);
+  if(!list.length)return `<p class="mut" style="margin:0;padding:14px 16px">${upcoming?'No upcoming NFOs are listed yet.':'No NFO is open for subscription today.'}</p>`;
+  return list.map(r=>{
+    const n=upcoming?dd(r.open,td):dd(r.close,td),when=upcoming?(n===1?'opens tomorrow':'opens in '+n+' days'):(n===0?'closes today':n===1?'closes tomorrow':'closes in '+n+' days');
+    const cat=(r.category||'').split(' - ').pop(),amc=(r.amc||'').replace(/ Mutual Fund$/i,''),mn=r.min!=null?'Min ₹'+r.min.toLocaleString('en-IN'):'';
+    const meta=[amc,cat,mn].filter(Boolean).map(esc).join(' · ');
+    return `<div style="display:flex;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--bd,#e5e7eb)"><span class="tag">NFO</span><span style="flex:1;min-width:0"><a href="${esc(r.url||'')}" target="_blank" rel="noopener" style="color:var(--t);text-decoration:none"><b>${esc(r.name)}</b></a><div class="k">${meta}${r.sid?` · <a href="${esc(r.sid)}" target="_blank" rel="noopener" style="white-space:nowrap">Offer document</a>`:''}</div></span><span class="num" style="text-align:right;white-space:nowrap">${fd(r.open)} – ${fd(r.close)}<div class="k"${!upcoming&&n<=1?' style="color:#dc2626"':''}>${when}</div></span></div>`}).join('').replace('border-top:1px solid var(--bd,#e5e7eb)','');
+}
+function nfoCard(NF){
+  const head=(c)=>`<div><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px"><h3 style="margin:0">New fund offers</h3>${c||''}</div>`;
+  if(!NF||!NF.rows)return head()+'<div class="card" style="padding:14px 16px;margin:0"><p class="mut" style="margin:0">The NFO list is not loaded yet. Run the <b>NFOs (open and upcoming)</b> workflow in Actions, then refresh.</p></div></div>';
+  const S=nfoSplit(NF);
+  return head(`<div class="seg" id="nfot"><button data-t="o" class="on">Open now (${S.o.length})</button><button data-t="u">Upcoming (${S.u.length})</button></div>`)
+    +`<div class="card" id="nfob" style="padding:0;margin:0;max-height:430px;overflow-y:auto">${nfoRows(S.o,S.td,false)}</div><p class="mut" style="font-size:12px;margin:8px 0 0">Source: AMFI's new fund offer listing, updated ${esc(String(NF.at||'').slice(0,16).replace('T',' '))} UTC. Dates are as filed by the fund houses. Read the offer document before investing. For information only, not investment advice.</p></div>`;
+}
+function nfoWire(out,NF){
+  const t=out.querySelector('#nfot'),b=out.querySelector('#nfob');if(!t||!b)return;
+  const S=nfoSplit(NF);
+  t.querySelectorAll('button').forEach(x=>x.onclick=()=>{t.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===x));const up=x.dataset.t==='u';b.innerHTML=nfoRows(up?S.u:S.o,S.td,up);b.scrollTop=0});
+}
 function fundResearch(){
   view.innerHTML=`<div class="rs"><h2>Fund research</h2><p class="mut">Search any mutual fund or ETF by name, fund house or symbol</p><div class="rsbox"><input id="fr-q" placeholder="e.g. HDFC Flexi Cap, Parag Parikh, NIFTYBEES" autocomplete="off"></div></div><div class="frgrid" id="fr-r"></div>`;
   const q=$('#fr-q'),out=$('#fr-r');q.focus();
@@ -2423,9 +2451,11 @@ function fundResearch(){
   let cur=-1;const rowsEl=()=>[...out.querySelectorAll('a.sgi')],mark=()=>{rowsEl().forEach((el,i)=>{el.classList.toggle('on',i===cur);if(i===cur)el.scrollIntoView({block:'nearest'})})};
   new MutationObserver(()=>{cur=-1}).observe(out,{childList:true});
   q.addEventListener('keydown',e=>{const L=rowsEl();if(!L.length)return;if(e.key==='ArrowDown'){cur=Math.min(L.length-1,cur+1);mark();e.preventDefault()}else if(e.key==='ArrowUp'){cur=Math.max(0,cur-1);mark();e.preventDefault()}else if(e.key==='Enter'){const t=L[cur>=0?cur:0];if(t){e.preventDefault();location.hash=t.getAttribute('href')}}});
-  (async()=>{await mfSearchItems('zzzz',0,0);if(q.value.trim())return;const F=MFQ.f.filter(r=>r.y3!=null&&r.y3<80).sort((x,y)=>y.y3-x.y3).slice(0,8),E=MFQ.e.filter(r=>r.tv).sort((x,y)=>y.tv-x.tv).slice(0,6);
+  (async()=>{await mfSearchItems('zzzz',0,0);if(q.value.trim())return;const E=MFQ.e.filter(r=>r.tv).sort((x,y)=>y.tv-x.tv).slice(0,6);
+    const NF=await get('data/mf/nfo.json','json').catch(()=>null);if(q.value.trim())return;
     const L=(t,rows,mk)=>`<div><h3 style="margin:0 0 8px">${t}</h3><div class="card" style="padding:6px 0;margin:0">${rows.map(mk).join('')}</div></div>`;
-    out.innerHTML=L('Most traded ETFs',E,r=>`<a class="sgi" href="#/etf/${esc(r.s)}" style="display:flex;gap:12px;align-items:center;padding:10px 16px;text-decoration:none;color:var(--t)"><span class="tag">ETF</span><span style="flex:1;min-width:0"><b>${esc(r.s)}</b> <span class="mut">${esc(r.n)}</span></span><span class="num">${mfPc(r.r1y)}</span></a>`)+L('Top 3-year performers (direct plans)',F,r=>`<a class="sgi" href="#/mf/${r.c}" style="display:flex;gap:12px;align-items:center;padding:10px 16px;text-decoration:none;color:var(--t)"><span class="tag">MF</span><span style="flex:1;min-width:0"><b>${esc(r.n.replace(/ - (Direct|Regular) Plan.*$/i,'').replace(/\s*-\s*Growth.*$/i,''))}</b></span><span class="num">${mfPc(r.y3)}</span></a>`)})();
+    out.innerHTML=L('Most traded ETFs',E,r=>`<a class="sgi" href="#/etf/${esc(r.s)}" style="display:flex;gap:12px;align-items:center;padding:10px 16px;text-decoration:none;color:var(--t)"><span class="tag">ETF</span><span style="flex:1;min-width:0"><b>${esc(r.s)}</b> <span class="mut">${esc(r.n)}</span></span><span class="num">${mfPc(r.r1y)}</span></a>`)+nfoCard(NF);
+    nfoWire(out,NF)})();
 }
 function attachSuggest(inp){
   if(!inp)return;const wrap=inp.parentElement;wrap.classList.add('sgw');
