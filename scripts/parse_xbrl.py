@@ -80,11 +80,7 @@ def nature(root):
     return None
 
 
-def parse(xml_bytes, want_end=None, annual=False):
-    root = ET.fromstring(xml_bytes)
-    ctx = contexts(root)
-    ids, end = pick_quarter(ctx, want_end, annual)
-    if not ids: return None
+def _build(root, ids, end, annual):
     f = facts(root, ids)
     bank = "InterestEarned" in f
     rev = _first(f, "InterestEarned") if bank else _first(f, "RevenueFromOperations", "RevenueFromOperationsOthers")
@@ -118,6 +114,55 @@ def parse(xml_bytes, want_end=None, annual=False):
     out = {k: v for k, v in out.items() if v is not None}
     if annual: out["nature"] = nature(root)
     return out if (out.get("pbt") is not None or out.get("pat") is not None or out.get("inc") is not None) else None
+
+
+
+
+KEYS = {"ProfitBeforeTax", "ProfitLossForPeriod", "ProfitLossForThePeriod", "RevenueFromOperations", "RevenueFromOperationsOthers", "Income", "InterestEarned", "Expenses"}
+
+
+def pick_by_facts(root, ctx, want_end=None, lo=300, hi=420):
+    """fallback for annual files: the 12-month contexts that actually hold the profit and loss figures, even if they carry a dimension; the latest period end wins"""
+    score = {}
+    for el in root.iter():
+        r = el.get("contextRef")
+        if r is None or r not in ctx or _local(el.tag) not in KEYS: continue
+        st, en, dim = ctx[r]
+        if st and en and lo <= (en - st).days <= hi: score[r] = score.get(r, 0) + 1
+    if not score: return set(), None
+    ends = sorted({ctx[r][1] for r in score}); end = ends[-1]
+    if want_end:
+        w = _date(want_end)
+        for e in ends:
+            if w and abs((e - w).days) <= 3: end = e
+    free = {r for r in score if ctx[r][1] == end and not ctx[r][2]}
+    return (free or {r for r in score if ctx[r][1] == end}), end
+
+
+def parse(xml_bytes, want_end=None, annual=False):
+    root = ET.fromstring(xml_bytes)
+    ctx = contexts(root)
+    ids, end = pick_quarter(ctx, want_end, annual)
+    out = _build(root, ids, end, annual) if ids else None
+    if out is None and annual:
+        ids2, end2 = pick_by_facts(root, ctx, want_end)
+        if ids2: out = _build(root, ids2, end2, annual)
+    return out
+
+
+def diagnose(xml_bytes):
+    """a few lines saying why a file gave nothing: its contexts and where the profit and loss facts sit"""
+    root = ET.fromstring(xml_bytes); ctx = contexts(root); lines = []
+    ds = sorted(((v[1] - v[0]).days if v[0] and v[1] else -1, k, v) for k, v in ctx.items())
+    lines.append(f"{len(ctx)} contexts; durations (days) {sorted({d for d, _, _ in ds})[:14]}")
+    for d, k, v in ds[-6:]: lines.append(f"  ctx {k}: {v[0]} to {v[1]} ({d} d) dims={v[2]}")
+    seen = {}
+    for el in root.iter():
+        n = _local(el.tag)
+        if re.search(r"Revenue|ProfitLoss|ProfitBefore|TaxExpense|EarningsLossPerShare|^Income$|^Expenses$|InterestEarned", n) and el.get("contextRef") and n not in seen and len(seen) < 14:
+            seen[n] = f"{el.get('contextRef')}={(el.text or '').strip()[:18]}"
+    lines.append("  key facts: " + "; ".join(f"{k} [{v}]" for k, v in seen.items()))
+    return lines
 
 
 if __name__ == "__main__":
