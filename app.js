@@ -4649,3 +4649,20 @@ window.addEventListener('resize',()=>{try{const on=document.querySelector('#topn
   document.addEventListener('click',e=>{const o=thOf(e);if(!o)return;const i=cells(o.th.parentNode).indexOf(o.th);if(i>=0)sortCol(o.t,i,o.th)});
   window.TL_sortable=elig;
 })();
+
+/* Ctrl+K (Cmd+K on a Mac) or "/" jumps to the search box; Esc leaves it */
+(function(){
+  const sb=document.querySelector('.searchbox'),inp=document.getElementById('search');if(!sb||!inp)return;
+  const mac=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent||''),k=document.createElement('span');
+  k.className='kbdhint';k.textContent=mac?'⌘K':'Ctrl K';k.title='Press '+(mac?'⌘K':'Ctrl+K')+' to search from anywhere';sb.appendChild(k);
+  const sync=()=>{k.style.display=(document.activeElement===inp||inp.value)?'none':''};
+  inp.addEventListener('focus',sync);inp.addEventListener('blur',sync);inp.addEventListener('input',sync);
+  const open=()=>{if(document.body.classList.contains('sbc')){document.body.classList.remove('sbc');try{localStorage.setItem('tl_sbc','0')}catch(e){}}
+    inp.focus();inp.select()};
+  document.addEventListener('keydown',e=>{
+    const t=e.target,typing=t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable);
+    if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&String(e.key).toLowerCase()==='k'){e.preventDefault();open()}
+    else if(e.key==='/'&&!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();open()}
+    else if(e.key==='Escape'&&document.activeElement===inp){inp.blur()}
+  });
+})();
