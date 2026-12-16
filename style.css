@@ -1128,3 +1128,13 @@ th[data-ts=desc]::after{content:" \25BC";font-size:9px;color:var(--brand)}th[dat
 .kbdhint{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11px;line-height:1;color:var(--m);border:1px solid var(--b);border-radius:5px;padding:3px 6px;pointer-events:none;background:var(--p)}
 .navrow .searchbox{position:absolute}
 @media(max-width:860px){.kbdhint{display:none!important}.searchbox input{padding-right:12px}}
+
+/* MF universe table */
+.unv{width:100%;border-collapse:collapse;font-size:13px}
+.unv th,.unv td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--b);white-space:nowrap}
+.unv th{font-size:12px;color:var(--m);font-weight:600}
+.unv th:nth-child(-n+2),.unv td:nth-child(-n+2){text-align:left}
+.unv td.urem{white-space:normal;min-width:180px;max-width:280px;color:var(--m)}
+.unv tr.ug td{background:rgba(26,127,90,.10);font-weight:700;text-align:left}
+.unv tr.uc td{font-weight:600;color:var(--m);text-align:left;padding-top:10px}
+.unv tbody tr:not(.ug):not(.uc):hover td{background:rgba(127,127,127,.06)}
