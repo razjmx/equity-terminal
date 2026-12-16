@@ -3423,10 +3423,12 @@ async function nseTable(s,ann){
     note="Revenue, expenses and operating profit come from the full results file each company files with NSE."+(gp.some(v=>v!=null)?(ysrc?" Gross profit is Yahoo Finance's figure, because this company's NSE file has no raw material line.":" Gross profit is revenue less raw material and purchase costs."):"")+" Operating profit is revenue less all expenses except depreciation and interest, so it leaves out other income. A dash means no full file for that quarter yet.";
   }else if(nx&&bank){
     const rev=pick('rev'),fin=pick('fin'),nii=pick('nii'),oth=pick('oth'),opx=pick('opx'),prov=pick('prov'),tax=pick('tax'),exp=pick('exp'),exc=pick('exc');
-    rows=[['Interest earned',rev],['Interest expended',fin],['Net interest income',nii],['Net interest income growth YoY %',yoy(nii)],['Other income',oth],['Operating expenses',opx],['Provisions',prov],['PBT',pbt],['Tax',tax],['PAT',pat],['PAT growth YoY %',yoy(pat)],['NPM %',ratio(pat,inc)],['EPS',eps]].filter(nz);
-    rows2=[['Total income',inc],['Total expenses',exp],['Exceptional items',exc]].filter(nz);
-    keyset=['Net interest income','PBT','PAT','EPS'];
-    note="A bank or lender: interest earned, interest expended and net interest income come from the full results file filed with NSE. Operating profit and EBITDA are not meaningful for lenders. A dash means no full file for that quarter yet.";
+    const bexp=opx.map((v,i)=>v!=null&&prov[i]!=null?v+prov[i]:null),fp=rev.map((v,i)=>v!=null&&fin[i]!=null&&bexp[i]!=null?v-fin[i]-bexp[i]:null);
+    const bpbt=q.map((x,i)=>pbt[i]!=null?pbt[i]:(nii[i]!=null&&oth[i]!=null&&bexp[i]!=null?nii[i]+oth[i]-bexp[i]:null)),bpat=bpbt.map((v,i)=>v!=null&&tax[i]!=null?v-tax[i]:pat[i]);
+    rows=[['Revenue',rev],['Revenue growth YoY %',yoy(rev)],['Interest expense',fin],['Expenses',bexp],['Financing profit',fp],['Financing margin %',ratio(fp,rev)],['Other income',oth],['PBT',bpbt],['Tax',tax],['PAT',bpat],['PAT growth YoY %',yoy(bpat)],['NPM %',ratio(bpat,rev)],['EPS',eps]].filter(nz);
+    rows2=[['Net interest income',nii],['Net interest income growth YoY %',yoy(nii)],['Operating expenses',opx],['Provisions',prov],['Total income',inc],['Total expenses',exp],['Exceptional items',exc],['Net profit as given in the filing',pat]].filter(nz);
+    keyset=['Revenue','Financing profit','PAT','EPS'];
+    note=BANK_NOTE+" The figures come from the full results file filed with NSE. A dash means no full file for that quarter yet.";
   }else{
     rows=[['Total income',inc],['Income growth YoY %',yoy(inc)],['PBT',pbt],['PAT',pat],['PAT growth YoY %',yoy(pat)],['NPM %',ratio(pat,inc)],['EPS',eps]];
     keyset=['Total income','PAT','EPS'];
@@ -3440,6 +3442,10 @@ async function nseTable(s,ann){
 
 // Annual Profit & Loss in the same layout as the NSE quarterly table, built from Yahoo Finance's annual statements.
 // Revenue, pretax income, tax, net profit, interest and depreciation match the company's own results; operating profit is Yahoo's operating income plus depreciation.
+const OPTR=new Set(['Expenses','Financing profit','Financing margin %','Other income','Net interest income','Net interest income growth YoY %','Operating expenses','Provisions']);
+const BANK_NOTE="A bank or lender: Revenue is interest earned, and Expenses are operating expenses plus provisions. Depreciation is not given separately in NSE's bank filings, so it sits inside Expenses (Screener shows it as its own line, so Expenses and Financing profit can differ from Screener by that amount). Financing profit is revenue less interest and expenses, and PBT adds other income to it. Operating profit and EBITDA are not meaningful for lenders.";
+function dropEmptyOpt(y){if(!y||!y.lender)return y;const keep=r=>!OPTR.has(r[0])||r[1].some(v=>v!=null),t2=y.tb2?y.tb2.rows.filter(keep):[];
+  return {...y,tb:{...y.tb,rows:y.tb.rows.filter(keep)},tb2:t2.length?{...y.tb2,rows:t2}:null}}
 function yahooPL(st,isFin){
   const t=st&&st.annual_income;if(!t||!t.dates||!t.rows)return null;
   let dates=t.dates.slice();const at=n=>{const r=t.rows.find(x=>x[0]===n);return r?r[1]:null};
@@ -3464,10 +3470,11 @@ function yahooPL(st,isFin){
     note="An insurer or other financial company: revenue includes premiums and investment income, so operating profit, EBITDA and net interest income are not meaningful here.";
   }else if(isFin){
     const ie=G('Interest Income'),ix=G('Interest Expense','Interest Expense Non Operating'),nii=G('Net Interest Income'),oth=G('Non Interest Income','Other Income Expense'),prov=G('Provision For Credit Losses','Provisionfor Doubtful Accounts','Provision For Doubtful Accounts'),opx=G('Operating Expense','Non Interest Expense');
-    rows=[['Interest earned',ie],['Interest expended',ix],['Net interest income',nii],['Net interest income growth YoY %',yoy(nii)],['Other income',oth],['Operating expenses',opx],['Provisions',prov],['PBT',pbt],['Tax',tax],['PAT',pat],['PAT growth YoY %',yoy(pat)],['NPM %',ratio(pat,R)],['EPS',eps]].filter(nz);
-    rows2=[['Total revenue (Yahoo)',R],['Total expenses',G('Total Expenses')]].filter(nz);
-    keyset=['Net interest income','PBT','PAT','EPS'];
-    note="A bank or lender, so the lines are interest earned, interest expended and net interest income. Operating profit is not meaningful for lenders. Yahoo's lines for lenders can leave out part of fee income, so pretax and net profit are the better lines to compare.";
+    const bex=opx.map((v,i)=>v!=null&&prov[i]!=null?v+prov[i]:null),fpy=ie.map((v,i)=>v!=null&&ix[i]!=null&&bex[i]!=null?v-ix[i]-bex[i]:null),keep=r=>OPTR.has(r[0])||nz(r);
+    rows=[['Revenue',ie],['Revenue growth YoY %',yoy(ie)],['Interest expense',ix],['Expenses',bex],['Financing profit',fpy],['Financing margin %',ratio(fpy,ie)],['Other income',oth],['PBT',pbt],['Tax',tax],['PAT',pat],['PAT growth YoY %',yoy(pat)],['NPM %',ratio(pat,ie)],['EPS',eps]].filter(keep);
+    rows2=[['Net interest income',nii],['Net interest income growth YoY %',yoy(nii)],['Operating expenses',opx],['Provisions',prov],['Total revenue (Yahoo)',R],['Total expenses',G('Total Expenses')]].filter(keep);
+    keyset=['Revenue','Financing profit','PAT','EPS'];
+    note=BANK_NOTE+" Yahoo's years before the latest one leave out part of fee income, so Expenses, Financing profit and Other income are blank for them, and their PBT and PAT can differ from Screener.";
   }else{
     const gp=G('Gross Profit'),oi=G('Operating Income'),op=oi.map((v,i)=>v!=null&&dep[i]!=null?v+dep[i]:null),exp=R.map((v,i)=>v!=null&&op[i]!=null?v-op[i]:null);
     const oth=pbt.map((v,i)=>v!=null&&op[i]!=null&&dep[i]!=null&&fin[i]!=null?v-(op[i]-dep[i]-fin[i]):null);
@@ -3477,7 +3484,7 @@ function yahooPL(st,isFin){
     note="Operating profit is Yahoo's operating income plus depreciation, and expenses are revenue less operating profit, so they can differ slightly from the company's own figures. Other income is shown net of exceptional items, because Yahoo does not split them.";
   }
   if(!rows.length||dates.length<2)return null;
-  return {tb:{dates,rows,keyset,grow:[]},tb2:rows2.length?{dates,rows:rows2,keyset:[],grow:[]}:null,basis:'',n:dates.length,full:false,note,src:'yahoo'};
+  return {tb:{dates,rows,keyset,grow:[]},tb2:rows2.length?{dates,rows:rows2,keyset:[],grow:[]}:null,basis:'',n:dates.length,full:false,note,src:'yahoo',lender:!!(isFin&&lender)};
 }
 
 // Annual table: Yahoo's years, with the latest financial year and a TTM column added up from the four most recent NSE quarterly filings (consolidated).
@@ -3485,7 +3492,7 @@ function yahooPL(st,isFin){
 async function annualAugment(s,y){
   try{
     if(!y||!y.tb)return y;
-    const L=y.tb.rows.map(r=>r[0]),std=L.includes('Revenue'),bank=L.includes('Interest earned');
+    const L=y.tb.rows.map(r=>r[0]),bank=!!y.lender,std=!bank&&L.includes('Revenue');
     if(!std&&!bank)return y;
     const xf=await get(`data/nsefin_x/${s.replace(/&/g,'_')}.json`,'json').catch(()=>null);
     if(!xf||xf.unit!=='lakh'||!xf.q||xf.q.length<4)return y;
@@ -3494,19 +3501,22 @@ async function annualAugment(s,y){
     const win=i=>{if(i<3)return null;const w=Q.slice(i-3,i+1);for(let k=1;k<4;k++){const g=days(w[k].d,w[k-1].d);if(g<80||g>100)return null}return w};
     const sum=(w,k)=>w.every(x=>x[k]!=null)?w.reduce((a,x)=>a+x[k],0)*1e5:null;
     const val=w=>{const o={},rev=sum(w,'rev'),exp=sum(w,'exp'),fin=sum(w,'fin'),dep=sum(w,'dep'),eb=sum(w,'ebitda'),pbt=sum(w,'pbt'),cg=sum(w,'cogs');
-      o['EPS']=w.every(x=>x.eps!=null)?+w.reduce((a,x)=>a+x.eps,0).toFixed(2):null;o['PBT']=pbt!=null?pbt:(bank&&[sum(w,'nii'),sum(w,'oth'),sum(w,'opx'),sum(w,'prov')].every(v=>v!=null)?sum(w,'nii')+sum(w,'oth')-sum(w,'opx')-sum(w,'prov'):null);o['Tax']=sum(w,'tax');o['PAT']=sum(w,'pat');
-      if(bank){o['Interest earned']=rev;o['Interest expended']=fin;o['Net interest income']=sum(w,'nii');o['Other income']=sum(w,'oth');o['Operating expenses']=sum(w,'opx');o['Provisions']=sum(w,'prov')}
+      o['EPS']=w.every(x=>x.eps!=null)?+w.reduce((a,x)=>a+x.eps,0).toFixed(2):null;o['PBT']=pbt;o['Tax']=sum(w,'tax');o['PAT']=sum(w,'pat');
+      if(bank){const opx=sum(w,'opx'),prov=sum(w,'prov'),nii=sum(w,'nii'),oth=sum(w,'oth'),ex=opx!=null&&prov!=null?opx+prov:null;
+        o['Revenue']=rev;o['Interest expense']=fin;o['Expenses']=ex;o['Financing profit']=rev!=null&&fin!=null&&ex!=null?rev-fin-ex:null;o['Other income']=oth;o['Net interest income']=nii;o['Operating expenses']=opx;o['Provisions']=prov;
+        if(o['PBT']==null&&nii!=null&&oth!=null&&ex!=null)o['PBT']=nii+oth-ex;
+        if(o['PBT']!=null&&o['Tax']!=null)o['PAT']=o['PBT']-o['Tax']}
       else{o['Revenue']=rev;o['Expenses']=exp!=null&&fin!=null&&dep!=null?exp-fin-dep:null;o['Operating profit']=eb;o['Interest expense']=fin;o['Depreciation']=dep;
         o['Other income and exceptional items (net)']=pbt!=null&&eb!=null&&fin!=null&&dep!=null?pbt-(eb-dep-fin):null;o['Gross profit']=cg!=null&&cg>0&&rev!=null?rev-cg:null}
       return o};
-    const dates=y.tb.dates.slice(),rows=y.tb.rows.map(r=>[r[0],r[1].slice()]),lastD=dates[dates.length-1];
+    const dates=y.tb.dates.slice(),rows=y.tb.rows.map(r=>[r[0],r[1].slice()]),rows2=y.tb2?y.tb2.rows.map(r=>[r[0],r[1].slice()]):[],lastD=dates[dates.length-1];
     const iSame=Q.findIndex(x=>Math.abs(days(x.d,lastD))<=5),iNew=Q.findIndex(x=>{const g=days(x.d,lastD);return g>=355&&g<=375});
     let did=false;
-    const setCol=(ci,o)=>rows.forEach(r=>{if(o[r[0]]!=null)r[1][ci]=o[r[0]]});
-    if(iNew>=0&&win(iNew)){dates.push(Q[iNew].d);rows.forEach(r=>r[1].push(null));setCol(dates.length-1,val(win(iNew)));did=true}
+    const setCol=(ci,o)=>rows.concat(rows2).forEach(r=>{if(o[r[0]]!=null)r[1][ci]=o[r[0]]});
+    if(iNew>=0&&win(iNew)){dates.push(Q[iNew].d);rows.concat(rows2).forEach(r=>r[1].push(null));setCol(dates.length-1,val(win(iNew)));did=true}
     else if(iSame>=0&&win(iSame)){setCol(dates.length-1,val(win(iSame)));did=true}
     const lastFY=dates[dates.length-1],ttm=win(Q.length-1);
-    if(ttm&&days(Q[Q.length-1].d,lastFY)>30){dates.push('TTM');rows.forEach(r=>r[1].push(null));setCol(dates.length-1,val(ttm));did=true}
+    if(ttm&&days(Q[Q.length-1].d,lastFY)>30){dates.push('TTM');rows.concat(rows2).forEach(r=>r[1].push(null));setCol(dates.length-1,val(ttm));did=true}
     if(!did)return y;
     const col=n=>{const r=rows.find(x=>x[0]===n);return r?r[1]:null};
     const T0=d=>d==='TTM',yoy=v=>v.map((x,i)=>i>0&&!T0(dates[i])&&!T0(dates[i-1])&&v[i-1]>0&&x!=null?(x/v[i-1]-1)*100:null);
@@ -3514,11 +3524,14 @@ async function annualAugment(s,y){
     const put=(n,v)=>{const r=rows.find(x=>x[0]===n);if(r)r[1]=v};
     if(std){const R=col('Revenue'),G=col('Gross profit'),O=col('Operating profit'),P=col('PAT');
       put('Revenue growth YoY %',yoy(R));put('GPM %',ratio(G||[],R));put('OPM %',ratio(O,R));put('PAT growth YoY %',yoy(P));put('NPM %',ratio(P,R))}
-    else{put('Net interest income growth YoY %',yoy(col('Net interest income')||[]));
-      const N=rows.find(x=>x[0]==='NPM %');if(N&&dates.includes('TTM'))N[1][dates.length-1]=null}
-    const tb2=y.tb2?{...y.tb2,dates,rows:y.tb2.rows.map(r=>[r[0],r[1].concat(Array(dates.length-r[1].length).fill(null))])}:null;
+    else{const R=col('Revenue'),FP=col('Financing profit'),P=col('PAT'),NI=(rows2.find(x=>x[0]==='Net interest income')||[])[1];
+      put('Revenue growth YoY %',yoy(R));if(FP)put('Financing margin %',ratio(FP,R));put('PAT growth YoY %',yoy(P));put('NPM %',ratio(P,R));
+      const g2=rows2.find(x=>x[0]==='Net interest income growth YoY %');if(g2&&NI)g2[1]=yoy(NI);
+      const li=dates.length-1-(dates.includes('TTM')?1:0);   // the latest year is built from NSE quarters, Yahoo's year before it is not comparable for lenders
+      ['Revenue growth YoY %','PAT growth YoY %'].forEach(n=>{const r=rows.find(x=>x[0]===n);if(r)r[1][li]=null});if(g2)g2[1][li]=null}
+    const tb2=y.tb2?{...y.tb2,dates,rows:rows2}:null;
     return {...y,tb:{...y.tb,dates,rows},tb2,n:dates.length,aug:true,
-      note:(y.note||'')+" The latest financial year and the TTM column are added up from the company's four most recent quarterly filings with NSE (consolidated), so revenue, expenses, operating profit, PBT, tax and PAT match its annual figures. EPS there is the sum of the quarterly EPS, so it is approximate. Other income is shown net of exceptional items. Earlier years come from Yahoo Finance."};
+      note:(y.note||'')+(bank?" For lenders, PAT is PBT less tax (before the minority share), the way Screener shows Net Profit. Growth for the latest year is left blank for lenders, because Yahoo's year before it is not comparable.":'')+" The latest financial year and the TTM column are added up from the company's four most recent quarterly filings with NSE (consolidated), so revenue, expenses, operating profit, PBT, tax and PAT match its annual figures. EPS there is the sum of the quarterly EPS, so it is approximate. Other income is shown net of exceptional items. Earlier years come from Yahoo Finance."};
   }catch(e){return y}
 }
 async function finTabs(s){
@@ -3536,7 +3549,7 @@ async function finTabs(s){
     const map={pl:['annual_income','quarterly_income'],bs:['annual_balance','quarterly_balance'],cf:['annual_cashflow','quarterly_cashflow']}[kind];
     let tb=st[map[pc==='q'?1:0]];
     let nse=null;if(kind==='pl'&&pc==='q'){try{nse=await nseTable(s)}catch(e){}}
-    if(kind==='pl'&&pc==='a'){try{nse=await nseTable(s,true)}catch(e){}if(!nse){try{nse=await annualAugment(s,yahooPL(st,(D.met[s]||{}).type==='financial'))}catch(e){}}}
+    if(kind==='pl'&&pc==='a'){try{nse=await nseTable(s,true)}catch(e){}if(!nse){try{nse=dropEmptyOpt(await annualAugment(s,yahooPL(st,(D.met[s]||{}).type==='financial')))}catch(e){}}}
     const title={pl:'Profit & Loss',bs:'Balance Sheet',cf:'Cash Flow'}[kind];
     body.innerHTML=`<div class="fbar"><div class="seg" id="fper"><button data-p="annual" class="${FS.per==='annual'?'on':''}">Annual</button><button data-p="quarterly" class="${FS.per==='quarterly'?'on':''}">${kind==='pl'?'Quarterly':'Half-yearly'}</button></div>
       <div class="seg" id="funit"><button data-u="cr" class="${FS.unit==='cr'?'on':''}">₹ Crore</button><button data-u="mn" class="${FS.unit==='mn'?'on':''}">₹ Million</button></div>
