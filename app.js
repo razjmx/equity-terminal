@@ -1396,7 +1396,7 @@ async function marketData(only){
   const src=at=>`<p class="mut" style="font-size:12px;margin:10px 0 0">Source: NSE public data. Updated ${istTxt(at)}. For information only, not investment advice.</p>`;
   let h='';
   if(tab==='fii'){
-    const F=await J('fiidii'),FD=await J('fii_deriv'),R=F&&F.rows||[];
+    const F=await J('fiidii'),FD=await J('fii_deriv'),R=F&&F.rows||[];R.forEach(r=>{['fii_net','dii_net'].forEach(k=>{if(typeof r[k]==='number'&&Math.abs(r[k])<0.5)r[k]=0})});
     if(!R.length)h=empty();
     else{
       const L=R[R.length-1],col=v=>v==null?'':v>=0?'pos':'neg',n0=R.length,NR=window._fiir==='all'?R.length:(parseInt(window._fiir||'30',10)||30);
@@ -1432,7 +1432,7 @@ async function marketData(only){
           ${tile('Biggest buying day',cc(bh[nk]),dfmt(bh.d))}${tile('Biggest selling day',cc(bl[nk]),dfmt(bl.d))}</div></div>`
           +barChart([S],S.n+' daily net buying (+) and selling (−)')+lineChart([S],S.n+' cumulative net flow')
           +`<div class="card"><h3>${S.n} daily figures, latest ${Math.min(NR,R.length)} days</h3><div class="scroll"><table class="peer"><thead><tr><th>Date</th><th class="num">Buy</th><th class="num">Sell</th><th class="num">Net</th><th class="num">Cumulative</th><th class="num">Buy / sell</th><th class="num">Net % of turnover</th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`};
-      const df=r=>(r.fii_net||0)-(r.dii_net||0),cb=r=>(r.fii_net||0)+(r.dii_net||0),ab=r=>r.fii_net<0?r.dii_net/-r.fii_net*100:null;
+      const df=r=>(r.fii_net||0)-(r.dii_net||0),cb=r=>(r.fii_net||0)+(r.dii_net||0),ab=r=>r.fii_net<-50?r.dii_net/-r.fii_net*100:null;
       const ds=n=>R.slice(-n).reduce((a,r)=>a+df(r),0),dm=MR.reduce((a,r)=>a+df(r),0);
       const fb=R.filter(r=>r.fii_net>0).length,db=R.filter(r=>r.dii_net>0).length;
       const lead=r=>r.fii_net>r.dii_net?'FII':r.dii_net>r.fii_net?'DII':'–';
