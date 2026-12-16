@@ -260,6 +260,7 @@ function route(){
   if(p[1]==='data')return marketData();
   if(p[1]==='mf'){if(!(p[2]&&/^\d+$/.test(p[2])))MFS.tab='funds';return mfPage()}
   if(p[1]==='fundresearch')return fundResearch();
+  if(p[1]==='nfo')return nfoPage(p[2]);
   if(p[1]==='mfscreener')return mfScreener();
   if(p[1]==='mfcompare')return mfCompare(p[2]);
   if(p[1]==='etf'){MFS.tab='etf';return mfPage()}
@@ -2429,7 +2430,7 @@ function nfoRows(list,td,upcoming){
     const n=upcoming?dd(r.open,td):dd(r.close,td),when=upcoming?(n===1?'opens tomorrow':'opens in '+n+' days'):(n===0?'closes today':n===1?'closes tomorrow':'closes in '+n+' days');
     const cat=(r.category||'').split(' - ').pop(),amc=(r.amc||'').replace(/ Mutual Fund$/i,''),mn=r.min!=null?'Min ₹'+r.min.toLocaleString('en-IN'):'';
     const meta=[amc,cat,mn].filter(Boolean).map(esc).join(' · ');
-    return `<div style="display:flex;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--bd,#e5e7eb)"><span class="tag">NFO</span><span style="flex:1;min-width:0"><a href="${esc(r.url||'')}" target="_blank" rel="noopener" style="color:var(--t);text-decoration:none"><b>${esc(r.name)}</b></a><div class="k">${meta}${r.sid?` · <a href="${esc(r.sid)}" target="_blank" rel="noopener" style="white-space:nowrap">Offer document</a>`:''}</div></span><span class="num" style="text-align:right;white-space:nowrap">${fd(r.open)} – ${fd(r.close)}<div class="k"${!upcoming&&n<=1?' style="color:#dc2626"':''}>${when}</div></span></div>`}).join('').replace('border-top:1px solid var(--bd,#e5e7eb)','');
+    return `<div style="display:flex;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--bd,#e5e7eb)"><span class="tag">NFO</span><span style="flex:1;min-width:0"><a href="#/nfo/${esc(r.id)}" style="color:var(--t);text-decoration:none"><b>${esc(r.name)}</b></a><div class="k">${meta}${r.sid?` · <a href="${esc(r.sid)}" target="_blank" rel="noopener" style="white-space:nowrap">Offer document</a>`:''}</div></span><span class="num" style="text-align:right;white-space:nowrap">${fd(r.open)} – ${fd(r.close)}<div class="k"${!upcoming&&n<=1?' style="color:#dc2626"':''}>${when}</div></span></div>`}).join('').replace('border-top:1px solid var(--bd,#e5e7eb)','');
 }
 function nfoCard(NF){
   const head=(c)=>`<div><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px"><h3 style="margin:0">New fund offers</h3>${c||''}</div>`;
@@ -2442,6 +2443,38 @@ function nfoWire(out,NF){
   const t=out.querySelector('#nfot'),b=out.querySelector('#nfob');if(!t||!b)return;
   const S=nfoSplit(NF);
   t.querySelectorAll('button').forEach(x=>x.onclick=()=>{t.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===x));const up=x.dataset.t==='u';b.innerHTML=nfoRows(up?S.u:S.o,S.td,up);b.scrollTop=0});
+}
+async function nfoPage(id){
+  view.innerHTML='<div class="card"><p class="mut">Loading…</p></div>';
+  const NF=await get('data/mf/nfo.json','json').catch(()=>null),r=NF&&NF.rows&&NF.rows.find(x=>String(x.id)===String(id));
+  const crumb='<div class="crumb"><a href="#/fundresearch">Fund research</a> › New fund offers</div>';
+  if(!r){view.innerHTML=crumb+'<div class="card"><h3>NFO not found</h3><p class="mut">This offer is no longer in the list. It may have closed, or the list has not been refreshed yet.</p><p><a href="#/fundresearch">Back to Fund research</a></p></div>';return}
+  const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],fd=d=>d?(+d.slice(8,10))+' '+MO[+d.slice(5,7)-1]+' '+d.slice(0,4):'–';
+  const td=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),dd=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/864e5);
+  let st,stc,when;
+  if(r.open&&r.open>td){st='Upcoming';stc='#2563eb';const n=dd(r.open,td);when=n===1?'opens tomorrow':'opens in '+n+' days'}
+  else if(r.close&&r.close>=td){st='Open now';stc='#16a34a';const n=dd(r.close,td);when=n===0?'closes today':n===1?'closes tomorrow':'closes in '+n+' days'}
+  else{st='Closed';stc='#6b7280';when='closed on '+fd(r.close)}
+  const cat=(r.category||'').split(' - ').pop(),amc=(r.amc||'').replace(/ Mutual Fund$/i,'');
+  const t=(k,v,sub)=>`<div class="stat"><div class="k">${k}</div><div class="sv">${v}</div>${sub?`<div class="k">${sub}</div>`:''}</div>`;
+  const tiles=[t('Offer opens',fd(r.open)),t('Offer closes',fd(r.close),r.early&&r.early!==r.close?'earliest closure '+fd(r.early):''),
+    t('Offer price',r.price!=null?'₹'+T.fmt(r.price,2):'–','per unit'),t('Minimum investment',r.min!=null?'₹'+r.min.toLocaleString('en-IN'):'–',r.min==null&&r.min_text?esc(r.min_text):'')].join('');
+  const facts=[['Fund house',r.amc],['Scheme type',r.type],['Category',r.category],['Exit load',r.load]].filter(x=>x[1]).map(x=>`<tr><td class="mut" style="width:160px;vertical-align:top">${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('');
+  const links=[r.sid?`<a href="${esc(r.sid)}" target="_blank" rel="noopener">Offer document (PDF)</a>`:'',r.site?`<a href="${esc(/^https?:/i.test(r.site)?r.site:'https://'+r.site)}" target="_blank" rel="noopener">Fund house website</a>`:'',r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">AMFI listing</a>`:''].filter(Boolean).join(' · ');
+  view.innerHTML=crumb+`<div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">${esc(r.name)}</h2><span class="tag" style="background:${stc};color:#fff">${st}</span></div><p class="mut" style="margin:6px 0 0">${esc([amc,cat].filter(Boolean).join(' · '))}${when?' · '+when:''}</p></div>
+  <div class="stats" style="margin:0 0 10px">${tiles}</div>
+  ${r.objective?`<div class="card"><h3>Investment objective</h3><p style="margin:0;line-height:1.55">${esc(r.objective)}</p></div>`:''}
+  <div class="card"><h3>Scheme details</h3><table style="width:100%;border-collapse:collapse"><tbody>${facts||'<tr><td class="mut">No further details were filed.</td></tr>'}</tbody></table>${links?`<p style="margin:12px 0 0">${links}</p>`:''}</div>
+  <div id="nfo-sim"></div>
+  <p class="mut" style="font-size:12px">Source: AMFI's new fund offer listing, updated ${esc(String(NF.at||'').slice(0,16).replace('T',' '))} UTC. Dates and terms are as filed by the fund house, so read the offer document before investing. For information only, not investment advice.</p>`;
+  // existing funds in the same category, for comparison (direct plans, best 3-year return first)
+  try{
+    const IX=await get('data/mf/index.json','json'),key=(r.category||'').split(' - ').pop().trim().toLowerCase();
+    if(!IX||!key||location.hash.indexOf('#/nfo/'+id)!==0)return;
+    const L=IX.rows.filter(x=>x.p==='D'&&x.y3!=null&&(x.k||'').split(' - ').pop().trim().toLowerCase()===key).sort((a,b)=>b.y3-a.y3).slice(0,8);
+    const box=document.getElementById('nfo-sim');if(!box||!L.length)return;
+    box.innerHTML=`<div class="card" style="padding:0"><h3 style="margin:0;padding:14px 16px 8px">Existing funds in this category <span class="tag">${esc(cat)}</span></h3><div class="scroll"><table class="peer"><thead><tr><th style="text-align:left">Fund</th><th class="num">1Y</th><th class="num">3Y (CAGR)</th><th class="num">5Y (CAGR)</th></tr></thead><tbody>${L.map(x=>`<tr><td style="text-align:left"><a href="#/mf/${esc(x.c)}">${esc(x.n)}</a><div class="k">${esc((x.a||'').replace(/ Mutual Fund$/i,''))}</div></td><td class="num">${mfPc(x.y1)}</td><td class="num">${mfPc(x.y3)}</td><td class="num">${mfPc(x.y5)}</td></tr>`).join('')}</tbody></table></div></div><p class="mut" style="font-size:12px;margin:-4px 0 10px">Top ${L.length} direct plans by 3-year return, to give a sense of how the category has done. A new fund has no track record of its own.</p>`;
+  }catch(e){}
 }
 function fundResearch(){
   view.innerHTML=`<div class="rs"><h2>Fund research</h2><p class="mut">Search any mutual fund or ETF by name, fund house or symbol</p><div class="rsbox"><input id="fr-q" placeholder="e.g. HDFC Flexi Cap, Parag Parikh, NIFTYBEES" autocomplete="off"></div></div><div class="frgrid" id="fr-r"></div>`;
