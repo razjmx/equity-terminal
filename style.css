@@ -1119,3 +1119,7 @@ button.icon#acct .av{width:26px;height:26px}
 .ixt{animation-duration:.28s}
 .card,.tile,.btn,button,.ht,.top .topnav a{transition-duration:.14s}
 .topnav .pill{transition-duration:.22s}
+
+/* click-to-sort headings (generic, see end of app.js) */
+th.tsh{cursor:pointer;user-select:none}th.tsh:hover{color:var(--t)}
+th[data-ts=desc]::after{content:" \25BC";font-size:9px;color:var(--brand)}th[data-ts=asc]::after{content:" \25B2";font-size:9px;color:var(--brand)}
