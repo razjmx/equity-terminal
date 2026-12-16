@@ -1399,7 +1399,7 @@ async function marketData(only){
     const F=await J('fiidii'),FD=await J('fii_deriv'),R=F&&F.rows||[];R.forEach(r=>{['fii_net','dii_net'].forEach(k=>{if(typeof r[k]==='number'&&Math.abs(r[k])<0.5)r[k]=0})});
     if(!R.length)h=empty();
     else{
-      const L=R[R.length-1],col=v=>v==null?'':v>=0?'pos':'neg',n0=R.length,NR=window._fiir==='all'?R.length:(parseInt(window._fiir||'30',10)||30);
+      const L=R[R.length-1],col=v=>v==null?'':v>=0?'pos':'neg',n0=R.length,NR=window._fiir==='all'?R.length:(parseInt(window._fiir||'30',10)||30),PR=R.slice(-NR),np=PR.length,PL=window._fiir==='all'?'all stored days':({'30':'1 month','90':'3 months','180':'6 months'}[window._fiir||'30']||('last '+NR+' days'));
       const sum=(k,n)=>R.slice(-n).reduce((a,r)=>a+(r[k]||0),0);
       const MR=R.filter(r=>r.d.slice(0,7)===L.d.slice(0,7)),msum=k=>MR.reduce((a,r)=>a+(r[k]||0),0);
       const note=n=>n0<n?'only '+n0+' days stored so far':'';
@@ -1420,7 +1420,7 @@ async function marketData(only){
         return `<div class="card"><h3>${title}</h3><svg viewBox="0 0 ${W} ${H+20}" style="width:100%;height:auto" role="img" aria-label="${title}"><line x1="0" x2="${W}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="currentColor" opacity=".25"/>${lines}${xl(R[0].d,L.d)}</svg>${legend(sr)}<p class="mut" style="font-size:12px;margin:6px 0 0">Running total of daily net flows since the first stored day (${dfmt(R[0].d)}).</p></div>`};
       const foot=`<p class="mut" style="font-size:12px;margin:8px 0 0">₹ crore, provisional NSE and BSE cash-market figures. History builds up from the day this feed was switched on.</p>${src(F.at)}`;
       const streak=k=>{const s=Math.sign(L[k]||0);if(!s)return '–';let n=0;for(let i=n0-1;i>=0&&Math.sign(R[i][k]||0)===s;i--)n++;return n+(n===1?' day':' days')+' of net '+(s>0?'buying':'selling')+(n===n0?' so far':'')};
-      const ext=(k,mx)=>R.reduce((b,r)=>b==null||(mx?r[k]>b[k]:r[k]<b[k])?r:b,null);
+      const ext=(k,mx)=>PR.reduce((b,r)=>b==null||(mx?r[k]>b[k]:r[k]<b[k])?r:b,null);
       const panel=e=>{
         const S=SER[e],nk=e+'_net',bk=e+'_buy',sk=e+'_sell',gr=r=>(r[bk]||0)+(r[sk]||0);
         const cm=(()=>{let a=0;return R.map(r=>a+=(r[nk]||0))})(),bh=ext(nk,true),bl=ext(nk,false);
@@ -1428,13 +1428,13 @@ async function marketData(only){
         const rows=R.map((r,i)=>[r,cm[i]]).reverse().slice(0,NR).map(([r,c])=>`<tr><td>${dfmt(r.d)}</td><td class="num">${T.fmt(r[bk],0)}</td><td class="num">${T.fmt(r[sk],0)}</td><td class="num ${col(r[nk])}">${T.fmt(r[nk],0)}</td><td class="num ${col(c)}">${T.fmt(c,0)}</td><td class="num">${r[sk]?T.fmt(r[bk]/r[sk],2)+'×':'–'}</td><td class="num ${col(r[nk])}">${gr(r)?T.fmt(r[nk]/gr(r)*100,1)+'%':'–'}</td></tr>`).join('');
         return `<div><div class="card" style="border-top:3px solid ${S.c}"><h3>${S.n} <span class="tag">${dfmt(L.d)}</span></h3><div class="stats">
           ${tile('Net, latest day',cc(L[nk]),'Bought '+cr(L[bk])+' · Sold '+cr(L[sk]))}${tile('Net, last 5 days',cc(sum(nk,5)),note(5))}${tile('Net, last 20 days',cc(sum(nk,20)),note(20))}${tile('Month to date',cc(msum(nk)),MR.length+(MR.length===1?' trading day':' trading days'))}
-          ${tile('Average daily net',cc(sum(nk,n0)/n0),'over '+n0+(n0===1?' day':' days'))}${tile('Buy / sell ratio, latest day',L[sk]?T.fmt(L[bk]/L[sk],2)+'×':'–','Above 1: more bought than sold')}${tile('Current streak',streak(nk))}${tile('Share of cash-market turnover',T.fmt(share,1)+'%','FII + DII, latest day')}
-          ${tile('Biggest buying day',cc(bh[nk]),dfmt(bh.d))}${tile('Biggest selling day',cc(bl[nk]),dfmt(bl.d))}</div></div>`
+          ${tile('Net, '+PL,cc(PR.reduce((a,r)=>a+(r[nk]||0),0)),np+(np===1?' trading day':' trading days'))}${tile('Average daily net',cc(PR.reduce((a,r)=>a+(r[nk]||0),0)/(np||1)),PL+' · '+np+(np===1?' day':' days'))}${tile('Buy / sell ratio, '+PL,(()=>{const b=PR.reduce((a,r)=>a+(r[bk]||0),0),x=PR.reduce((a,r)=>a+(r[sk]||0),0);return x?T.fmt(b/x,2)+'×':'–'})(),'Total bought ÷ total sold')}${tile('Net buying days',PR.filter(r=>r[nk]>0).length+' of '+np,PL)}${tile('Buy / sell ratio, latest day',L[sk]?T.fmt(L[bk]/L[sk],2)+'×':'–','Above 1: more bought than sold')}${tile('Current streak',streak(nk))}${tile('Share of cash-market turnover',T.fmt(share,1)+'%','FII + DII, latest day')}
+          ${tile('Biggest buying day',cc(bh[nk]),dfmt(bh.d)+' · '+PL)}${tile('Biggest selling day',cc(bl[nk]),dfmt(bl.d)+' · '+PL)}</div></div>`
           +barChart([S],S.n+' daily net buying (+) and selling (−)')+lineChart([S],S.n+' cumulative net flow')
           +`<div class="card"><h3>${S.n} daily figures, latest ${Math.min(NR,R.length)} days</h3><div class="scroll"><table class="peer"><thead><tr><th>Date</th><th class="num">Buy</th><th class="num">Sell</th><th class="num">Net</th><th class="num">Cumulative</th><th class="num">Buy / sell</th><th class="num">Net % of turnover</th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`};
       const df=r=>(r.fii_net||0)-(r.dii_net||0),cb=r=>(r.fii_net||0)+(r.dii_net||0),ab=r=>r.fii_net<-50?r.dii_net/-r.fii_net*100:null;
       const ds=n=>R.slice(-n).reduce((a,r)=>a+df(r),0),dm=MR.reduce((a,r)=>a+df(r),0);
-      const fb=R.filter(r=>r.fii_net>0).length,db=R.filter(r=>r.dii_net>0).length;
+      const fb=PR.filter(r=>r.fii_net>0).length,db=PR.filter(r=>r.dii_net>0).length;
       const lead=r=>r.fii_net>r.dii_net?'FII':r.dii_net>r.fii_net?'DII':'–';
       const drows=R.slice().reverse().slice(0,NR).map(r=>`<tr><td>${dfmt(r.d)}</td><td class="num ${col(r.fii_net)}">${T.fmt(r.fii_net,0)}</td><td class="num ${col(r.dii_net)}">${T.fmt(r.dii_net,0)}</td><td class="num ${col(df(r))}">${T.fmt(df(r),0)}</td><td class="num ${col(cb(r))}">${T.fmt(cb(r),0)}</td><td class="num" style="color:${lead(r)==='FII'?SER.fii.c:SER.dii.c};font-weight:600">${lead(r)}</td><td class="num">${ab(r)==null?'–':T.fmt(ab(r),0)+'%'}</td></tr>`).join('');
       const DR=(FD&&FD.rows||[]).filter(r=>r.oi&&r.oi.FII&&Object.keys(r.oi.FII).length);
@@ -1474,7 +1474,7 @@ async function marketData(only){
         <div class="card"><h3>FII vs DII, the difference <span class="tag">${dfmt(L.d)}</span></h3><div class="stats">
           ${tile('FII net, latest day',cc(L.fii_net))}${tile('DII net, latest day',cc(L.dii_net))}${tile('Difference, latest day (FII − DII)',cc(df(L)),'Positive: FII more bullish than DII')}${tile('Combined net (FII + DII)',cc(cb(L)),'Total institutional net flow')}
           ${tile('DII absorption of FII selling',ab(L)==null?'FII not a net seller':T.fmt(ab(L),0)+'%','DII net buying as a share of FII net selling')}${tile('Difference, last 5 days',cc(ds(5)),note(5))}${tile('Difference, last 20 days',cc(ds(20)),note(20))}${tile('Difference, month to date',cc(dm),MR.length+(MR.length===1?' trading day':' trading days'))}
-          ${tile('Days as net buyer','FII '+fb+' of '+n0+' · DII '+db+' of '+n0,'Since the first stored day')}</div>
+          ${tile('Days as net buyer','FII '+fb+' of '+np+' · DII '+db+' of '+np,PL)}</div>
           <p class="mut" style="font-size:12.5px;margin:10px 0 0">Difference = FII net − DII net. A negative number means DII was buying more (or selling less) than FII. Combined = FII net + DII net.</p></div>
         <div class="fiic">${barChart([SER.fii,SER.dii],'FII and DII daily net')}${barChart([SER.diff],'Daily difference (FII − DII)')}</div>
         <div class="fiic">${lineChart([SER.fii,SER.dii],'FII and DII cumulative net flow')}${barChart([SER.comb],'Combined daily net (FII + DII)')}</div>
