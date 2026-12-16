@@ -3397,6 +3397,7 @@ function shareholdingHtml(st,sh){
 }
 // quarterly P&L from NSE's own filings (data/nsefin): the latest 8 quarters the company has filed, with no gaps. NSE's summary carries total income, pre-tax profit, net profit and EPS; Yahoo's table (more lines, fewer quarters) stays below it
 async function nseTable(s,ann){
+  if(ann)return null;   // NSE's annual files only carry the March quarter, so the Annual table comes from Yahoo Finance (see yahooPL)
   if(!ann)await epsSeries(s).catch(()=>null);
   const nm=s.replace(/&/g,'_'),nf=await get(ann?`data/nsefin_a/${nm}.json`:`data/nsefin/${nm}.json`,'json');if(!nf||!nf.q||nf.q.length<2)return null;
   const mult=nf.unit==='lakh'?1e5:nf.unit==='cr'?1e7:0;if(!mult)return null;
