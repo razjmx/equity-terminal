@@ -1,0 +1,31 @@
+name: NFOs (open and upcoming)
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 2,7,12 * * *"   # 08:00, 12:30 and 18:00 IST every day
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch NFOs from AMFI
+        run: python scripts/fetch_nfo.py
+      - name: Commit data
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add data/mf/nfo.json data/probe
+          git commit -m "NFOs (open and upcoming)" || echo "No changes"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && break
+            sleep $((i*5))
+          done
