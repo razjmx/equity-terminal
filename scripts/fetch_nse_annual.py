@@ -20,6 +20,7 @@ KEEP_YEARS, MAX_FILES = 6, 9          # newest annual filings looked at per stoc
 HOSTS = ("www.nseindia.com", "www.nseindia.in")
 T0 = time.time()
 LOG = []; LOCK = threading.RLock(); LOCAL = threading.local()
+PV = 2      # parser version: filings marked unreadable by an older parser are tried again
 STATS = {"stocks": 0, "ok": 0, "no_listing": 0, "no_xbrl": 0, "parse_fail": 0, "net_fail": 0, "skipped_time": 0, "skipped_fresh": 0}
 
 
@@ -154,7 +155,8 @@ def do_symbol(sym, shown):
         if n_dl >= MAX_FILES: break
         if time.time() - T0 > BUDGET: STATS["skipped_time"] += 1; return
         if u in have and old:
-            continue
+            hv = have[u]
+            if not (isinstance(hv, dict) and hv.get("bad") and hv.get("v") != PV): continue
         b = get(u, tries=3, binary=True); n_dl += 1
         time.sleep(0.25)
         if not b or not (b[:200].lstrip().startswith(b"<?xml") or b"xbrl" in b[:3000].lower()):
@@ -164,14 +166,15 @@ def do_symbol(sym, shown):
             q = None
         if not q:
             STATS["parse_fail"] += 1
-            if shown[2] < 3:
+            if shown[2] < 4:
                 shown[2] += 1
                 try:
-                    import xml.etree.ElementTree as ET
-                    names = sorted({parse_xbrl._local(e.tag) for e in ET.fromstring(b).iter()})
-                    log(f"unparsed annual {sym}: {len(names)} element names, e.g. {names[:60]}")
-                except Exception: pass
-            have[u] = {"bad": 1}; continue
+                    log(f"unparsed annual {sym} {u[-60:]}:")
+                    for ln in parse_xbrl.diagnose(b): log(ln)
+                    os.makedirs(LOGD, exist_ok=True)
+                    open(f"{LOGD}/annual_fail_{sym}_{shown[2]}.xml", "wb").write(b[:600000])    # kept so the layout can be read and the parser fixed
+                except Exception as e2: log(f"  diagnose failed: {type(e2).__name__} {str(e2)[:80]}")
+            have[u] = {"bad": 1, "v": PV}; continue
         basis = q.pop("nature", None) or ("consolidated" if cons else "standalone" if cons is False else None)
         years.setdefault(basis or "unknown", {})[q["d"]] = (q, u, at)
         if shown[3] < 2: shown[3] += 1; log(f"sample annual {sym} {q['d']} {basis}: {json.dumps(q)[:500]}")
