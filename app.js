@@ -236,7 +236,7 @@ function route(){
   const h=location.hash||'#/research';const p=h.split('/');
   {const lk=siteLocked();document.body.classList.toggle('sitelock',lk);if(lk){document.title='Analyst Cave';return siteWall()}}
   const key=p[1]==='stock'?'research':(p[1]==='sector'?'market':(p[1]||'research'));
-  {const MK=/^(mf|etf|fundresearch|mfscreener|mfcompare)$/.test(key)?'m':(/^(research|market|data|fiidii|ipo|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
+  {const MK=/^(mf|etf|fundresearch|mfscreener|mfcompare|universe)$/.test(key)?'m':(/^(research|market|data|fiidii|ipo|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
   {const hk=key==='mfcompare'?'mfscreener':key;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.dataset.k===hk))}
     try{const on=document.querySelector('#topnav a.on'),pl=document.getElementById('pill');if(on&&pl){pl.style.left=on.offsetLeft+'px';pl.style.width=on.offsetWidth+'px';if(window.matchMedia('(min-width:861px)').matches){pl.style.top=on.offsetTop+'px';pl.style.height=on.offsetHeight+'px'}else{pl.style.top='';pl.style.height=''}pl.style.opacity=1}else if(pl)pl.style.opacity=0}catch(e){}
   if(route.last!==h){window.scrollTo(0,0);route.last=h}
@@ -262,6 +262,7 @@ function route(){
   if(p[1]==='fundresearch')return fundResearch();
   if(p[1]==='nfo')return nfoPage(p[2]);
   if(p[1]==='mfscreener')return mfScreener();
+  if(p[1]==='universe')return universePage();
   if(p[1]==='mfcompare')return mfCompare(p[2]);
   if(p[1]==='etf'){MFS.tab='etf';return mfPage()}
   if(p[1]==='rs')return relStrength();
@@ -1785,6 +1786,25 @@ const MSC_PRESETS=[
   ['Consistent compounders',{grp:'Equity',f:{y5:'15',sh:'1',age:'5'}}],
   ['Lower-risk equity',{grp:'Equity',f:{vol:'14',y3:'12'}}],
   ['Steady debt funds',{grp:'Debt',f:{vol:'3',y1:'6'}}]];
+// MF universe: the internal fund list with its portfolio breakup (data/mf/universe.json), linked to our fund pages with live returns
+async function universePage(){
+  view.innerHTML='<div class="card"><p class="mut" style="margin:0">Loading the fund universe…</p></div>';
+  const [U,IX]=await Promise.all([get('data/mf/universe.json','json').catch(()=>null),get('data/mf/index.json','json').catch(()=>null)]);
+  if(!U||!U.groups){view.innerHTML='<div class="card"><h3 style="margin-top:0">Universe</h3><p class="mut">The universe file (<code>data/mf/universe.json</code>) is not uploaded yet.</p></div>';return}
+  const by={};if(IX&&IX.rows)IX.rows.forEach(r=>{if(r.p==='D')by[r.c]=r});
+  const f2=v=>v==null?'–':T.fmt(v,2),NC=2+U.cols.length+3;let n=0,body='';
+  U.groups.forEach(g=>{body+=`<tr class="ug"><td colspan="${NC}">${esc(g.asset)}</td></tr>`;
+    g.cats.forEach(c=>{if(c.cat)body+=`<tr class="uc"><td colspan="${NC}">${esc(c.cat)}</td></tr>`;
+      c.funds.forEach(f=>{const r=f.c?by[f.c]:null;if(!f.none)n++;
+        const nm=f.c?`<a class="link" href="#/mf/${esc(f.c)}">${esc(f.n)}</a>`:esc(f.n);
+        if(f.none){body+=`<tr><td class="mut" colspan="${NC}"><i>${esc(f.n)}</i></td></tr>`;return}
+        body+=`<tr><td>${nm}</td><td class="urem">${esc(f.rem||'')}</td>${f.v.map(v=>`<td>${f2(v)}</td>`).join('')}<td>${r?mfPc(r.y1):'–'}</td><td>${r?mfPc(r.y3):'–'}</td><td>${r?mfPc(r.y5):'–'}</td></tr>`})})});
+  view.innerHTML=`<div class="card"><h3 style="margin-top:0">Universe<span class="mut" style="font-weight:400;font-size:13px;margin-left:10px">${n} schemes · portfolio breakup as of ${esc(U.asof||'')}</span></h3>
+    <div style="overflow-x:auto"><table class="unv"><thead><tr><th>Scheme</th><th>Remarks</th>${U.cols.map(c=>`<th>${esc(c)}</th>`).join('')}<th>1Y</th><th>3Y</th><th>5Y</th></tr></thead><tbody>${body}</tbody></table></div>
+    ${(U.notes||[]).map((t,i)=>`<p class="mut" style="font-size:12px;margin:12px 0 0"><b>Note ${i+1}:</b> ${esc(t)}</p>`).join('')}
+    <p class="mut" style="font-size:12px;margin:8px 0 0">Breakup columns are as given in the universe file (% of the scheme). 1Y, 3Y and 5Y are the direct plan's returns (CAGR beyond 1 year) from our fund data${IX&&IX.at?', as on '+esc(IX.at):''}. Click a scheme to open its fund page. Internal use only.</p></div>`;
+}
+
 async function mfScreener(){
   view.innerHTML=SKEL;
   const [IX,X,RK0]=await Promise.all([get('data/mf/index.json','json'),get('data/mf/extra.json','json'),get('data/mf/risk.json','json')]);
