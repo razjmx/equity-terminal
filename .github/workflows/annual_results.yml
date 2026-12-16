@@ -1,0 +1,36 @@
+name: Annual results (all stocks)
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 16 * * 0"   # Sundays 22:00 IST; stocks fetched in the last 20 days are skipped
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install curl_cffi
+      - name: Fetch annual results from NSE (all stocks)
+        timeout-minutes: 300   # the script stops on its own after ANNUAL_BUDGET_MIN so the commit step below still runs
+        continue-on-error: true
+        env:
+          ANNUAL_BUDGET_MIN: "240"
+        run: python scripts/fetch_nse_annual.py
+      - name: Commit data
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add data/nsefin_a data/probe
+          git commit -m "Annual results (all stocks)" || echo "No changes"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && break
+            sleep $((i*5))
+          done
