@@ -4,7 +4,7 @@ Writes data/mf/nfo.json. The page labels are read by their text (label, then the
 the first lines of the log show what was read for the first two schemes. If AMFI returns no schemes at all the old file is kept."""
 import json, os, re, sys, time, datetime as dt
 from html.parser import HTMLParser
-import urllib.request
+import urllib.request, subprocess, tempfile
 
 BASE = "https://portal.amfiindia.com"
 LIST_URL = BASE + "/nfo.aspx"
@@ -26,6 +26,67 @@ def fetch(url, tries=4):
             log(f"  {type(e).__name__} {str(e)[:80]} {url[-40:]}")
             time.sleep(2 + 3 * t)
     return None
+
+
+def fetch_bytes(url, tries=3, limit=25_000_000):
+    for t in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/pdf,*/*"})
+            with urllib.request.urlopen(req, timeout=60) as r: return r.read(limit)
+        except Exception as e:
+            log(f"  pdf {type(e).__name__} {str(e)[:60]} {url[-30:]}"); time.sleep(2 + 3 * t)
+    return None
+
+
+def pdf_text(b, pages=40):
+    """text of the first pages of a PDF: pdftotext when present, else pypdf"""
+    with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as f: f.write(b); fn = f.name
+    try:
+        try:
+            out = subprocess.run(["pdftotext", "-layout", "-f", "1", "-l", str(pages), fn, "-"], capture_output=True, timeout=90)
+            t = out.stdout.decode("utf-8", "replace")
+            if len(t.strip()) > 200: return t
+        except Exception: pass
+        try:
+            import pypdf
+            rd = pypdf.PdfReader(fn); return "\n".join((rd.pages[i].extract_text() or "") for i in range(min(pages, len(rd.pages))))
+        except Exception as e:
+            log("  no pdf reader:", type(e).__name__); return ""
+    finally:
+        try: os.unlink(fn)
+        except Exception: pass
+
+
+def clean(x, n=300):
+    return re.sub(r"\s+", " ", x or "").strip(" :-–.,;")[:n]
+
+
+def sid_fields(t):
+    """benchmark, fund managers, exit load, riskometer, expense ratio from the scheme information document text; a field is left out when not found"""
+    o = {}
+    flat = re.sub(r"[ \t]+", " ", t or "")
+    def grab(pat, n=260, flags=re.I | re.S):
+        m = re.search(pat, flat, flags)
+        return clean(m.group(1), n) if m else ""
+    b = grab(r"(?:Name of the |Scheme )?Benchmark(?: Index)?\s*(?:\(Tier[- ]?1\))?\s*[:\-]\s*([^\n]{4,200})")
+    if not b: b = grab(r"Benchmark\s*(?:\(Tier[- ]?1\))?\s*\n\s*([^\n]{4,160})")
+    if b and not re.match(r"(?i)(index|name|the benchmark is)\s*$", b): o["benchmark"] = b
+    fm = grab(r"(?:Fund Manager[s]?|Name of the Fund Manager[s]?)\s*[:\-]\s*([^\n]{3,200})")
+    if fm: o["managers"] = fm
+    el = grab(r"Exit Load\s*[:\-]?\s*((?:Nil|NIL|[^\n]{3,260}))", 300)
+    if el and not re.match(r"(?i)(structure|details)\s*$", el): o["exit_load"] = el
+    rk = re.search(r"(?:Riskometer|risk-o-meter|level of risk)[^\n]{0,120}?(Low to Moderate|Moderately High|Very High|Moderate|Low|High)", flat, re.I)
+    if rk: o["risk"] = rk.group(1).title()
+    er = grab(r"(?:Total )?Expense Ratio[^\n]{0,80}?([\d.]+ ?%[^\n]{0,120})", 160)
+    if er: o["expense"] = er
+    aa = re.search(r"Asset Allocation[^\n]*\n((?:[^\n]*\n){1,14})", flat, re.I)
+    if aa:
+        rows = []
+        for ln in aa.group(1).split("\n"):
+            m = re.search(r"^\s*(.{6,110}?)\s+(\d{1,3}\s*%?\s*(?:to|-|–)\s*\d{1,3}\s*%)\s+(?:(Low|Medium|High|Moderate|Very High|Low to Medium|Medium to High)[^\n]*)?$", ln, re.I)
+            if m: rows.append({"instrument": clean(m.group(1), 110), "range": clean(m.group(2), 30)})
+        if rows: o["allocation"] = rows[:8]
+    return o
 
 
 class Text(HTMLParser):
@@ -117,7 +178,7 @@ def main():
         log("no schemes found on the list page; first lines:", lines[:40]); (os.makedirs("data/probe", exist_ok=True), open("data/probe/nfo_log.txt", "w"))[1].write("\n".join(LOG)); return 1
     try: old = {r["id"]: r for r in json.load(open(OUT)).get("rows", [])}
     except Exception: old = {}
-    rows = []; today = dt.date.today().isoformat()
+    rows = []; today = dt.date.today().isoformat(); pdfs_done = 0
     for k, (iid, nm) in enumerate(ids.items()):
         h = fetch(f"{LIST_URL}?intId={iid}")
         time.sleep(0.6)
@@ -134,6 +195,20 @@ def main():
              "price": num(f.get("offer price (rs.)")), "min": num(f.get("minimum subscription amount")), "min_text": f.get("minimum subscription amount", "")[:120],
              "load": f.get("indicate load separately", "")[:240], "objective": f.get("objective of scheme", "")[:900], "site": f.get("for further details please visit website", "")[:120],
              "url": f"{LIST_URL}?intId={iid}", "sid": sid, "first_seen": (old.get(iid) or {}).get("first_seen") or today}
+        o = old.get(iid) or {}
+        if o.get("sid_done") and o.get("sid") == sid:
+            for k2 in ("benchmark", "managers", "exit_load", "risk", "expense", "allocation", "sid_done"):
+                if k2 in o: r[k2] = o[k2]
+        elif (r["open"] or r["close"]) and pdfs_done < 12:
+            pdfs_done += 1
+            b = fetch_bytes(sid); time.sleep(0.6)
+            t = pdf_text(b) if b else ""
+            sf = sid_fields(t) if t else {}
+            r.update(sf)
+            if t: r["sid_done"] = True            # an unreadable document is tried again next run
+            log(f"  {iid} offer document: {len(b or b'')//1024} KB, {len(t)} chars, read {sorted(sf.keys())}")
+            if pdfs_done <= 2: log("   sample:", json.dumps(sf, ensure_ascii=False)[:700])
+        if not r.get("exit_load") and r["load"]: r["exit_load"] = clean(r["load"], 300)
         if not r["name"] or not (r["open"] or r["close"]):
             log(f"  {iid}: could not read dates; read {list(f.keys())}")
             if iid in old: r = old[iid]
