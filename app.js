@@ -2456,24 +2456,41 @@ async function nfoPage(id){
   else if(r.close&&r.close>=td){st='Open now';stc='#16a34a';const n=dd(r.close,td);when=n===0?'closes today':n===1?'closes tomorrow':'closes in '+n+' days'}
   else{st='Closed';stc='#6b7280';when='closed on '+fd(r.close)}
   const cat=(r.category||'').split(' - ').pop(),amc=(r.amc||'').replace(/ Mutual Fund$/i,'');
+  let prog='';
+  if(r.open&&r.close&&r.close>r.open){const tot=Math.max(1,dd(r.close,r.open)+1),done=Math.min(tot,Math.max(0,dd(td,r.open)+1)),pc=st==='Upcoming'?0:st==='Closed'?100:Math.round(done/tot*100);
+    prog=`<div style="margin:12px 0 0"><div style="height:6px;border-radius:3px;background:var(--bd,#e5e7eb);overflow:hidden"><div style="height:100%;width:${pc}%;background:${stc}"></div></div><div class="k" style="margin-top:4px">${st==='Upcoming'?'Offer period: '+tot+' days':st==='Closed'?'Offer period ended':'Day '+done+' of '+tot+' of the offer period'}</div></div>`}
   const t=(k,v,sub)=>`<div class="stat"><div class="k">${k}</div><div class="sv">${v}</div>${sub?`<div class="k">${sub}</div>`:''}</div>`;
   const tiles=[t('Offer opens',fd(r.open)),t('Offer closes',fd(r.close),r.early&&r.early!==r.close?'earliest closure '+fd(r.early):''),
     t('Offer price',r.price!=null?'₹'+T.fmt(r.price,2):'–','per unit'),t('Minimum investment',r.min!=null?'₹'+r.min.toLocaleString('en-IN'):'–',r.min==null&&r.min_text?esc(r.min_text):'')].join('');
-  const facts=[['Fund house',r.amc],['Scheme type',r.type],['Category',r.category],['Exit load',r.load]].filter(x=>x[1]).map(x=>`<tr><td class="mut" style="width:160px;vertical-align:top">${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('');
+  const facts=[['Fund house',r.amc],['Scheme type',r.type],['Category',r.category],['Benchmark',r.benchmark],['Fund manager(s)',r.managers],['Riskometer',r.risk],['Exit load',r.exit_load||r.load],['Expense ratio',r.expense]].filter(x=>x[1]).map(x=>`<tr><td class="mut" style="width:160px;vertical-align:top">${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('');
   const links=[r.sid?`<a href="${esc(r.sid)}" target="_blank" rel="noopener">Offer document (PDF)</a>`:'',r.site?`<a href="${esc(/^https?:/i.test(r.site)?r.site:'https://'+r.site)}" target="_blank" rel="noopener">Fund house website</a>`:'',r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">AMFI listing</a>`:''].filter(Boolean).join(' · ');
-  view.innerHTML=crumb+`<div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">${esc(r.name)}</h2><span class="tag" style="background:${stc};color:#fff">${st}</span></div><p class="mut" style="margin:6px 0 0">${esc([amc,cat].filter(Boolean).join(' · '))}${when?' · '+when:''}</p></div>
+  view.innerHTML=crumb+`<div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">${esc(r.name)}</h2><span class="tag" style="background:${stc};color:#fff">${st}</span></div><p class="mut" style="margin:6px 0 0">${esc([amc,cat].filter(Boolean).join(' · '))}${when?' · '+when:''}</p>${prog}</div>
   <div class="stats" style="margin:0 0 10px">${tiles}</div>
   ${r.objective?`<div class="card"><h3>Investment objective</h3><p style="margin:0;line-height:1.55">${esc(r.objective)}</p></div>`:''}
   <div class="card"><h3>Scheme details</h3><table style="width:100%;border-collapse:collapse"><tbody>${facts||'<tr><td class="mut">No further details were filed.</td></tr>'}</tbody></table>${links?`<p style="margin:12px 0 0">${links}</p>`:''}</div>
+  ${r.allocation&&r.allocation.length?`<div class="card" style="padding:0"><h3 style="margin:0;padding:14px 16px 8px">Asset allocation <span class="tag">from the offer document</span></h3><table class="peer"><thead><tr><th style="text-align:left">Instrument</th><th class="num">Allocation range</th></tr></thead><tbody>${r.allocation.map(a=>`<tr><td style="text-align:left">${esc(a.instrument)}</td><td class="num">${esc(a.range)}</td></tr>`).join('')}</tbody></table></div>`:''}
   <div id="nfo-sim"></div>
   <p class="mut" style="font-size:12px">Source: AMFI's new fund offer listing, updated ${esc(String(NF.at||'').slice(0,16).replace('T',' '))} UTC. Dates and terms are as filed by the fund house, so read the offer document before investing. For information only, not investment advice.</p>`;
   // existing funds in the same category, for comparison (direct plans, best 3-year return first)
   try{
     const IX=await get('data/mf/index.json','json'),key=(r.category||'').split(' - ').pop().trim().toLowerCase();
     if(!IX||!key||location.hash.indexOf('#/nfo/'+id)!==0)return;
-    const L=IX.rows.filter(x=>x.p==='D'&&x.y3!=null&&(x.k||'').split(' - ').pop().trim().toLowerCase()===key).sort((a,b)=>b.y3-a.y3).slice(0,8);
-    const box=document.getElementById('nfo-sim');if(!box||!L.length)return;
-    box.innerHTML=`<div class="card" style="padding:0"><h3 style="margin:0;padding:14px 16px 8px">Existing funds in this category <span class="tag">${esc(cat)}</span></h3><div class="scroll"><table class="peer"><thead><tr><th style="text-align:left">Fund</th><th class="num">1Y</th><th class="num">3Y (CAGR)</th><th class="num">5Y (CAGR)</th></tr></thead><tbody>${L.map(x=>`<tr><td style="text-align:left"><a href="#/mf/${esc(x.c)}">${esc(x.n)}</a><div class="k">${esc((x.a||'').replace(/ Mutual Fund$/i,''))}</div></td><td class="num">${mfPc(x.y1)}</td><td class="num">${mfPc(x.y3)}</td><td class="num">${mfPc(x.y5)}</td></tr>`).join('')}</tbody></table></div></div><p class="mut" style="font-size:12px;margin:-4px 0 10px">Top ${L.length} direct plans by 3-year return, to give a sense of how the category has done. A new fund has no track record of its own.</p>`;
+    const box=document.getElementById('nfo-sim');if(!box)return;
+    const D=IX.rows.filter(x=>x.p==='D'),C=D.filter(x=>(x.k||'').split(' - ').pop().trim().toLowerCase()===key);
+    const med=(a)=>{a=a.filter(v=>v!=null&&isFinite(v)).sort((x,y)=>x-y);if(!a.length)return null;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
+    const st3=(k,v,sub)=>`<div class="stat"><div class="k">${k}</div><div class="sv">${v}</div>${sub?`<div class="k">${sub}</div>`:''}</div>`;
+    const pcs=v=>v==null?'–':mfPc(v);
+    let h='';
+    if(C.length){
+      const w3=C.filter(x=>x.y3!=null),neg=w3.filter(x=>x.y3<0).length,top=C.slice().sort((a,b)=>(b.y3==null?-1e9:b.y3)-(a.y3==null?-1e9:a.y3)).filter(x=>x.y3!=null);
+      h+=`<div class="card"><h3>How the category has done <span class="tag">${esc(cat)}</span></h3><div class="stats" style="margin:0 0 6px">${st3('Funds in category',C.length,'direct plans')}${st3('Median 1Y return',pcs(med(C.map(x=>x.y1))))}${st3('Median 3Y CAGR',pcs(med(C.map(x=>x.y3))),w3.length+' funds with 3 years')}${st3('Median 5Y CAGR',pcs(med(C.map(x=>x.y5))))}${st3('Typical volatility',med(C.map(x=>x.vol))!=null?T.fmt(med(C.map(x=>x.vol)),1)+'%':'–','median, annualised')}${st3('Typical worst fall',med(C.map(x=>x.dd))!=null?T.fmt(med(C.map(x=>x.dd)),1)+'%':'–','median max drawdown')}</div><p class="mut" style="font-size:12px;margin:6px 0 0">A new fund has no track record of its own. These are the funds it will be compared with.</p></div>`;
+      const L=top.slice(0,8);
+      h+=`<div class="card" style="padding:0"><h3 style="margin:0;padding:14px 16px 8px">Top funds in this category by 3-year return</h3><div class="scroll"><table class="peer"><thead><tr><th style="text-align:left">Fund</th><th class="num">1Y</th><th class="num">3Y (CAGR)</th><th class="num">5Y (CAGR)</th></tr></thead><tbody>${L.map(x=>`<tr><td style="text-align:left"><a href="#/mf/${esc(x.c)}">${esc(x.n)}</a><div class="k">${esc((x.a||'').replace(/ Mutual Fund$/i,''))}</div></td><td class="num">${mfPc(x.y1)}</td><td class="num">${mfPc(x.y3)}</td><td class="num">${mfPc(x.y5)}</td></tr>`).join('')}</tbody></table></div></div>`;
+    }
+    const an=(r.amc||'').trim().toLowerCase(),A=an?D.filter(x=>(x.a||'').trim().toLowerCase()===an&&x.y3!=null).sort((a,b)=>b.y3-a.y3):[];
+    if(A.length){const A2=A.slice(0,6);
+      h+=`<div class="card" style="padding:0"><h3 style="margin:0;padding:14px 16px 8px">Other funds from ${esc(amc||r.amc)} <span class="tag">${D.filter(x=>(x.a||'').trim().toLowerCase()===an).length} direct plans</span></h3><div class="scroll"><table class="peer"><thead><tr><th style="text-align:left">Fund</th><th class="num">1Y</th><th class="num">3Y (CAGR)</th><th class="num">5Y (CAGR)</th></tr></thead><tbody>${A2.map(x=>`<tr><td style="text-align:left"><a href="#/mf/${esc(x.c)}">${esc(x.n)}</a><div class="k">${esc((x.k||'').split(' - ').pop())}</div></td><td class="num">${mfPc(x.y1)}</td><td class="num">${mfPc(x.y3)}</td><td class="num">${mfPc(x.y5)}</td></tr>`).join('')}</tbody></table></div></div><p class="mut" style="font-size:12px;margin:-4px 0 10px">Best ${A2.length} by 3-year return. Shows how the fund house has run its existing schemes.</p>`}
+    box.innerHTML=h;
   }catch(e){}
 }
 function fundResearch(){
