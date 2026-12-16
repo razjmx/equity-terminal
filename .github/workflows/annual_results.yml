@@ -1,6 +1,11 @@
 name: Annual results (all stocks)
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Test run: stock symbols separated by commas (leave empty for all stocks)"
+        required: false
+        default: ""
   schedule:
     - cron: "30 16 * * 0"   # Sundays 22:00 IST; stocks fetched in the last 20 days are skipped
 
@@ -22,6 +27,7 @@ jobs:
         continue-on-error: true
         env:
           ANNUAL_BUDGET_MIN: "240"
+          ANNUAL_ONLY: ${{ github.event.inputs.only }}
         run: python scripts/fetch_nse_annual.py
       - name: Commit data
         if: always()
