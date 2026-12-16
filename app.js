@@ -2444,6 +2444,10 @@ function nfoWire(out,NF){
   const S=nfoSplit(NF);
   t.querySelectorAll('button').forEach(x=>x.onclick=()=>{t.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===x));const up=x.dataset.t==='u';b.innerHTML=nfoRows(up?S.u:S.o,S.td,up);b.scrollTop=0});
 }
+function fundTbl(title,L,sub,n,id){
+  const row=x=>`<tr><td style="text-align:left"><a href="#/mf/${esc(x.c)}">${esc(x.n)}</a><div class="k">${sub(x)}</div></td><td class="num">${mfPc(x.y1)}</td><td class="num">${mfPc(x.y3)}</td><td class="num">${mfPc(x.y5)}</td></tr>`;
+  return `<div class="card" style="padding:0"><h3 style="margin:0;padding:14px 16px 8px">${title}</h3><div class="scroll"><table class="peer"><thead><tr><th style="text-align:left">Fund</th><th class="num">1Y</th><th class="num">3Y (CAGR)</th><th class="num">5Y (CAGR)</th></tr></thead><tbody id="${id}" data-n="${n}">${L.slice(0,n).map(row).join('')}</tbody></table></div>${L.length>n?`<div style="padding:8px 16px 12px"><button class="btn" data-more="${id}" style="cursor:pointer">Show all ${L.length}</button></div>`:''}</div>`
+}
 async function nfoPage(id){
   view.innerHTML='<div class="card"><p class="mut">Loading…</p></div>';
   const NF=await get('data/mf/nfo.json','json').catch(()=>null),r=NF&&NF.rows&&NF.rows.find(x=>String(x.id)===String(id));
@@ -2480,17 +2484,22 @@ async function nfoPage(id){
     const med=(a)=>{a=a.filter(v=>v!=null&&isFinite(v)).sort((x,y)=>x-y);if(!a.length)return null;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
     const st3=(k,v,sub)=>`<div class="stat"><div class="k">${k}</div><div class="sv">${v}</div>${sub?`<div class="k">${sub}</div>`:''}</div>`;
     const pcs=v=>v==null?'–':mfPc(v);
-    let h='';
+    let h='',top0=[],A0=[];
     if(C.length){
-      const w3=C.filter(x=>x.y3!=null),neg=w3.filter(x=>x.y3<0).length,top=C.slice().sort((a,b)=>(b.y3==null?-1e9:b.y3)-(a.y3==null?-1e9:a.y3)).filter(x=>x.y3!=null);
-      h+=`<div class="card"><h3>How the category has done <span class="tag">${esc(cat)}</span></h3><div class="stats" style="margin:0 0 6px">${st3('Funds in category',C.length,'direct plans')}${st3('Median 1Y return',pcs(med(C.map(x=>x.y1))))}${st3('Median 3Y CAGR',pcs(med(C.map(x=>x.y3))),w3.length+' funds with 3 years')}${st3('Median 5Y CAGR',pcs(med(C.map(x=>x.y5))))}${st3('Typical volatility',med(C.map(x=>x.vol))!=null?T.fmt(med(C.map(x=>x.vol)),1)+'%':'–','median, annualised')}${st3('Typical worst fall',med(C.map(x=>x.dd))!=null?T.fmt(med(C.map(x=>x.dd)),1)+'%':'–','median max drawdown')}</div><p class="mut" style="font-size:12px;margin:6px 0 0">A new fund has no track record of its own. These are the funds it will be compared with.</p></div>`;
-      const L=top.slice(0,8);
-      h+=`<div class="card" style="padding:0"><h3 style="margin:0;padding:14px 16px 8px">Top funds in this category by 3-year return</h3><div class="scroll"><table class="peer"><thead><tr><th style="text-align:left">Fund</th><th class="num">1Y</th><th class="num">3Y (CAGR)</th><th class="num">5Y (CAGR)</th></tr></thead><tbody>${L.map(x=>`<tr><td style="text-align:left"><a href="#/mf/${esc(x.c)}">${esc(x.n)}</a><div class="k">${esc((x.a||'').replace(/ Mutual Fund$/i,''))}</div></td><td class="num">${mfPc(x.y1)}</td><td class="num">${mfPc(x.y3)}</td><td class="num">${mfPc(x.y5)}</td></tr>`).join('')}</tbody></table></div></div>`;
+      const w3=C.filter(x=>x.y3!=null),by=w3.length?'y3':'y1',lab=by==='y3'?'3-year':'1-year';
+      const top=C.filter(x=>x[by]!=null).sort((a,b)=>b[by]-a[by]);
+      h+=`<div class="card"><h3>How the category has done <span class="tag">${esc(cat)}</span></h3><div class="stats" style="margin:0 0 6px">${st3('Funds in category',C.length,'direct plans')}${st3('Median 1Y return',pcs(med(C.map(x=>x.y1))))}${st3('Median 3Y CAGR',pcs(med(C.map(x=>x.y3))),w3.length+' funds with 3 years')}${st3('Median 5Y CAGR',pcs(med(C.map(x=>x.y5))))}${st3('Typical volatility',med(C.map(x=>x.vol))!=null?T.fmt(med(C.map(x=>x.vol)),1)+'%':'–','median, annualised')}${st3('Typical worst fall',med(C.map(x=>x.dd))!=null?T.fmt(med(C.map(x=>x.dd)),1)+'%':'–','median max drawdown')}</div><p class="mut" style="font-size:12px;margin:6px 0 0">A new fund has no track record of its own. These are the funds it will be compared with.${w3.length?'':' None of them has a 3-year record yet, so they are ranked by 1-year return.'}</p></div>`;
+      top0=top;
+      if(top.length)h+=fundTbl('Top funds in this category by '+lab+' return',top,r=>esc((r.a||'').replace(/ Mutual Fund$/i,'')),6,'topc');
     }
-    const an=(r.amc||'').trim().toLowerCase(),A=an?D.filter(x=>(x.a||'').trim().toLowerCase()===an&&x.y3!=null).sort((a,b)=>b.y3-a.y3):[];
-    if(A.length){const A2=A.slice(0,6);
-      h+=`<div class="card" style="padding:0"><h3 style="margin:0;padding:14px 16px 8px">Other funds from ${esc(amc||r.amc)} <span class="tag">${D.filter(x=>(x.a||'').trim().toLowerCase()===an).length} direct plans</span></h3><div class="scroll"><table class="peer"><thead><tr><th style="text-align:left">Fund</th><th class="num">1Y</th><th class="num">3Y (CAGR)</th><th class="num">5Y (CAGR)</th></tr></thead><tbody>${A2.map(x=>`<tr><td style="text-align:left"><a href="#/mf/${esc(x.c)}">${esc(x.n)}</a><div class="k">${esc((x.k||'').split(' - ').pop())}</div></td><td class="num">${mfPc(x.y1)}</td><td class="num">${mfPc(x.y3)}</td><td class="num">${mfPc(x.y5)}</td></tr>`).join('')}</tbody></table></div></div><p class="mut" style="font-size:12px;margin:-4px 0 10px">Best ${A2.length} by 3-year return. Shows how the fund house has run its existing schemes.</p>`}
+    const an=(r.amc||'').trim().toLowerCase(),AL=an?D.filter(x=>(x.a||'').trim().toLowerCase()===an):[],A=AL.filter(x=>x.y3!=null).sort((a,b)=>b.y3-a.y3);
+    A0=A;
+    if(A.length)h+=fundTbl('Other funds from '+(amc||r.amc)+' <span class="tag">'+AL.length+' direct plans, '+A.length+' with a 3-year record</span>',A,r=>esc((r.k||'').split(' - ').pop()),6,'amcf')+`<p class="mut" style="font-size:12px;margin:-4px 0 10px">Ranked by 3-year return. Shows how the fund house has run its existing schemes.</p>`;
     box.innerHTML=h;
+    const LISTS={topc:top0,amcf:A0};
+    box.querySelectorAll('[data-more]').forEach(bt=>bt.onclick=()=>{const id2=bt.dataset.more,tb=box.querySelector('#'+id2),L2=LISTS[id2]||[],open=bt.dataset.open==='1';
+      const row=x=>`<tr><td style="text-align:left"><a href="#/mf/${esc(x.c)}">${esc(x.n)}</a><div class="k">${id2==='amcf'?esc((x.k||'').split(' - ').pop()):esc((x.a||'').replace(/ Mutual Fund$/i,''))}</div></td><td class="num">${mfPc(x.y1)}</td><td class="num">${mfPc(x.y3)}</td><td class="num">${mfPc(x.y5)}</td></tr>`;
+      tb.innerHTML=L2.slice(0,open?6:L2.length).map(row).join('');bt.dataset.open=open?'0':'1';bt.textContent=open?'Show all '+L2.length:'Show fewer'});
   }catch(e){}
 }
 function fundResearch(){
