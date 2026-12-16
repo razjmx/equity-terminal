@@ -3494,7 +3494,7 @@ async function annualAugment(s,y){
     const win=i=>{if(i<3)return null;const w=Q.slice(i-3,i+1);for(let k=1;k<4;k++){const g=days(w[k].d,w[k-1].d);if(g<80||g>100)return null}return w};
     const sum=(w,k)=>w.every(x=>x[k]!=null)?w.reduce((a,x)=>a+x[k],0)*1e5:null;
     const val=w=>{const o={},rev=sum(w,'rev'),exp=sum(w,'exp'),fin=sum(w,'fin'),dep=sum(w,'dep'),eb=sum(w,'ebitda'),pbt=sum(w,'pbt'),cg=sum(w,'cogs');
-      o['EPS']=w.every(x=>x.eps!=null)?+w.reduce((a,x)=>a+x.eps,0).toFixed(2):null;o['PBT']=pbt;o['Tax']=sum(w,'tax');o['PAT']=sum(w,'pat');
+      o['EPS']=w.every(x=>x.eps!=null)?+w.reduce((a,x)=>a+x.eps,0).toFixed(2):null;o['PBT']=pbt!=null?pbt:(bank&&[sum(w,'nii'),sum(w,'oth'),sum(w,'opx'),sum(w,'prov')].every(v=>v!=null)?sum(w,'nii')+sum(w,'oth')-sum(w,'opx')-sum(w,'prov'):null);o['Tax']=sum(w,'tax');o['PAT']=sum(w,'pat');
       if(bank){o['Interest earned']=rev;o['Interest expended']=fin;o['Net interest income']=sum(w,'nii');o['Other income']=sum(w,'oth');o['Operating expenses']=sum(w,'opx');o['Provisions']=sum(w,'prov')}
       else{o['Revenue']=rev;o['Expenses']=exp!=null&&fin!=null&&dep!=null?exp-fin-dep:null;o['Operating profit']=eb;o['Interest expense']=fin;o['Depreciation']=dep;
         o['Other income and exceptional items (net)']=pbt!=null&&eb!=null&&fin!=null&&dep!=null?pbt-(eb-dep-fin):null;o['Gross profit']=cg!=null&&cg>0&&rev!=null?rev-cg:null}
