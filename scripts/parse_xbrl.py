@@ -33,9 +33,10 @@ def contexts(root):
     return out
 
 
-def pick_quarter(ctx, want_end=None):
-    """ids of the 3-month, dimension-free contexts that end on the quarter end (want_end if given, else the latest such end)"""
-    q = {i: v for i, v in ctx.items() if v[0] and v[1] and not v[2] and 80 <= (v[1] - v[0]).days <= 100}
+def pick_quarter(ctx, want_end=None, annual=False):
+    """ids of the 3-month (annual: 12-month), dimension-free contexts that end on the period end (want_end if given, else the latest such end)"""
+    lo, hi = (350, 380) if annual else (80, 100)
+    q = {i: v for i, v in ctx.items() if v[0] and v[1] and not v[2] and lo <= (v[1] - v[0]).days <= hi}
     if not q: return set(), None
     ends = sorted({v[1] for v in q.values()})
     end = None
@@ -69,10 +70,20 @@ def _first(f, *names):
 def _lk(v): return None if v is None else round(v / LAKH, 2)
 
 
-def parse(xml_bytes, want_end=None):
+def nature(root):
+    """'consolidated' or 'standalone' as the company states it inside the file, or None"""
+    for el in root.iter():
+        if _local(el.tag) == "NatureOfReportStandaloneConsolidated":
+            t = (el.text or "").strip().lower()
+            if t.startswith("cons"): return "consolidated"
+            if t.startswith("stand"): return "standalone"
+    return None
+
+
+def parse(xml_bytes, want_end=None, annual=False):
     root = ET.fromstring(xml_bytes)
     ctx = contexts(root)
-    ids, end = pick_quarter(ctx, want_end)
+    ids, end = pick_quarter(ctx, want_end, annual)
     if not ids: return None
     f = facts(root, ids)
     bank = "InterestEarned" in f
@@ -105,6 +116,7 @@ def parse(xml_bytes, want_end=None):
         # EBITDA before other income: revenue less all operating costs (total expenses without finance costs and depreciation)
         out["ebitda"] = _lk(rev - (exp - fin - dep))
     out = {k: v for k, v in out.items() if v is not None}
+    if annual: out["nature"] = nature(root)
     return out if (out.get("pbt") is not None or out.get("pat") is not None or out.get("inc") is not None) else None
 
 
