@@ -1409,8 +1409,8 @@ async function marketData(only){
       const legend=sr=>`<div class="k">${sr.map(s=>`<span style="color:${s.c}">■</span> ${s.n}`).join(' &nbsp; ')}</div>`;
       const xl=(a,b)=>`<text x="2" y="${H+14}" font-size="15" fill="currentColor" opacity=".6">${dfmt(a)}</text><text x="${W-2}" y="${H+14}" font-size="15" text-anchor="end" fill="currentColor" opacity=".6">${dfmt(b)}</text>`;
       const barChart=(sr,title)=>{
-        const last=R.slice(-NR),mx=Math.max(1,...last.flatMap(r=>sr.map(s=>Math.abs(s.f(r)||0)))),bw=W/last.length,w=(bw-4)/sr.length;
-        const bars=last.map((r,i)=>sr.map((s,j)=>{const v=s.f(r)||0,hh=Math.abs(v)/mx*(H/2-6),y=v>=0?H/2-hh:H/2;return `<rect x="${(i*bw+2+j*w).toFixed(1)}" y="${y.toFixed(1)}" width="${(w-1).toFixed(1)}" height="${hh.toFixed(1)}" fill="${s.c}"><title>${dfmt(r.d)}: ${s.n} ${cr(v)}</title></rect>`}).join('')).join('');
+        const last=R.slice(-NR),mx=Math.max(1,...last.flatMap(r=>sr.map(s=>Math.abs(s.f(r)||0)))),bw=W/last.length,gp=bw>8?4:bw*0.2,w=(bw-gp)/sr.length;
+        const bars=last.map((r,i)=>sr.map((s,j)=>{const v=s.f(r)||0,hh=Math.abs(v)/mx*(H/2-6),y=v>=0?H/2-hh:H/2;return `<rect x="${(i*bw+gp/2+j*w).toFixed(2)}" y="${y.toFixed(1)}" width="${Math.max(w-(bw>8?1:0.3),0.6).toFixed(2)}" height="${hh.toFixed(1)}" fill="${s.c}"><title>${dfmt(r.d)}: ${s.n} ${cr(v)}</title></rect>`}).join('')).join('');
         return `<div class="card"><h3>${title}, last ${last.length} days</h3><svg viewBox="0 0 ${W} ${H+20}" style="width:100%;height:auto" role="img" aria-label="${title}"><line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="currentColor" opacity=".25"/>${bars}${xl(last[0].d,last[last.length-1].d)}</svg>${legend(sr)}</div>`};
       const lineChart=(sr,title)=>{
         if(n0<2)return `<div class="card"><h3>${title}</h3><p class="mut" style="margin:0">Needs at least two days of data. It fills in as days are stored.</p></div>`;
