@@ -2,16 +2,17 @@
  "symbol": "MOLBIO",
  "latest_fy": "2026-03-31",
  "status": "ok",
- "reliability": "indicative",
- "price": 1414.9,
- "fair_value": 356.8,
- "fair_low": 278.0,
- "fair_high": 466.8,
- "upside_pct": -74.8,
+ "reliability": "low confidence",
+ "price": 1440.2,
+ "fair_value": 356.5,
+ "fair_low": 277.8,
+ "fair_high": 466.4,
+ "upside_pct": -75.2,
  "flags": [
   "growth clamped: 2-year 31.4% to 30%",
   "growth gap: 2-year growth differs from 3-year CAGR (63.7%) by over 10 points",
-  "beta: defaulted to 1.0 (short price history)"
+  "beta: defaulted to 1.0 (short price history)",
+  "far from price: model value is 25% of the market price"
  ],
  "assumptions": {
   "rf_pct": 7.2,
@@ -124,14 +125,14 @@
   "pv_share_of_ev_pct": 101.1
  },
  "bridge_cr": {
-  "enterprise_value": 3913.0,
+  "enterprise_value": 3910.0,
   "debt": 450.0,
   "cash": 371.0,
   "investments": 67.0,
   "minority": 139.0,
-  "equity_value": 3761.0,
+  "equity_value": 3758.0,
   "shares_cr": 11.524,
-  "market_cap": 16305.0
+  "market_cap": 16597.0
  },
  "sensitivity": {
   "wacc_pct": [
@@ -150,45 +151,45 @@
   ],
   "fair_value": [
    [
-    551.9,
-    586.9,
-    629.2,
-    681.4,
-    747.7
+    551.4,
+    586.4,
+    628.6,
+    680.7,
+    746.9
    ],
    [
-    424.2,
-    443.9,
-    466.8,
-    493.9,
-    526.4
+    423.9,
+    443.6,
+    466.4,
+    493.4,
+    525.9
    ],
    [
-    332.8,
-    344.1,
-    356.8,
-    371.2,
-    388.0
+    332.6,
+    343.8,
+    356.5,
+    370.9,
+    387.7
    ],
    [
-    264.7,
-    271.0,
-    278.0,
-    285.6,
-    294.2
+    264.5,
+    270.8,
+    277.8,
+    285.4,
+    294.0
    ],
    [
-    212.5,
-    215.8,
-    219.3,
-    223.0,
-    227.1
+    212.3,
+    215.6,
+    219.1,
+    222.9,
+    226.9
    ]
   ]
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 44.2,
+  "implied_ebit_margin_pct": 44.9,
   "implied_discount_rate_pct": 8.9,
   "implied_rate_note": "",
   "note": "growth outside -10% to 60%"
@@ -199,7 +200,7 @@
   "tax": 0.25,
   "s2c": 1.0711298338045547,
   "g1": 0.3,
-  "wacc": 0.13026742828950202,
+  "wacc": 0.130297060806085,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,

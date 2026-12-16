@@ -3,16 +3,16 @@
  "latest_fy": "2026-03-31",
  "status": "ok",
  "reliability": "low confidence",
- "price": 46.22,
- "fair_value": 10.0,
+ "price": 47.8,
+ "fair_value": 9.9,
  "fair_low": 8.6,
- "fair_high": 11.7,
- "upside_pct": -78.4,
+ "fair_high": 11.6,
+ "upside_pct": -79.2,
  "flags": [
   "growth path: first-year growth below terminal growth (path rises)",
   "beta: defaulted to 1.0 (short price history)",
   "low return: ROIC 6.1% below WACC 12.3%",
-  "far from price: model value is 22% of the market price"
+  "far from price: model value is 21% of the market price"
  ],
  "assumptions": {
   "rf_pct": 7.2,
@@ -21,7 +21,7 @@
   "beta_used": 1.0,
   "beta_weeks": 17,
   "cost_of_equity_pct": 13.2,
-  "wacc_pct": 12.27,
+  "wacc_pct": 12.3,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -122,7 +122,7 @@
  "terminal": {
   "roic_pct": 12.3,
   "fcff_cr": 9.0,
-  "pv_share_of_ev_pct": 58.1
+  "pv_share_of_ev_pct": 58.0
  },
  "bridge_cr": {
   "enterprise_value": 88.0,
@@ -132,15 +132,15 @@
   "minority": 0.0,
   "equity_value": 62.0,
   "shares_cr": 6.839,
-  "market_cap": 316.0
+  "market_cap": 327.0
  },
  "sensitivity": {
   "wacc_pct": [
-   10.27,
-   11.27,
-   12.27,
-   13.27,
-   14.27
+   10.3,
+   11.3,
+   12.3,
+   13.3,
+   14.3
   ],
   "terminal_growth_pct": [
    5.5,
@@ -151,37 +151,37 @@
   ],
   "fair_value": [
    [
-    13.9,
     13.8,
     13.7,
+    13.7,
     13.6,
-    13.6
+    13.5
    ],
    [
-    11.9,
     11.8,
     11.7,
     11.6,
-    11.5
+    11.5,
+    11.4
    ],
    [
     10.2,
     10.1,
-    10.0,
     9.9,
-    9.8
+    9.8,
+    9.7
    ],
    [
-    8.9,
+    8.8,
     8.7,
     8.6,
     8.5,
-    8.4
+    8.3
    ],
    [
     7.7,
     7.6,
-    7.5,
+    7.4,
     7.3,
     7.2
    ]
@@ -189,7 +189,7 @@
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 17.2,
+  "implied_ebit_margin_pct": 17.6,
   "implied_discount_rate_pct": null,
   "implied_rate_note": "below 8.6%",
   "note": "growth outside -10% to 60%"
@@ -200,7 +200,7 @@
   "tax": 0.25,
   "s2c": 1.172732862142455,
   "g1": 0.020430926741966893,
-  "wacc": 0.12270822174174685,
+  "wacc": 0.12297236833925852,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
