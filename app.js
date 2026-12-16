@@ -3296,12 +3296,12 @@ function shareholdingHtml(st,sh){
   return h||'<div class="card"><p class="mut">Shareholding data is not available for this stock yet.</p></div>';
 }
 // quarterly P&L from NSE's own filings (data/nsefin): the latest 8 quarters the company has filed, with no gaps. NSE's summary carries total income, pre-tax profit, net profit and EPS; Yahoo's table (more lines, fewer quarters) stays below it
-async function nseTable(s){
-  await epsSeries(s).catch(()=>null);
-  const nm=s.replace(/&/g,'_'),nf=await get(`data/nsefin/${nm}.json`,'json');if(!nf||!nf.q||nf.q.length<2)return null;
+async function nseTable(s,ann){
+  if(!ann)await epsSeries(s).catch(()=>null);
+  const nm=s.replace(/&/g,'_'),nf=await get(ann?`data/nsefin_a/${nm}.json`:`data/nsefin/${nm}.json`,'json');if(!nf||!nf.q||nf.q.length<2)return null;
   const mult=nf.unit==='lakh'?1e5:nf.unit==='cr'?1e7:0;if(!mult)return null;
-  const xf=await get(`data/nsefin_x/${nm}.json`,'json'),xm={};if(xf&&xf.q)xf.q.forEach(x=>xm[x.d]=x);
-  const ea={};(nf._adj||[]).forEach(x=>ea[x.d]=x.eps);
+  const xf=ann?nf:await get(`data/nsefin_x/${nm}.json`,'json'),xm={};if(xf&&xf.q)xf.q.forEach(x=>xm[x.d]=x);
+  const ea={};if(!ann)(nf._adj||[]).forEach(x=>ea[x.d]=x.eps);
   const q=nf.q.slice(-8),dates=q.map(x=>x.d),X=q.map(x=>xm[x.d]||null),nx=X.filter(Boolean).length,bank=X.filter(x=>x&&x.kind==='bank').length>nx/2;
   const pick=(k,nk)=>q.map((x,i)=>X[i]&&X[i][k]!=null?X[i][k]*mult:(nk&&x[nk]!=null?x[nk]*mult:null));
   const yoy=vals=>vals.map((v,i)=>{const j=dates.findIndex(d=>{const gp=(new Date(dates[i])-new Date(d))/864e5;return gp>335&&gp<395});return j>=0&&vals[j]>0&&v!=null?(v/vals[j]-1)*100:null});
@@ -3333,7 +3333,8 @@ async function nseTable(s){
   }
   grow=[];
   const tb2=rows2&&rows2.length?{dates,rows:rows2,keyset:[],grow:[]}:null;
-  return {tb:{dates,rows,keyset,grow},tb2,basis:nf.basis||'',n:q.length,full:!!nx,note};
+  if(ann)note=note.replace(/quarter/g,'year')+' EPS is as reported for each year, so years before a bonus issue or split are not adjusted.';
+  return {tb:{dates,rows,keyset,grow},tb2,basis:nf.basis||'',n:q.length,full:!!nx,note,ann:!!ann};
 }
 
 // Annual Profit & Loss in the same layout as the NSE quarterly table, built from Yahoo Finance's annual statements.
@@ -3392,11 +3393,11 @@ async function finTabs(s){
     const map={pl:['annual_income','quarterly_income'],bs:['annual_balance','quarterly_balance'],cf:['annual_cashflow','quarterly_cashflow']}[kind];
     let tb=st[map[pc==='q'?1:0]];
     let nse=null;if(kind==='pl'&&pc==='q'){try{nse=await nseTable(s)}catch(e){}}
-    if(kind==='pl'&&pc==='a'){try{nse=yahooPL(st,(D.met[s]||{}).type==='financial')}catch(e){}}
+    if(kind==='pl'&&pc==='a'){try{nse=await nseTable(s,true)}catch(e){}if(!nse){try{nse=yahooPL(st,(D.met[s]||{}).type==='financial')}catch(e){}}}
     const title={pl:'Profit & Loss',bs:'Balance Sheet',cf:'Cash Flow'}[kind];
     body.innerHTML=`<div class="fbar"><div class="seg" id="fper"><button data-p="annual" class="${FS.per==='annual'?'on':''}">Annual</button><button data-p="quarterly" class="${FS.per==='quarterly'?'on':''}">${kind==='pl'?'Quarterly':'Half-yearly'}</button></div>
       <div class="seg" id="funit"><button data-u="cr" class="${FS.unit==='cr'?'on':''}">₹ Crore</button><button data-u="mn" class="${FS.unit==='mn'?'on':''}">₹ Million</button></div>
-      <label class="chk"><input type="checkbox" id="fkey" ${FS.keyonly?'checked':''}> Key lines only</label><span class="mut" style="margin-left:auto;font-size:12px">${esc(title)} · ${FS.unit==='mn'?'₹ million':'₹ crore'} · ${nse?(nse.src==='yahoo'?'Yahoo Finance annual, same layout · updated '+esc(st.fetched||''):'NSE filings, '+esc(nse.basis)+', latest '+nse.n+' quarters'):'Yahoo Finance · updated '+esc(st.fetched||'')}</span></div>${pc==='q'&&kind!=='pl'?'<p class="mut" style="max-width:1040px;margin:0 auto 10px;font-size:12px">Indian companies publish the balance sheet and cash flow twice a year (March and September), so this view is half-yearly. Only the Profit & Loss is reported every quarter. Cash flow in the September column normally covers the first six months only.</p>':''}${nse?stmtTable(nse.tb,'pl',pc)+'<p class="mut" style="max-width:1040px;margin:8px auto 10px;font-size:12px">'+(nse.src==='yahoo'?'Source: Yahoo Finance annual statements. ':'Source: the company\'s own results filed with NSE, '+esc(nse.basis)+'. ')+esc(nse.note)+'</p><details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600">More lines (cost breakup, total income, other detail)</summary>'+(nse.tb2?stmtTable(nse.tb2,'pl',pc):'')+'</details>':stmtTable(tb,kind,pc)}${kind==='pl'&&((D.met[s]||{}).type==='financial')?'<p class="mut" style="max-width:1040px;margin:10px auto 0;font-size:12px">For lenders, Yahoo Finance\'s <b>Total Revenue</b> can leave out part of fee and assignment income, so it may be lower than the total income in the company\'s own results or on other sites. Pre-tax income and net income are reported in full and are the better lines to compare.</p>':''}`;
+      <label class="chk"><input type="checkbox" id="fkey" ${FS.keyonly?'checked':''}> Key lines only</label><span class="mut" style="margin-left:auto;font-size:12px">${esc(title)} · ${FS.unit==='mn'?'₹ million':'₹ crore'} · ${nse?(nse.src==='yahoo'?'Yahoo Finance annual, same layout · updated '+esc(st.fetched||''):'NSE filings, '+esc(nse.basis)+', latest '+nse.n+(nse.ann?' years':' quarters')):'Yahoo Finance · updated '+esc(st.fetched||'')}</span></div>${pc==='q'&&kind!=='pl'?'<p class="mut" style="max-width:1040px;margin:0 auto 10px;font-size:12px">Indian companies publish the balance sheet and cash flow twice a year (March and September), so this view is half-yearly. Only the Profit & Loss is reported every quarter. Cash flow in the September column normally covers the first six months only.</p>':''}${nse?stmtTable(nse.tb,'pl',pc)+'<p class="mut" style="max-width:1040px;margin:8px auto 10px;font-size:12px">'+(nse.src==='yahoo'?'Source: Yahoo Finance annual statements. ':'Source: the company\'s own results filed with NSE, '+esc(nse.basis)+'. ')+esc(nse.note)+'</p><details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600">More lines (cost breakup, total income, other detail)</summary>'+(nse.tb2?stmtTable(nse.tb2,'pl',pc):'')+'</details>':stmtTable(tb,kind,pc)}${kind==='pl'&&((D.met[s]||{}).type==='financial')?'<p class="mut" style="max-width:1040px;margin:10px auto 0;font-size:12px">For lenders, Yahoo Finance\'s <b>Total Revenue</b> can leave out part of fee and assignment income, so it may be lower than the total income in the company\'s own results or on other sites. Pre-tax income and net income are reported in full and are the better lines to compare.</p>':''}`;
     $('#fper').querySelectorAll('button').forEach(b=>b.onclick=()=>{FS.per=b.dataset.p;draw()});
     $('#funit').querySelectorAll('button').forEach(b=>b.onclick=()=>{FS.unit=b.dataset.u;draw()});
     $('#fkey').onchange=e=>{FS.keyonly=e.target.checked;draw()};
