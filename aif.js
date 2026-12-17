@@ -732,6 +732,7 @@ function reapplyLocal(){try{var v=localStorage.getItem('tl_aif_pc');if(v)st.B.se
 /* ---------- copy / paste ---------- */
 function onCopy(e){
   if(st.ed||document.activeElement!==st.sc)return;
+  if(!st.V.S.input)return;      // calculated sheets: the browser copies the text you dragged over
   var V=st.V,q=rng(V),lines=[];
   for(var r=q.r1;r<=q.r2;r++){if(V.idx[r]<0)continue;var l=[];for(var c=q.c1;c<=q.c2;c++)l.push(cellText(V,r,c).replace(/\t|\r?\n/g,' '));lines.push(l.join('\t'))}
   e.clipboardData.setData('text/plain',lines.join('\n'));e.preventDefault();
@@ -768,6 +769,7 @@ function wire(){
   sc.addEventListener('mousedown',function(e){
     var fb=e.target.closest('.xfb');if(fb){e.preventDefault();openFilter(st.V,+fb.dataset.fc,fb);return}
     if(e.target.closest('.xed,.xdd'))return;
+    if(!st.V.S.input&&!e.target.closest('.xda,.xfb'))return;   // calculated sheets: normal text selection
     var da=e.target.closest('.xda');if(da){e.preventDefault();var dt=da.closest('td[data-r]');if(dt)startEdit(st.V,+dt.dataset.r,+dt.dataset.c);return}
     var td=e.target.closest('td[data-r]');if(!td){return}
     if(st.ed)endEdit(true);closePop();
@@ -814,6 +816,7 @@ function show(name){
   document.getElementById('aiftabs').innerHTML=tabsHtml(name);
   document.getElementById('aifhint').textContent=hintFor(V);
   if(!V.init){V.init=1;if(V.S.input){var hr=HEAD[name]||1,cc=1;while(cc<=V.cols&&!editable(V,hr+1,cc))cc++;if(cc<=V.cols)V.sel={r1:hr+1,c1:cc,r2:hr+1,c2:cc,ar:hr+1,ac:cc}}}
+  st.sc.classList.toggle('xtxt',!V.S.input);
   layout(V);st.sc.scrollTop=V.sy||0;st.sc.scrollLeft=V.sx||0;draw(V,true);status();
   st.sc.focus({preventScroll:true});
 }
