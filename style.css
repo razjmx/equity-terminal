@@ -1173,3 +1173,6 @@ th[data-ts=desc]::after{content:" \25BC";font-size:9px;color:var(--brand)}th[dat
 
 /* Universe: ten return columns (1D to 5Y) */
 .unv{min-width:1800px}
+.pnote{margin-top:12px;padding-top:10px;border-top:1px solid var(--b);font-size:12px;color:var(--m)}
+.pricerow{flex-wrap:nowrap}.pricerow>div:first-child{white-space:nowrap}
+@media(max-width:1100px){.pricerow{flex-wrap:wrap}}
