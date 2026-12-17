@@ -1792,18 +1792,18 @@ async function universePage(){
   const [U,IX]=await Promise.all([get('data/mf/universe.json','json').catch(()=>null),get('data/mf/index.json','json').catch(()=>null)]);
   if(!U||!U.groups){view.innerHTML='<div class="card"><h3 style="margin-top:0">Universe</h3><p class="mut">The universe file (<code>data/mf/universe.json</code>) is not uploaded yet.</p></div>';return}
   const by={};if(IX&&IX.rows)IX.rows.forEach(r=>{if(r.p==='D')by[r.c]=r});
-  const f2=v=>v==null?'–':T.fmt(v,2),NC=3+U.cols.length+3,W=[9.5,19,14].concat(U.cols.map(c=>/gold/i.test(c)?5.8:/reit/i.test(c)?6:/equity/i.test(c)?4.6:4.2),[5.3,5.3,5.3]);
-  const cg='<colgroup>'+W.map(w=>`<col style="width:${w}%">`).join('')+'</colgroup>',hd=`<thead><tr><th>Category</th><th>Scheme</th><th>Remarks</th>${U.cols.map(c=>`<th>${esc(c)}</th>`).join('')}<th>1Y</th><th>3Y</th><th>5Y</th></tr></thead>`;
+  const f2=v=>v==null?'–':T.fmt(v,2),RP=[['1D','d1'],['1W','w1'],['1M','r1'],['3M','r3'],['6M','r6'],['1Y','y1'],['2Y','y2'],['3Y','y3'],['4Y','y4'],['5Y','y5']],NC=3+U.cols.length+RP.length,W=[7,14,11].concat(U.cols.map(c=>/gold/i.test(c)?4.6:/reit/i.test(c)?4.8:/equity/i.test(c)?3.6:3.3),RP.map(()=>3.5));
+  const cg='<colgroup>'+W.map(w=>`<col style="width:${w}%">`).join('')+'</colgroup>',hd=`<thead><tr><th>Category</th><th>Scheme</th><th>Remarks</th>${U.cols.map(c=>`<th>${esc(c)}</th>`).join('')}${RP.map(x=>`<th>${x[0]}</th>`).join('')}</tr></thead>`;
   let total=0;
   const secs=U.groups.map((g,gi)=>{let body='',n=0;
     g.cats.forEach(c=>{c.funds.forEach((f,fi)=>{const r=f.c?by[f.c]:null;
         if(f.none){body+=`<tr><td class="mut" colspan="${NC}"><i>${esc(f.n)}</i></td></tr>`;return}
         n++;const nm=f.c?`<a class="link" href="#/mf/${esc(f.c)}">${esc(f.n)}</a>`:esc(f.n);
-        body+=`<tr${fi===0?' class="ucs"':''}><td class="ucat">${fi===0?esc(c.cat||''):''}</td><td>${nm}</td><td class="urem">${esc(f.rem||'')}</td>${f.v.map(v=>`<td>${f2(v)}</td>`).join('')}<td>${r?mfPc(r.y1):'–'}</td><td>${r?mfPc(r.y3):'–'}</td><td>${r?mfPc(r.y5):'–'}</td></tr>`})});
+        body+=`<tr${fi===0?' class="ucs"':''}><td class="ucat">${fi===0?esc(c.cat||''):''}</td><td>${nm}</td><td class="urem">${esc(f.rem||'')}</td>${f.v.map(v=>`<td>${f2(v)}</td>`).join('')}${RP.map(x=>`<td>${r?mfPc(r[x[1]]):'–'}</td>`).join('')}</tr>`})});
     total+=n;
     const note=/refer note/i.test(g.asset)?(U.notes||[]).map((t,i)=>`<p class="mut" style="font-size:12px;margin:10px 0 0"><b>Note ${i+1}:</b> ${esc(t)}</p>`).join(''):'';
     return `<div class="card" style="margin-top:16px"><h3 style="margin-top:0">${esc(g.asset)}<span class="mut" style="font-weight:400;font-size:13px;margin-left:10px">${n?n+' scheme'+(n>1?'s':''):'no fund as of now'}</span></h3><div class="uwrap"><div class="uscr"><table class="unv">${cg}${hd}<tbody>${body}</tbody></table></div><div class="usb"><button class="ub uL" type="button" aria-label="Scroll left">&#9664;</button><div class="ubt"><div class="ubh"></div></div><button class="ub uR" type="button" aria-label="Scroll right">&#9654;</button></div></div>${note}</div>`}).join('');
-  view.innerHTML=`<div class="card"><h3 style="margin-top:0;font-size:22px">Universe</h3><p class="mut" style="margin:6px 0 0">${total} schemes · portfolio breakup as of ${esc(U.asof||'')}. Breakup columns are as given in the universe file (% of the scheme). 1Y, 3Y and 5Y are the direct plan's returns (CAGR beyond 1 year) from our fund data${IX&&IX.at?', as on '+esc(IX.at):''}. Click a scheme to open its fund page. Internal use only.</p></div>${secs}`;
+  view.innerHTML=`<div class="card"><h3 style="margin-top:0;font-size:22px">Universe</h3><p class="mut" style="margin:6px 0 0">Internal use only.</p></div>${secs}`;
   // scroll bar line under each table: the left arrow shows only when there is more to the left, the right arrow only when there is more to the right
   const ws=[...document.querySelectorAll('.uwrap')],ups=[];
   ws.forEach(w=>{const sc=w.querySelector('.uscr'),bar=w.querySelector('.usb'),tr=w.querySelector('.ubt'),th=w.querySelector('.ubh'),L=w.querySelector('.uL'),R=w.querySelector('.uR');
