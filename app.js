@@ -1787,24 +1787,32 @@ const MSC_PRESETS=[
   ['Lower-risk equity',{grp:'Equity',f:{vol:'14',y3:'12'}}],
   ['Steady debt funds',{grp:'Debt',f:{vol:'3',y1:'6'}}]];
 // MF universe: the internal fund list with its portfolio breakup (data/mf/universe.json), linked to our fund pages with live returns
+let UNS={tab:0};
 async function universePage(){
   view.innerHTML='<div class="card"><p class="mut" style="margin:0">Loading the fund universe…</p></div>';
   const [U,IX]=await Promise.all([get('data/mf/universe.json','json').catch(()=>null),get('data/mf/index.json','json').catch(()=>null)]);
   if(!U||!U.groups){view.innerHTML='<div class="card"><h3 style="margin-top:0">Universe</h3><p class="mut">The universe file (<code>data/mf/universe.json</code>) is not uploaded yet.</p></div>';return}
   const by={};if(IX&&IX.rows)IX.rows.forEach(r=>{if(r.p==='D')by[r.c]=r});
-  const f2=v=>v==null?'–':T.fmt(v,2),NC=2+U.cols.length+3;let n=0,body='';
-  U.groups.forEach(g=>{body+=`<tr class="ug"><td colspan="${NC}">${esc(g.asset)}</td></tr>`;
+  const f2=v=>v==null?'–':T.fmt(v,2),NC=2+U.cols.length+3,lab=g=>g.asset.replace(/\s*\(Refer Note\)\s*/i,'').trim();
+  if(!(UNS.tab>=0&&UNS.tab<U.groups.length))UNS.tab=0;
+  const count=g=>g.cats.reduce((a,c)=>a+c.funds.filter(f=>!f.none).length,0);
+  const draw=()=>{
+    const g=U.groups[UNS.tab];let body='';
     g.cats.forEach(c=>{if(c.cat)body+=`<tr class="uc"><td colspan="${NC}">${esc(c.cat)}</td></tr>`;
-      c.funds.forEach(f=>{const r=f.c?by[f.c]:null;if(!f.none)n++;
-        const nm=f.c?`<a class="link" href="#/mf/${esc(f.c)}">${esc(f.n)}</a>`:esc(f.n);
+      c.funds.forEach(f=>{const r=f.c?by[f.c]:null;
         if(f.none){body+=`<tr><td class="mut" colspan="${NC}"><i>${esc(f.n)}</i></td></tr>`;return}
-        body+=`<tr><td>${nm}</td><td class="urem">${esc(f.rem||'')}</td>${f.v.map(v=>`<td>${f2(v)}</td>`).join('')}<td>${r?mfPc(r.y1):'–'}</td><td>${r?mfPc(r.y3):'–'}</td><td>${r?mfPc(r.y5):'–'}</td></tr>`})})});
-  view.innerHTML=`<div class="card"><h3 style="margin-top:0">Universe<span class="mut" style="font-weight:400;font-size:13px;margin-left:10px">${n} schemes · portfolio breakup as of ${esc(U.asof||'')}</span></h3>
-    <div style="overflow-x:auto"><table class="unv"><thead><tr><th>Scheme</th><th>Remarks</th>${U.cols.map(c=>`<th>${esc(c)}</th>`).join('')}<th>1Y</th><th>3Y</th><th>5Y</th></tr></thead><tbody>${body}</tbody></table></div>
-    ${(U.notes||[]).map((t,i)=>`<p class="mut" style="font-size:12px;margin:12px 0 0"><b>Note ${i+1}:</b> ${esc(t)}</p>`).join('')}
-    <p class="mut" style="font-size:12px;margin:8px 0 0">Breakup columns are as given in the universe file (% of the scheme). 1Y, 3Y and 5Y are the direct plan's returns (CAGR beyond 1 year) from our fund data${IX&&IX.at?', as on '+esc(IX.at):''}. Click a scheme to open its fund page. Internal use only.</p></div>`;
+        const nm=f.c?`<a class="link" href="#/mf/${esc(f.c)}">${esc(f.n)}</a>`:esc(f.n);
+        body+=`<tr><td>${nm}</td><td class="urem">${esc(f.rem||'')}</td>${f.v.map(v=>`<td>${f2(v)}</td>`).join('')}<td>${r?mfPc(r.y1):'–'}</td><td>${r?mfPc(r.y3):'–'}</td><td>${r?mfPc(r.y5):'–'}</td></tr>`})});
+    const note=/refer note/i.test(g.asset)?(U.notes||[]).map((t,i)=>`<p class="mut" style="font-size:12px;margin:12px 0 0"><b>Note ${i+1}:</b> ${esc(t)}</p>`).join(''):'';
+    $('#unbody').innerHTML=`<div style="overflow-x:auto"><table class="unv"><thead><tr><th>Scheme</th><th>Remarks</th>${U.cols.map(c=>`<th>${esc(c)}</th>`).join('')}<th>1Y</th><th>3Y</th><th>5Y</th></tr></thead><tbody>${body}</tbody></table></div>${note}
+      <p class="mut" style="font-size:12px;margin:8px 0 0">Portfolio breakup as of ${esc(U.asof||'')}, as given in the universe file (% of the scheme). 1Y, 3Y and 5Y are the direct plan's returns (CAGR beyond 1 year) from our fund data${IX&&IX.at?', as on '+esc(IX.at):''}. Click a scheme to open its fund page. Internal use only.</p>`;
+    document.querySelectorAll('#untabs button').forEach(b=>b.classList.toggle('on',+b.dataset.i===UNS.tab));
+  };
+  view.innerHTML=`<div class="card"><h3 style="margin-top:0">Universe<span class="mut" style="font-weight:400;font-size:13px;margin-left:10px">${U.groups.reduce((a,g)=>a+count(g),0)} schemes · portfolio breakup as of ${esc(U.asof||'')}</span></h3>
+    <div class="subtabs" id="untabs">${U.groups.map((g,i)=>`<button data-i="${i}" class="${i===UNS.tab?'on':''}">${esc(lab(g))}</button>`).join('')}</div><div id="unbody"></div></div>`;
+  document.querySelectorAll('#untabs button').forEach(b=>b.onclick=()=>{UNS.tab=+b.dataset.i;draw()});
+  draw();
 }
-
 async function mfScreener(){
   view.innerHTML=SKEL;
   const [IX,X,RK0]=await Promise.all([get('data/mf/index.json','json'),get('data/mf/extra.json','json'),get('data/mf/risk.json','json')]);
