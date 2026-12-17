@@ -524,8 +524,17 @@ function draw(V,force){
   paintSel(V);
 }
 function cellEl(r,c){return st.box.querySelector('td[data-r="'+r+'"][data-c="'+c+'"]')}
+function paintArrows(V){
+  var s=V.sel,r1=Math.min(s.r1,s.r2),r2=Math.max(s.r1,s.r2),c1=Math.min(s.c1,s.c2),c2=Math.max(s.c1,s.c2),i;
+  var oldb=st.box.querySelectorAll('.xda');for(i=0;i<oldb.length;i++)oldb[i].remove();
+  var arr=[];if(V.touched&&r1===r2&&c1===c2&&editable(V,s.ar,s.ac)&&dvFor(V,s.ar,s.ac))arr.push([s.ar,s.ac]);
+  if(V.name==='Product Card'&&!(arr.length&&arr[0][0]===4&&arr[0][1]===3))arr.push([4,3]);   // the product picker always shows its arrow
+  if(!st.ed)for(var ai=0;ai<arr.length;ai++){var at=cellEl(arr[ai][0],arr[ai][1]);
+    if(at){if(getComputedStyle(at).position==='static')at.style.position='relative';
+      var bt=document.createElement('span');bt.className='xda';bt.textContent='\u25BE';bt.title='Choose from list';at.appendChild(bt)}}
+}
 function paintSel(V){
-  if(!V.touched){var o=st.box.querySelectorAll('td.xa,td.xr');for(var z=0;z<o.length;z++)o[z].classList.remove('xa','xr');return}
+  if(!V.touched){var o=st.box.querySelectorAll('td.xa,td.xr');for(var z=0;z<o.length;z++)o[z].classList.remove('xa','xr');paintArrows(V);return}
   var s=V.sel,tds=st.box.querySelectorAll('td.xa,td.xr');
   for(var i=0;i<tds.length;i++)tds[i].classList.remove('xa','xr');
   var r1=Math.min(s.r1,s.r2),r2=Math.max(s.r1,s.r2),c1=Math.min(s.c1,s.c2),c2=Math.max(s.c1,s.c2);
@@ -533,10 +542,7 @@ function paintSel(V){
   for(i=0;i<all.length;i++){var t=all[i],r=+t.dataset.r,c=+t.dataset.c;
     if(r===s.ar&&c===s.ac)t.classList.add('xa');
     else if(r>=r1&&r<=r2&&c>=c1&&c<=c2&&(r1!==r2||c1!==c2))t.classList.add('xr')}
-  var oldb=st.box.querySelectorAll('.xda');for(i=0;i<oldb.length;i++)oldb[i].remove();
-  if(!st.ed&&r1===r2&&c1===c2&&editable(V,s.ar,s.ac)&&dvFor(V,s.ar,s.ac)){var at=cellEl(s.ar,s.ac);
-    if(at){if(getComputedStyle(at).position==='static')at.style.position='relative';
-      var bt=document.createElement('span');bt.className='xda';bt.textContent='\u25BE';bt.title='Choose from list';at.appendChild(bt)}}
+  paintArrows(V);
   var info=document.getElementById('aifref');if(info){var v=st.B.get(V.name,s.ar,s.ac);info.textContent=E.colName(s.ac)+s.ar;}
 }
 function ensure(V,r,c){
@@ -781,7 +787,7 @@ function sheetHtml(){
     '<div class="xlpaper"><div class="xlscroll" id="aifsc" tabindex="0"><table class="xl" id="aifbox"></table></div></div><div id="aiftoast" class="aiftoast"></div>';
 }
 function tabsHtml(cur){
-  return st.T.order.map(function(n){var S=st.views[n].S;
+  return st.T.order.filter(function(n){return n!=='Read Me'}).map(function(n){var S=st.views[n].S;
     return '<button data-n="'+esc(n)+'" class="'+(n===cur?'on':'')+'" title="'+(S.input?'Type your data here':'Calculated from the other sheets')+'"><i style="background:#'+(S.tab||'9aa3ae')+'"></i>'+esc(n)+'</button>'}).join('');
 }
 function hintFor(V){
@@ -842,7 +848,7 @@ async function mount(view,opts){
   AIF.cur=opts.slug;show(pick(opts.slug));
 }
 function loadSheetRaw(n,cells){var sh=st.B.shs[n];sh.data={};Object.keys(cells||{}).forEach(function(k){var p=k.split(',');sh.data[K(+p[0],+p[1])]=cells[k]});st.B.recalc()}
-function pick(slug){var n=st.T.order.filter(function(x){return SLUG(x)===slug})[0];return n||'Dashboard'}
+function pick(slug){var n=st.T.order.filter(function(x){return x!=='Read Me'&&SLUG(x)===slug})[0];return n||'Dashboard'}
 function goto(slug){if(!st||!st.sc||!document.getElementById('aifsc'))return false;if(st.ed)endEdit(true);show(pick(slug));return true}
 function alive(){return !!(st&&st.sc&&document.body.contains(st.sc))}
 return {mount:mount,goto:goto,alive:alive,slug:SLUG,_pt:0,_st:function(){return st}};
