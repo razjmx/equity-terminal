@@ -705,14 +705,24 @@ function endEdit(save){
 function openDD(dv,ta){
   closeDD();var opts=st.B.listValues(dv.f);var seen={};opts=opts.filter(function(o){var k=String(o).toLowerCase();if(seen[k])return false;seen[k]=1;return true});
   var d=document.createElement('div');d.className='xdd';d.dataset.all=JSON.stringify(opts.map(String));
-  ta.parentNode.appendChild(d);st.dd=d;renderDD(opts.map(String),ta.value);
+  document.body.appendChild(d);st.dd=d;d.style.cssText='position:fixed;z-index:400;left:0;top:0';d.dataset.anchor='1';st.ddTa=ta;renderDD(opts.map(String),ta.value);placeDD();
+  if(!st.ddPos){st.ddPos=function(){placeDD()};window.addEventListener('scroll',st.ddPos,true);window.addEventListener('resize',st.ddPos)}
   d.addEventListener('mousedown',function(e){e.preventDefault();var o=e.target.closest('[data-v]');if(!o)return;st.ed.ta.value=o.dataset.v;endEdit(true)});
 }
 function renderDD(list,cur){var d=st.dd;if(!d)return;d.innerHTML=list.length?list.map(function(o,i){return '<div data-v="'+esc(o)+'" class="'+(o.toLowerCase()===String(cur).toLowerCase()?'on':'')+'">'+esc(o)+'</div>'}).join(''):'<div class="xn">No match</div>'}
-function filterDD(q){var d=st.dd;if(!d)return;var all=JSON.parse(d.dataset.all),l=q.toLowerCase();var f=l?all.filter(function(o){return o.toLowerCase().indexOf(l)>=0}):all;renderDD(f,q);var first=d.querySelector('[data-v]');if(first&&l)first.classList.add('on')}
+function filterDD(q){var d=st.dd;if(!d)return;var all=JSON.parse(d.dataset.all),l=q.toLowerCase();var f=l?all.filter(function(o){return o.toLowerCase().indexOf(l)>=0}):all;renderDD(f,q);placeDD();var first=d.querySelector('[data-v]');if(first&&l)first.classList.add('on')}
 function ddMove(dir){var d=st.dd;if(!d)return;var it=[].slice.call(d.querySelectorAll('[data-v]')),i=it.findIndex(function(x){return x.classList.contains('on')});
   if(i>=0)it[i].classList.remove('on');i=Math.max(0,Math.min(it.length-1,i+dir));if(it[i]){it[i].classList.add('on');it[i].scrollIntoView({block:'nearest'})}}
-function closeDD(){if(st.dd){st.dd.remove();st.dd=null}}
+function placeDD(){
+  var d=st.dd,ta=st.ddTa;if(!d||!ta)return;var r=ta.getBoundingClientRect(),vh=window.innerHeight,vw=window.innerWidth;
+  d.style.minWidth=Math.round(r.width)+'px';d.style.maxHeight='230px';
+  var h=Math.min(d.scrollHeight,230),below=vh-r.bottom-8,above=r.top-8,up=below<h&&above>below;
+  if(up)d.style.maxHeight=Math.min(230,Math.max(80,above))+'px';else d.style.maxHeight=Math.min(230,Math.max(80,below))+'px';
+  var dh=d.offsetHeight,dw=d.offsetWidth;
+  d.style.left=Math.max(8,Math.min(r.left,vw-dw-8))+'px';
+  d.style.top=(up?Math.max(8,r.top-dh-2):r.bottom+2)+'px';
+}
+function closeDD(){if(st.dd){st.dd.remove();st.dd=null}st.ddTa=null;if(st.ddPos){window.removeEventListener('scroll',st.ddPos,true);window.removeEventListener('resize',st.ddPos);st.ddPos=null}}
 
 /* ---------- column filters ---------- */
 function openFilter(V,c,btn){
