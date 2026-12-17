@@ -1244,3 +1244,16 @@ textarea.xed.xdv::selection{background:transparent;color:inherit}
 #aifbox:has(.xcard){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 14px;align-items:start;grid-auto-flow:row}
 #aifbox .xcard{margin:0;grid-column:1 / -1}
 #aifbox .xcard.xhalf{grid-column:auto}
+
+/* sidebar: mode buttons sit at the bottom just above the profile line; the thought-of-the-day star sits at the right end of the profile row */
+.modesw,.modesw button{user-select:none;-webkit-user-select:none}
+@media(min-width:861px){
+ .top .modesw{order:4;margin:0 0 4px}
+ .top .quote{position:absolute;right:12px;bottom:14px;width:auto;margin:0;z-index:2;order:6}
+ .top .qbtn{width:34px;height:34px;padding:0;justify-content:center;border-radius:9px}
+ .top .qbtn .ql{display:none}
+ .top .qbtn .qi{font-size:16px}
+ .top #acct{padding-right:50px}
+ body.sbc .top .quote{position:static;order:4;margin:0 0 2px;align-self:center}
+ body.sbc .top #acct{padding-right:0}
+}
