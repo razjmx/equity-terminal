@@ -1066,7 +1066,7 @@ body.tl-out #acpanel .acset{display:none}
 .btn.on .mut{color:#fff;opacity:.85}
 
 /* Stocks | MF & ETF mode switch */
-.topnav[data-mode=m] [data-m=s],.topnav[data-mode=s] [data-m=m]{display:none!important}
+.topnav[data-mode=s] [data-m]:not([data-m=s]),.topnav[data-mode=m] [data-m]:not([data-m=m]),.topnav[data-mode=e] [data-m]:not([data-m=e]),.topnav[data-mode=a] [data-m]:not([data-m=a]){display:none!important}
 .modesw{order:2;display:inline-flex;padding:3px;gap:2px;background:var(--bg);border:1px solid var(--b);border-radius:999px;box-shadow:var(--sh)}
 .modesw button{border:0;background:transparent;color:var(--m);font:600 13px inherit;font-family:inherit;padding:7px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
 .modesw button:hover{color:var(--t)}
@@ -1183,3 +1183,9 @@ table.peer tr:nth-child(even):not(.me):not(.medrow) td,table.sxtb tr:nth-child(e
 table.stmt tr:hover td,table.stmt tr:hover td.l{background:var(--hv)}
 table.peer tbody tr[data-s]:hover td{background:var(--hv)}
 table.sxtb tr:hover td{background:var(--hv)}
+
+/* four-way switch: Stocks / MF / ETF / AIF-PMS */
+.top .modesw button{font-size:12px;padding:8px 2px;min-width:0}
+body.sbc .top .modesw button[data-m="e"]::before{content:"ETF"}
+body.sbc .top .modesw button[data-m="a"]::before{content:"AIF"}
+.top .modesw button{flex:1 1 auto;padding:8px 6px;font-size:12px}
