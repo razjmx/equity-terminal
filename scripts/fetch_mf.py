@@ -356,6 +356,8 @@ def stats(pts):
         v0 = at(pts, back(last, mo))
         if v0 and v0 > 0:
             o[k] = ret(nav, v0, mo)
+    v7 = at(pts, last - dt.timedelta(days=7))
+    if v7 and v7 > 0: o["w1"] = round((nav / v7 - 1) * 100, 2)
     b = at_last(pts, dt.date(last.year - 1, 12, 31))
     if b and b[1] > 0:
         o["yb"] = [b[0].isoformat(), b[1]]
@@ -432,7 +434,7 @@ def main():
             st = stats(h)
             r["nav"], r["d"] = h[-1][1], h[-1][0].isoformat()
             r["d1"] = round((h[-1][1] / prev - 1) * 100, 2) if prev else None
-            for k in ("r1", "r3"):
+            for k in ("r1", "r3", "w1"):
                 if k in st: r[k] = st[k]
             z = BZ.get(r["c"]); nd = h[-1][0]
             if z and 0 <= (nd - dt.date.fromisoformat(z[0])).days < 10:
