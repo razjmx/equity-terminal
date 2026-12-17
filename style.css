@@ -1158,13 +1158,16 @@ th[data-ts=desc]::after{content:" \25BC";font-size:9px;color:var(--brand)}th[dat
 .unv tr.ucs td{border-top:1px solid rgba(127,127,127,.35)}
 .unv tr.ucs:first-child td{border-top:0}
 
-/* Universe: sideways scroll with corner arrows (left arrow only when there is more to the left, right arrow only when there is more to the right) */
+/* Universe: sideways scroll with our own scroll bar line under each table (arrows at its two ends, each shown only when there is more to scroll that way) */
 .unv{min-width:1220px;font-size:12.5px}
 .unv th,.unv td{padding:8px 6px}
 .unv th{white-space:normal;line-height:1.25;vertical-align:bottom}
-.uwrap{position:relative;padding:0 38px}
+.uwrap{position:relative}
 .uscr{overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
 .uscr::-webkit-scrollbar{display:none}
-.uarr{position:absolute;top:6px;z-index:3;width:30px;height:30px;border-radius:50%;border:1px solid var(--b);background:var(--p);color:var(--brand);font-size:22px;line-height:26px;padding:0;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18)}
-.uarr:hover{background:var(--brand);color:#fff}
-.uL{left:0}.uR{right:0}.uarr.hide{display:none}
+.usb{display:flex;align-items:center;gap:6px;margin-top:8px;user-select:none;-webkit-user-select:none}
+.ub{flex:0 0 18px;width:18px;height:18px;border:0;background:transparent;color:var(--m);font-size:10px;line-height:18px;padding:0;cursor:pointer;border-radius:4px}
+.ub:hover{background:rgba(127,127,127,.18);color:var(--brand)}
+.ubt{position:relative;flex:1;height:10px;border-radius:5px;background:rgba(127,127,127,.15);cursor:pointer;touch-action:none}
+.ubh{position:absolute;left:0;top:0;height:10px;border-radius:5px;background:rgba(127,127,127,.55);cursor:grab}
+.ubh:hover{background:rgba(127,127,127,.8)}
