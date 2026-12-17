@@ -221,7 +221,7 @@ function setMode(m,go){
   MODE.cur=m;try{localStorage.setItem('tl_mode',m)}catch(e){}
   const nav=document.getElementById('topnav');if(nav)nav.dataset.mode=m;
   document.querySelectorAll('#modesw button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  const s=document.getElementById('search');if(s)s.placeholder=({m:'Search fund or ETF',e:'Search ETF',a:'Search PMS or AIF'})[m]||'Search company';
+  const s=document.getElementById('search');if(s)s.placeholder=({m:'Search mutual fund',e:'Search ETF',a:'Search PMS or AIF'})[m]||'Search company';
   if(go){location.hash=({m:'#/mf',e:'#/etf',a:'#/pms'})[m]||'#/research'}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('#modesw button');if(b)setMode(b.dataset.m,b.dataset.m!==MODE.cur)});
@@ -296,10 +296,14 @@ async function pfApi(method,qs,body,auth){
 async function portfolioPage(selId){
   if(!(window.TL_AUTH&&window.TL_AUTH.in&&window.TL_AUTH.in())){view.innerHTML='<h2 style="margin:4px 0 2px">Portfolios</h2><div class="card"><p style="margin:0 0 10px">Portfolios are private. Sign in with an approved account to view them.</p><button id="pfsign" class="primary">Sign in</button></div>';const sb=$('#pfsign');if(sb)sb.onclick=()=>{try{window.TL_AUTH.open('in')}catch(e){const a=document.getElementById('acct');if(a)a.click()}};return}
   try{await liveLoad()}catch(e){}
+  const [PE,PM]=await Promise.all([get('data/mf/etf.json','json').catch(()=>null),get('data/mf/index.json','json').catch(()=>null)]);
+  const ETm={},MFm={};((PE&&PE.rows)||[]).forEach(r=>ETm[r.s]=r);((PM&&PM.rows)||[]).forEach(r=>MFm[r.c]=r);
   const todayS=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),tNow=Date.parse(todayS+'T00:00:00Z');
-  const nm={};(D.uni||[]).forEach(u=>nm[u.symbol]=u.company);
-  const priceOf=s=>{const r=D.rsk&&D.rsk[s],v=r?parseFloat(r.price):NaN;return isFinite(v)&&v>0?v:null};
+  const nm={};(D.uni||[]).forEach(u=>nm[u.symbol]=u.company);Object.values(ETm).forEach(r=>nm[r.s]=r.n);Object.values(MFm).forEach(r=>nm[r.c]=r.n+(r.p==='D'?' (Direct)':' (Regular)'));
+  const kindOf=s=>ETm[s]?'ETF':MFm[s]?'MF':'',hrefOf=s=>ETm[s]?'#/etf/'+encodeURIComponent(s):MFm[s]?'#/mf/'+s:'#/stock/'+encodeURIComponent(s);
+  const priceOf=s=>{const r=D.rsk&&D.rsk[s],v=r?parseFloat(r.price):NaN;if(isFinite(v)&&v>0)return v;const e=ETm[s];if(e&&e.px>0)return e.px;const m=MFm[s];return m&&m.nav>0?m.nav:null};
   const LX=liveSrc(),src=LX&&new Date(LX.t).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})===todayS?'live as of '+new Date(LX.t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'})+' IST':'the latest close';
+  const resolveAny=t=>{t=(t||'').trim();const sx=resolve(t);if(sx)return sx;const e=t.toUpperCase();if(ETm[e])return e;return MFm[t]?t:null};
   const resolve=t=>{t=(t||'').trim();if(!t)return null;const U=D.uni||[],up=t.toUpperCase(),u=U.find(x=>x.symbol.toUpperCase()===up);if(u)return u.symbol;const l=t.toLowerCase(),c=U.filter(x=>(x.company||'').toLowerCase().includes(l));if(c.length===1)return c[0].symbol;const st=c.filter(x=>x.company.toLowerCase().startsWith(l));return st.length===1?st[0].symbol:null};
   const inr=v=>v==null?'–':(v<0?'-':'')+'₹'+T.fmt(Math.abs(v),Math.abs(v)<1000?2:0),pc=v=>v==null?'–':`<span class="${cls(v)}">${v>0?'+':''}${T.fmt(v,2)}%</span>`;
   const canEdit=()=>true;
@@ -323,7 +327,7 @@ async function portfolioPage(selId){
       const di=DL.reduce((a,r)=>a+r.inv,0),dv=DL.reduce((a,r)=>a+r.val,0),yw=DL.reduce((a,r)=>a+r.inv*r.days,0)/di/365;cagr=yw>=1&&di>0?((dv/di)**(1/yw)-1)*100:null}
     const nUndated=P.filter(r=>!r.d).length,nNoPx=R.length-P.length,ed=canEdit();
     const tile2=(k,v,sub)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div>${sub?`<div class="k" style="font-size:11px;font-weight:400;margin-top:2px">${sub}</div>`:''}</div>`;
-    const lotRow=(r,sub)=>`<tr${sub?' class="sub" style="background:var(--bg)"':''}><td style="text-align:left${sub?';padding-left:34px':''}">${sub?'<span class="mut" style="font-size:12px">Purchase</span>':`<a href="#/stock/${encodeURIComponent(r.s)}"><b>${esc(r.s)}</b></a><div class="mut" style="font-size:11px">${esc((nm[r.s]||'').slice(0,30))}</div>`}</td><td class="num">${T.fmt(r.q,0)}</td><td class="num">${inr(r.p)}</td><td class="num">${r.d?esc(new Date(r.d+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})):'<span class="mut">–</span>'}</td><td class="num">${inr(r.inv)}</td><td class="num">${inr(r.px)}</td><td class="num">${inr(r.val)}</td><td class="num ${cls(r.pl)}">${r.pl==null?'–':(r.pl>0?'+':'')+inr(r.pl)}</td><td class="num">${pc(r.ret)}</td><td class="num">${pc(r.cagr)}</td><td class="num">${pc(irrOf[r.s])}</td>${ed?`<td style="white-space:nowrap"><button class="pfedit" data-id="${esc(r.id)}" title="Edit this holding" style="padding:2px 8px">✎</button> <button class="pfdel" data-id="${esc(r.id)}" title="Remove this holding" style="padding:2px 8px">✕</button></td>`:''}</tr>`;
+    const lotRow=(r,sub)=>`<tr${sub?' class="sub" style="background:var(--bg)"':''}><td style="text-align:left${sub?';padding-left:34px':''}">${sub?'<span class="mut" style="font-size:12px">Purchase</span>':`<a href="${hrefOf(r.s)}"><b>${esc(MFm[r.s]?(nm[r.s]||r.s).slice(0,34):r.s)}</b></a><div class="mut" style="font-size:11px">${esc(((kindOf(r.s)&&!MFm[r.s]?kindOf(r.s)+' · ':MFm[r.s]?'MF · ':'')+(MFm[r.s]?(MFm[r.s].a||''):(nm[r.s]||''))).slice(0,40))}</div>`}</td><td class="num">${T.fmt(r.q,0)}</td><td class="num">${inr(r.p)}</td><td class="num">${r.d?esc(new Date(r.d+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})):'<span class="mut">–</span>'}</td><td class="num">${inr(r.inv)}</td><td class="num">${inr(r.px)}</td><td class="num">${inr(r.val)}</td><td class="num ${cls(r.pl)}">${r.pl==null?'–':(r.pl>0?'+':'')+inr(r.pl)}</td><td class="num">${pc(r.ret)}</td><td class="num">${pc(r.cagr)}</td><td class="num">${pc(irrOf[r.s])}</td>${ed?`<td style="white-space:nowrap"><button class="pfedit" data-id="${esc(r.id)}" title="Edit this holding" style="padding:2px 8px">✎</button> <button class="pfdel" data-id="${esc(r.id)}" title="Remove this holding" style="padding:2px 8px">✕</button></td>`:''}</tr>`;
     const G=[],gm=new Map();R.forEach(r=>{if(!gm.has(r.s)){const g={s:r.s,L:[]};gm.set(r.s,g);G.push(g)}gm.get(r.s).L.push(r)});
     const fd=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
     const rows=G.map(g=>{
@@ -332,27 +336,27 @@ async function portfolioPage(selId){
       const DLg=g.L.filter(x=>x.d&&x.val!=null);let gc=null;
       if(DLg.length){const di=DLg.reduce((a,x)=>a+x.inv,0),dv=DLg.reduce((a,x)=>a+x.val,0),yw=DLg.reduce((a,x)=>a+x.inv*x.days,0)/di/365;gc=yw>=1&&di>0?((dv/di)**(1/yw)-1)*100:null}
       const dated=g.L.filter(x=>x.d).map(x=>x.d).sort(),open=S.open.has(g.s);
-      const sum=`<tr><td style="text-align:left"><button class="pfx" data-s="${esc(g.s)}" title="${open?'Hide':'Show'} each purchase" style="padding:0 6px;margin-right:6px;font-size:11px">${open?'▾':'▸'}</button><a href="#/stock/${encodeURIComponent(g.s)}"><b>${esc(g.s)}</b></a><span class="mut" style="font-size:11px"> · ${g.L.length} buys</span><div class="mut" style="font-size:11px;padding-left:30px">${esc((nm[g.s]||'').slice(0,30))}</div></td><td class="num">${T.fmt(q,0)}</td><td class="num" title="Average price paid">${inr(avg)}</td><td class="num">${dated.length?`<span class="mut" style="font-size:12px">from ${esc(fd(dated[0]))}</span>`:'<span class="mut">–</span>'}</td><td class="num">${inr(gi)}</td><td class="num">${inr(px)}</td><td class="num">${inr(gv)}</td><td class="num ${cls(gv!=null?gv-gi:null)}">${gv==null?'–':(gv-gi>0?'+':'')+inr(gv-gi)}</td><td class="num">${pc(gret)}</td><td class="num">${pc(gc)}</td><td class="num">${pc(irrOf[g.s])}</td>${ed?'<td></td>':''}</tr>`;
+      const sum=`<tr><td style="text-align:left"><button class="pfx" data-s="${esc(g.s)}" title="${open?'Hide':'Show'} each purchase" style="padding:0 6px;margin-right:6px;font-size:11px">${open?'▾':'▸'}</button><a href="${hrefOf(g.s)}"><b>${esc(MFm[g.s]?(nm[g.s]||g.s).slice(0,34):g.s)}</b></a><span class="mut" style="font-size:11px"> · ${g.L.length} buys</span><div class="mut" style="font-size:11px;padding-left:30px">${esc(((kindOf(g.s)&&!MFm[g.s]?kindOf(g.s)+' · ':MFm[g.s]?'MF · ':'')+(MFm[g.s]?(MFm[g.s].a||''):(nm[g.s]||''))).slice(0,40))}</div></td><td class="num">${T.fmt(q,0)}</td><td class="num" title="Average price paid">${inr(avg)}</td><td class="num">${dated.length?`<span class="mut" style="font-size:12px">from ${esc(fd(dated[0]))}</span>`:'<span class="mut">–</span>'}</td><td class="num">${inr(gi)}</td><td class="num">${inr(px)}</td><td class="num">${inr(gv)}</td><td class="num ${cls(gv!=null?gv-gi:null)}">${gv==null?'–':(gv-gi>0?'+':'')+inr(gv-gi)}</td><td class="num">${pc(gret)}</td><td class="num">${pc(gc)}</td><td class="num">${pc(irrOf[g.s])}</td>${ed?'<td></td>':''}</tr>`;
       return sum+(open?g.L.map(x=>lotRow(x,true)).join(''):'');
     }).join('');
     const tot=R.length?`<tr style="font-weight:700"><td style="text-align:left">Total</td><td></td><td></td><td></td><td class="num">${inr(inv)}</td><td></td><td class="num">${inr(val)}</td><td class="num ${cls(pl)}">${(pl>0?'+':'')+inr(pl)}</td><td class="num">${pc(ret)}</td><td class="num">${pc(cagr)}</td><td class="num">${pc(xirr)}</td>${ed?'<td></td>':''}</tr>`:'';
     const tl=$('#pftiles');if(tl)tl.innerHTML=R.length?`<div class="tiles">${tile2('Invested',inr(inv))}${tile2('Current value',inr(val))}${tile2('Profit / loss',`<span class="${cls(pl)}">${(pl>0?'+':'')+inr(pl)}</span>`)}${tile2('Return',pc(ret))}${tile2('CAGR',pc(cagr),'weighted by how long each rupee was invested')}${tile2('IRR (XIRR)',pc(xirr),'uses every buy date and amount')}</div>`:'';
-    $('#pfout').innerHTML=R.length?`<div class="card" style="padding:0;overflow-x:auto;max-height:none"><table class="peer"><thead><tr><th style="text-align:left">Stock</th><th class="num">Qty</th><th class="num">Buy price</th><th class="num">Buy date</th><th class="num">Invested</th><th class="num">Price now</th><th class="num">Value</th><th class="num">Profit / loss</th><th class="num">Return</th><th class="num">CAGR</th><th class="num">IRR</th>${ed?'<th></th>':''}</tr></thead><tbody>${rows}${tot}</tbody></table></div>
-      <p class="mut" style="font-size:12px;margin:8px 0 0">Prices are ${esc(src)}. A stock bought more than once is one line with the total quantity and the average price; open it with ▸ to see, edit or remove each purchase. Return is the gain on what was paid. CAGR and IRR are yearly rates and need a buy date at least one year ago; a shorter holding shows a dash. For a single purchase CAGR and IRR are the same number; they differ when the same stock is bought more than once, because IRR uses every date and amount.${nUndated?' '+nUndated+' holding'+(nUndated>1?'s':'')+' without a buy date '+(nUndated>1?'are':'is')+' in Return but not in the portfolio CAGR or IRR.':''}${nNoPx?' '+nNoPx+' holding'+(nNoPx>1?'s':'')+' with no current price '+(nNoPx>1?'are':'is')+' left out of the totals.':''}</p>`:`<div class="card"><p class="mut" style="margin:0">${S.cur?(ed?'No holdings yet. Use the Add stock button with the price paid and the number of shares. The buy date is optional, but CAGR and IRR need it.':'No holdings in this portfolio yet.'):''}</p></div>`;
+    $('#pfout').innerHTML=R.length?`<div class="card" style="padding:0;overflow-x:auto;max-height:none"><table class="peer"><thead><tr><th style="text-align:left">Holding</th><th class="num">Qty / units</th><th class="num">Buy price / NAV</th><th class="num">Buy date</th><th class="num">Invested</th><th class="num">Price now</th><th class="num">Value</th><th class="num">Profit / loss</th><th class="num">Return</th><th class="num">CAGR</th><th class="num">IRR</th>${ed?'<th></th>':''}</tr></thead><tbody>${rows}${tot}</tbody></table></div>
+      <p class="mut" style="font-size:12px;margin:8px 0 0">Stock prices are ${esc(src)}; ETF prices are the last NSE close and mutual funds use the latest NAV. A holding bought more than once is one line with the total quantity and the average price; open it with ▸ to see, edit or remove each purchase. Return is the gain on what was paid. CAGR and IRR are yearly rates and need a buy date at least one year ago; a shorter holding shows a dash. For a single purchase CAGR and IRR are the same number; they differ when the same stock is bought more than once, because IRR uses every date and amount.${nUndated?' '+nUndated+' holding'+(nUndated>1?'s':'')+' without a buy date '+(nUndated>1?'are':'is')+' in Return but not in the portfolio CAGR or IRR.':''}${nNoPx?' '+nNoPx+' holding'+(nNoPx>1?'s':'')+' with no current price '+(nNoPx>1?'are':'is')+' left out of the totals.':''}</p>`:`<div class="card"><p class="mut" style="margin:0">${S.cur?(ed?'No holdings yet. Use the Add stock button with the price paid and the number of shares. The buy date is optional, but CAGR and IRR need it.':'No holdings in this portfolio yet.'):''}</p></div>`;
     document.querySelectorAll('.pfdel').forEach(b=>b.onclick=async()=>{try{await mutate(h=>h.filter(x=>x.id!==b.dataset.id));err('');calc()}catch(e){err(msg(e))}});
     document.querySelectorAll('.pfx').forEach(b=>b.onclick=()=>{const k=b.dataset.s;if(S.open.has(k))S.open.delete(k);else S.open.add(k);calc()});
     document.querySelectorAll('.pfedit').forEach(b=>b.onclick=()=>{
       const id=b.dataset.id,h=((S.cur&&S.cur.holdings)||[]).find(x=>x.id===id);if(!h)return;
       const lb='display:grid;gap:3px;font-size:12px;color:var(--m)';
       b.closest('tr').innerHTML=`<td colspan="12"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;padding:6px 2px">
-        <label style="flex:2 1 200px;${lb}">Stock<input id="efs" list="pfl" value="${esc(h.s)}" autocomplete="off"></label>
+        <label style="flex:2 1 200px;${lb}">Symbol or scheme code<input id="efs" list="pfl" value="${esc(h.s)}" autocomplete="off"></label>
         <label style="flex:1 1 110px;${lb}">Buy price (₹)<input id="efp" type="number" min="0" step="any" value="${h.p}"></label>
         <label style="flex:1 1 90px;${lb}">Quantity<input id="efq" type="number" min="0" step="any" value="${h.q}"></label>
         <label style="flex:1 1 140px;${lb}">Buy date (optional)<input id="efd" type="date" max="${todayS}" value="${esc(h.d||'')}"></label>
         <button id="efsave" class="primary">Save</button><button id="efcan">Cancel</button></div></td>`;
       $('#efcan').onclick=()=>{err('');calc()};
-      $('#efsave').onclick=async()=>{const ns=resolve($('#efs').value),np=parseFloat($('#efp').value),nq=parseFloat($('#efq').value),nd=$('#efd').value;
-        if(!ns)return err('Pick a stock from the list, or type its exact symbol.');if(!(np>0))return err('Enter the price paid per share.');if(!(nq>0))return err('Enter the quantity.');if(nd&&nd>todayS)return err('The buy date cannot be in the future.');
+      $('#efsave').onclick=async()=>{const ns=resolveAny($('#efs').value),np=parseFloat($('#efp').value),nq=parseFloat($('#efq').value),nd=$('#efd').value;
+        if(!ns)return err('Type the exact stock or ETF symbol, or the fund scheme code.');if(!(np>0))return err('Enter the price paid per share or unit.');if(!(nq>0))return err('Enter the quantity.');if(nd&&nd>todayS)return err('The buy date cannot be in the future.');
         try{await mutate(hh=>hh.map(x=>x.id===id?{id:x.id,s:ns,p:np,q:nq,d:nd||''}:x));err('');calc()}catch(e){err(msg(e))}};
     });
     paintCards();
@@ -366,7 +370,7 @@ async function portfolioPage(selId){
   const names=S.list.map(x=>x.name);
   view.innerHTML=`<h2 style="margin:4px 0 2px">Portfolios</h2><p class="mut" style="margin:0 0 14px">Shared portfolios with return, CAGR and IRR. Every approved user sees and can change the same portfolios; the public cannot see them.</p>
   <div id="pfcards" class="pfcards"></div>
-  ${S.cur?`<div style="display:flex;flex-wrap:wrap;gap:14px 18px;align-items:flex-start;margin-top:12px"><div id="pftiles" style="flex:1 1 520px;min-width:0"></div>${canEdit()?'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;margin-left:auto"><button id="pfaddb" class="primary" style="padding:7px 18px">+ Add stock</button><span id="pflast" class="mut" style="font-size:12px"></span></div>':''}</div>`:''}
+  ${S.cur?`<div style="display:flex;flex-wrap:wrap;gap:14px 18px;align-items:flex-start;margin-top:12px"><div id="pftiles" style="flex:1 1 520px;min-width:0"></div>${canEdit()?'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;margin-left:auto"><button id="pfaddb" class="primary" style="padding:7px 18px">+ Add holding</button><span id="pflast" class="mut" style="font-size:12px"></span></div>':''}</div>`:''}
   ${canEdit()&&legacy.length?`<div class="card" style="margin-top:10px;padding:8px 12px"><p style="margin:0;font-size:13px">You have ${legacy.length} holding${legacy.length>1?'s':''} saved only on this device from before. <button id="pfimp" style="font-size:12px">Move them into a shared portfolio</button></p></div>`:''}
   <datalist id="pfl">${(D.uni||[]).map(u=>`<option value="${esc(u.symbol)}">${esc(u.company||'')}</option>`).join('')}</datalist>
   <p id="pferr" class="neg" style="margin:8px 0 0;font-size:13px"></p><div id="pfout" style="margin-top:6px"></div>`;
@@ -392,23 +396,36 @@ async function portfolioPage(selId){
   const openAdd=()=>{
     const ov=document.createElement('div');ov.id='pfmodal';ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px';
     const lb='display:grid;gap:4px;font-size:13px;color:var(--m)';
-    ov.innerHTML=`<style>#pfmodal input{width:100%;box-sizing:border-box;min-width:0}#pfmodal label{min-width:0}</style><div class="card" style="width:100%;max-width:460px;margin:0;box-shadow:0 10px 40px rgba(0,0,0,.25)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="margin:0">Add stock to ${esc(S.cur.name)}</h3><button id="pfmx" title="Close" style="padding:2px 9px">✕</button></div>
+    const TY={s:{lab:'Stock',ph:'Search by symbol or company, e.g. TCS',px:'Buy price (₹)',qty:'Quantity'},e:{lab:'ETF',ph:'Search by symbol or name, e.g. NIFTYBEES',px:'Buy price (₹)',qty:'Quantity'},m:{lab:'Mutual fund',ph:'Search by fund name, e.g. HDFC Flexi Cap',px:'Buy NAV (₹)',qty:'Units'}};
+    ov.innerHTML=`<style>#pfmodal input{width:100%;box-sizing:border-box;min-width:0}#pfmodal label{min-width:0}#pfsg{position:absolute;left:0;right:0;top:100%;z-index:5;background:var(--p);border:1px solid var(--b);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16);max-height:260px;overflow:auto;margin-top:2px}#pfsg div{padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--b)}#pfsg div:last-child{border-bottom:0}#pfsg div:hover,#pfsg div.on{background:var(--hv,var(--brand2))}#pfsg small{display:block;color:var(--m);font-size:11.5px}</style><div class="card" style="width:100%;max-width:480px;margin:0;box-shadow:0 10px 40px rgba(0,0,0,.25)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="margin:0">Add holding to ${esc(S.cur.name)}</h3><button id="pfmx" title="Close" style="padding:2px 9px">✕</button></div>
       <div style="display:grid;gap:12px">
-       <label style="${lb}">Stock<input id="pfs" list="pfl" placeholder="Search by symbol or company, e.g. TCS" autocomplete="off"></label><div id="pfinfo" class="mut" style="font-size:12px;margin-top:-6px;min-height:16px"></div>
-       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label style="${lb}">Buy price (₹)<input id="pfp" type="number" min="0" step="any" inputmode="decimal"></label><label style="${lb}">Quantity<input id="pfq" type="number" min="0" step="any" inputmode="decimal"></label></div>
+       <div class="seg" id="pfty" style="justify-self:start">${['s','e','m'].map(k=>`<button type="button" data-ty="${k}" class="${k==='s'?'on':''}">${TY[k].lab==='Mutual fund'?'Mutual fund':TY[k].lab}</button>`).join('')}</div>
+       <div style="position:relative"><label style="${lb}"><span id="pfslab">Stock</span><input id="pfs" placeholder="${TY.s.ph}" autocomplete="off"></label><div id="pfsg" hidden></div></div><div id="pfinfo" class="mut" style="font-size:12px;margin-top:-6px;min-height:16px"></div>
+       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label style="${lb}"><span id="pfplab">Buy price (₹)</span><input id="pfp" type="number" min="0" step="any" inputmode="decimal"></label><label style="${lb}"><span id="pfqlab">Quantity</span><input id="pfq" type="number" min="0" step="any" inputmode="decimal"></label></div>
        <label style="${lb}">Buy date (optional)<input id="pfd" type="date" max="${todayS}"></label>
        <p id="pfmerr" class="neg" style="margin:0;font-size:13px;min-height:16px"></p>
        <div style="display:flex;gap:8px;justify-content:flex-end"><button id="pfmc">Cancel</button><button id="pfadd" class="primary" style="padding:7px 22px">Add</button></div></div></div>`;
     document.body.appendChild(ov);
+    let ty='s',sel=null,items=[],cur=-1;
     const close=()=>{ov.remove();document.removeEventListener('keydown',esc_)},esc_=e=>{if(e.key==='Escape')close()},me=t=>{$('#pfmerr').textContent=t||''};
     document.addEventListener('keydown',esc_);ov.addEventListener('mousedown',e=>{if(e.target===ov)close()});
     $('#pfmx').onclick=close;$('#pfmc').onclick=close;
-    const info=()=>{const sy=resolve($('#pfs').value),px=sy&&priceOf(sy);$('#pfinfo').textContent=sy?((nm[sy]||sy)+(px!=null?' · price now '+inr(px):'')):''};
-    $('#pfs').addEventListener('input',info);$('#pfs').addEventListener('change',info);
-    const doAdd=async()=>{const sy=resolve($('#pfs').value),pr=parseFloat($('#pfp').value),q=parseFloat($('#pfq').value),d=$('#pfd').value;
-      if(!sy)return me('Pick a stock from the list, or type its exact symbol.');if(!(pr>0))return me('Enter the price paid per share.');if(!(q>0))return me('Enter the quantity.');if(d&&d>todayS)return me('The buy date cannot be in the future.');
+    const sugg=q=>{q=q.trim().toLowerCase();if(!q)return [];const tk=q.split(/\s+/),hit=x=>tk.every(t=>x.includes(t)),st=x=>x.toLowerCase().startsWith(q)?0:1;
+      if(ty==='s')return (D.uni||[]).filter(u=>hit((u.symbol+' '+(u.company||'')).toLowerCase())).sort((a,b)=>st(a.symbol)-st(b.symbol)).slice(0,8).map(u=>({s:u.symbol,t:u.symbol,sub:u.company||''}));
+      if(ty==='e'){const qn=q.replace(/\s+/g,''),sc=r=>{const y=r.s.toLowerCase();return y===qn?0:y.startsWith(qn)?1:y.includes(qn)?2:r.n.toLowerCase().startsWith(q)?3:4};return Object.values(ETm).filter(r=>hit((r.s+' '+r.n).toLowerCase())||r.s.toLowerCase().includes(qn)).sort((a,b)=>sc(a)-sc(b)||(b.tv||0)-(a.tv||0)).slice(0,8).map(r=>({s:r.s,t:r.s,sub:r.n}))}
+      return Object.values(MFm).filter(r=>hit((r.n+' '+(r.a||'')).toLowerCase())).sort((a,b)=>st(a.n)-st(b.n)||(b.p==='D')-(a.p==='D')||(b.y3??-1e9)-(a.y3??-1e9)).slice(0,8).map(r=>({s:r.c,t:r.n,sub:(r.p==='D'?'Direct':'Regular')+' plan · '+(r.a||'')}))};
+    const info=()=>{const sy=sel?sel.s:null,px=sy&&priceOf(sy);$('#pfinfo').textContent=sy?((nm[sy]||sy)+(px!=null?(ty==='m'?' · NAV now ':' · price now ')+inr(px):'')):''};
+    const paintS=()=>{const box=$('#pfsg');box.innerHTML=items.map((x,i)=>`<div data-i="${i}" class="${i===cur?'on':''}"><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></div>`).join('');box.hidden=!items.length;box.querySelectorAll('div').forEach(d=>d.onmousedown=e=>{e.preventDefault();pick(+d.dataset.i)})};
+    const pick=i=>{const x=items[i];if(!x)return;sel=x;$('#pfs').value=x.t;items=[];cur=-1;paintS();info();$('#pfp').focus()};
+    const setTy=k=>{ty=k;sel=null;items=[];cur=-1;paintS();$('#pfs').value='';$('#pfs').placeholder=TY[k].ph;$('#pfslab').textContent=TY[k].lab;$('#pfplab').textContent=TY[k].px;$('#pfqlab').textContent=TY[k].qty;document.querySelectorAll('#pfty button').forEach(b=>b.classList.toggle('on',b.dataset.ty===k));info();me('');$('#pfs').focus()};
+    document.querySelectorAll('#pfty button').forEach(b=>b.onclick=()=>setTy(b.dataset.ty));
+    $('#pfs').addEventListener('input',()=>{sel=null;items=sugg($('#pfs').value);cur=items.length?0:-1;paintS();info()});
+    $('#pfs').addEventListener('keydown',e=>{if(items.length){if(e.key==='ArrowDown'){cur=Math.min(items.length-1,cur+1);paintS();e.preventDefault();return}if(e.key==='ArrowUp'){cur=Math.max(0,cur-1);paintS();e.preventDefault();return}if(e.key==='Enter'){pick(cur<0?0:cur);e.preventDefault();return}}});
+    const chosen=()=>{if(sel)return sel.s;const v=$('#pfs').value.trim();if(!v)return null;if(ty==='s')return resolve(v);if(ty==='e'){const u=v.toUpperCase();return ETm[u]?u:null}return MFm[v]?v:null};
+    const doAdd=async()=>{const sy=chosen(),pr=parseFloat($('#pfp').value),q=parseFloat($('#pfq').value),d=$('#pfd').value;
+      if(!sy)return me(ty==='m'?'Search for the fund and pick it from the list.':'Pick '+(ty==='e'?'an ETF':'a stock')+' from the list, or type its exact symbol.');if(!(pr>0))return me(ty==='m'?'Enter the NAV you paid per unit.':'Enter the price paid per share.');if(!(q>0))return me(ty==='m'?'Enter the number of units.':'Enter the quantity.');if(d&&d>todayS)return me('The buy date cannot be in the future.');
       try{await mutate(h=>h.concat([{id:newId(),s:sy,p:pr,q,d:d||''}]));close();err('');calc()}catch(e){me(msg(e))}};
-    $('#pfadd').onclick=doAdd;['pfs','pfp','pfq','pfd'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter')doAdd()}));
+    $('#pfadd').onclick=doAdd;['pfp','pfq','pfd'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter')doAdd()}));
     $('#pfs').focus();
   };
   const ab=$('#pfaddb');if(ab)ab.onclick=openAdd;
@@ -2447,7 +2464,7 @@ async function mfSearchItems(q,ne,nf){
   if(!window.MFQ){window.MFQ={f:[],e:[]};try{const [I,E]=await Promise.all([get('data/mf/index.json','json'),get('data/mf/etf.json','json')]);MFQ.f=((I&&I.rows)||[]).filter(r=>r.p==='D');MFQ.e=(E&&E.rows)||[]}catch(x){}}
   const tk=q.split(/\s+/),hit=n=>tk.every(t=>n.includes(t));
   const e=MFQ.e.filter(r=>hit((r.s+' '+r.n).toLowerCase())).sort((x,y)=>(x.s.toLowerCase().startsWith(q)?0:1)-(y.s.toLowerCase().startsWith(q)?0:1)||(y.tv||0)-(x.tv||0)).slice(0,ne).map(r=>({symbol:'ETF',company:r.s+' · '+r.n,h:'#/etf/'+r.s}));
-  const f=MFQ.f.filter(r=>hit(r.n.toLowerCase())).sort((x,y)=>(x.n.toLowerCase().startsWith(q)?0:1)-(y.n.toLowerCase().startsWith(q)?0:1)||(y.y3??-1e9)-(x.y3??-1e9)).slice(0,nf).map(r=>({symbol:'MF',company:r.n.replace(/ - (Direct|Regular) Plan.*$/i,'').replace(/\s*-\s*Growth.*$/i,''),h:'#/mf/'+r.c,sub:(r.a||'').replace(/ Mutual Fund$/i,'')}));
+  const f=MFQ.f.filter(r=>(ne>0||!/\bETFs?\b/i.test(r.k||''))&&hit(r.n.toLowerCase())).sort((x,y)=>(x.n.toLowerCase().startsWith(q)?0:1)-(y.n.toLowerCase().startsWith(q)?0:1)||(y.y3??-1e9)-(x.y3??-1e9)).slice(0,nf).map(r=>({symbol:'MF',company:r.n.replace(/ - (Direct|Regular) Plan.*$/i,'').replace(/\s*-\s*Growth.*$/i,''),h:'#/mf/'+r.c,sub:(r.a||'').replace(/ Mutual Fund$/i,'')}));
   return e.concat(f);
 }
 // New fund offers (NFOs) card for the Fund research page: open now and upcoming, from AMFI's NFO listing (data/mf/nfo.json)
@@ -2548,17 +2565,16 @@ async function nfoPage(id){
   }catch(e){}
 }
 function fundResearch(){
-  view.innerHTML=`<div class="rs"><h2>Fund research</h2><p class="mut">Search any mutual fund or ETF by name, fund house or symbol</p><div class="rsbox"><input id="fr-q" placeholder="e.g. HDFC Flexi Cap, Parag Parikh, NIFTYBEES" autocomplete="off"></div></div><div class="frgrid" id="fr-r"></div>`;
+  view.innerHTML=`<div class="rs"><h2>Fund research</h2><p class="mut">Search any mutual fund by name or fund house</p><div class="rsbox"><input id="fr-q" placeholder="e.g. HDFC Flexi Cap, Parag Parikh" autocomplete="off"></div></div><div class="frgrid" id="fr-r"></div>`;
   const q=$('#fr-q'),out=$('#fr-r');q.focus();
-  const show=items=>{out.innerHTML=items.length?`<div class="card" style="padding:6px 0;grid-column:1/-1;max-width:720px;width:100%;justify-self:center">${items.map(u=>`<a class="sgi" href="${esc(u.h)}" style="display:flex;gap:12px;align-items:center;padding:10px 16px;text-decoration:none;color:var(--t)"><span class="tag">${esc(u.symbol)}</span><span style="flex:1;min-width:0"><b>${esc(u.company)}</b>${u.sub?`<div class="k">${esc(u.sub)}</div>`:''}</span></a>`).join('')}</div>`:'<p class="mut" style="grid-column:1/-1;text-align:center">No fund or ETF matches that search.</p>'};
-  let t;q.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(async()=>{const v=q.value.trim();if(!v){out.innerHTML='';return}const r=await mfSearchItems(v,8,20);if(q.value.trim()===v)show(r)},120)});
+  const show=items=>{out.innerHTML=items.length?`<div class="card" style="padding:6px 0;grid-column:1/-1;max-width:720px;width:100%;justify-self:center">${items.map(u=>`<a class="sgi" href="${esc(u.h)}" style="display:flex;gap:12px;align-items:center;padding:10px 16px;text-decoration:none;color:var(--t)"><span class="tag">${esc(u.symbol)}</span><span style="flex:1;min-width:0"><b>${esc(u.company)}</b>${u.sub?`<div class="k">${esc(u.sub)}</div>`:''}</span></a>`).join('')}</div>`:'<p class="mut" style="grid-column:1/-1;text-align:center">No fund matches that search.</p>'};
+  let t;q.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(async()=>{const v=q.value.trim();if(!v){out.innerHTML='';return}const r=await mfSearchItems(v,0,24);if(q.value.trim()===v)show(r)},120)});
   let cur=-1;const rowsEl=()=>[...out.querySelectorAll('a.sgi')],mark=()=>{rowsEl().forEach((el,i)=>{el.classList.toggle('on',i===cur);if(i===cur)el.scrollIntoView({block:'nearest'})})};
   new MutationObserver(()=>{cur=-1}).observe(out,{childList:true});
   q.addEventListener('keydown',e=>{const L=rowsEl();if(!L.length)return;if(e.key==='ArrowDown'){cur=Math.min(L.length-1,cur+1);mark();e.preventDefault()}else if(e.key==='ArrowUp'){cur=Math.max(0,cur-1);mark();e.preventDefault()}else if(e.key==='Enter'){const t=L[cur>=0?cur:0];if(t){e.preventDefault();location.hash=t.getAttribute('href')}}});
-  (async()=>{await mfSearchItems('zzzz',0,0);if(q.value.trim())return;const E=MFQ.e.filter(r=>r.tv).sort((x,y)=>y.tv-x.tv).slice(0,6);
+  (async()=>{if(q.value.trim())return;
     const NF=await get('data/mf/nfo.json','json').catch(()=>null);if(q.value.trim())return;
-    const L=(t,rows,mk)=>`<div><h3 style="margin:0 0 8px">${t}</h3><div class="card" style="padding:6px 0;margin:0">${rows.map(mk).join('')}</div></div>`;
-    out.innerHTML=L('Most traded ETFs',E,r=>`<a class="sgi" href="#/etf/${esc(r.s)}" style="display:flex;gap:12px;align-items:center;padding:10px 16px;text-decoration:none;color:var(--t)"><span class="tag">ETF</span><span style="flex:1;min-width:0"><b>${esc(r.s)}</b> <span class="mut">${esc(r.n)}</span></span><span class="num">${mfPc(r.r1y)}</span></a>`)+nfoCard(NF);
+    out.innerHTML=`<div style="grid-column:1/-1;max-width:980px;width:100%;justify-self:center">${nfoCard(NF)}</div>`;
     nfoWire(out,NF)})();
 }
 function attachSuggest(inp){
@@ -2571,7 +2587,7 @@ function attachSuggest(inp){
     if(window.innerWidth<=860&&!box.hidden){const r=inp.getBoundingClientRect();box.style.cssText=`position:fixed;left:${Math.max(8,r.left)}px;width:${Math.min(window.innerWidth-16,r.width)}px;right:auto;top:${r.bottom+6}px;z-index:9999;max-height:50vh;overflow-y:auto`}
     else box.style.cssText=''};
   const findMF=async()=>{const q=inp.value.trim().toLowerCase();if(!q){items=[];cur=-1;paint();return}
-    const r=await mfSearchItems(q,3,6);if(inp.value.trim().toLowerCase()!==q)return;items=r;cur=items.length?0:-1;paint()};
+    const r=await mfSearchItems(q,MODE.cur==='e'?8:0,MODE.cur==='e'?0:8);if(inp.value.trim().toLowerCase()!==q)return;items=r;cur=items.length?0:-1;paint()};
   const find=()=>{if(MODE.cur==='a'){items=[];cur=-1;paint();return}if(MODE.cur==='m'||MODE.cur==='e')return findMF();const q=inp.value.trim().toUpperCase();if(!q){items=[];cur=-1;paint();return}
     const U=(D.uni||[]).concat(EXT.list.filter(e=>!EXT.core.has(e.symbol)));const sc=u=>{const s=u.symbol.toUpperCase(),c=(u.company||'').toUpperCase();return s===q?0:s.startsWith(q)?1:c.startsWith(q)?2:s.includes(q)?3:c.includes(q)?4:9};
     items=U.map(u=>[sc(u),u]).filter(x=>x[0]<9).sort((x,y)=>x[0]-y[0]||x[1].symbol.localeCompare(y[1].symbol)).slice(0,6).map(x=>x[1]);cur=items.length?0:-1;paint();
