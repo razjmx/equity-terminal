@@ -1803,9 +1803,8 @@ async function universePage(){
         body+=`<tr><td>${nm}</td><td class="urem">${esc(f.rem||'')}</td>${f.v.map(v=>`<td>${f2(v)}</td>`).join('')}<td>${r?mfPc(r.y1):'–'}</td><td>${r?mfPc(r.y3):'–'}</td><td>${r?mfPc(r.y5):'–'}</td></tr>`})});
     total+=n;
     const note=/refer note/i.test(g.asset)?(U.notes||[]).map((t,i)=>`<p class="mut" style="font-size:12px;margin:10px 0 0"><b>Note ${i+1}:</b> ${esc(t)}</p>`).join(''):'';
-    return `<section class="usec"><div class="uhead"><span>${esc(g.asset)}</span><span class="mut">${n?n+' scheme'+(n>1?'s':''):'no fund as of now'}</span></div><div style="overflow-x:auto"><table class="unv">${cg}${hd}<tbody>${body}</tbody></table></div>${note}</section>`}).join('');
-  view.innerHTML=`<div class="card"><h3 style="margin-top:0">Universe<span class="mut" style="font-weight:400;font-size:13px;margin-left:10px">${total} schemes · portfolio breakup as of ${esc(U.asof||'')}</span></h3>${secs}
-    <p class="mut" style="font-size:12px;margin:26px 0 0">Breakup columns are as given in the universe file (% of the scheme). 1Y, 3Y and 5Y are the direct plan's returns (CAGR beyond 1 year) from our fund data${IX&&IX.at?', as on '+esc(IX.at):''}. Click a scheme to open its fund page. Internal use only.</p></div>`;
+    return `<div class="card" style="margin-top:16px"><h3 style="margin-top:0">${esc(g.asset)}<span class="mut" style="font-weight:400;font-size:13px;margin-left:10px">${n?n+' scheme'+(n>1?'s':''):'no fund as of now'}</span></h3><div style="overflow-x:auto"><table class="unv">${cg}${hd}<tbody>${body}</tbody></table></div>${note}</div>`}).join('');
+  view.innerHTML=`<div class="card"><h3 style="margin-top:0;font-size:22px">Universe</h3><p class="mut" style="margin:6px 0 0">${total} schemes · portfolio breakup as of ${esc(U.asof||'')}. Breakup columns are as given in the universe file (% of the scheme). 1Y, 3Y and 5Y are the direct plan's returns (CAGR beyond 1 year) from our fund data${IX&&IX.at?', as on '+esc(IX.at):''}. Click a scheme to open its fund page. Internal use only.</p></div>${secs}`;
 }
 async function mfScreener(){
   view.innerHTML=SKEL;
