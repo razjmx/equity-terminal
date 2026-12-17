@@ -534,7 +534,7 @@ function paintArrows(V){
       var bt=document.createElement('span');bt.className='xda';bt.textContent='\u25BE';bt.title='Choose from list';at.appendChild(bt)}}
 }
 function paintSel(V){
-  if(!V.touched){var o=st.box.querySelectorAll('td.xa,td.xr');for(var z=0;z<o.length;z++)o[z].classList.remove('xa','xr');paintArrows(V);return}
+  if(!V.touched||!V.S.input){var o=st.box.querySelectorAll('td.xa,td.xr');for(var z=0;z<o.length;z++)o[z].classList.remove('xa','xr');paintArrows(V);return}
   var s=V.sel,tds=st.box.querySelectorAll('td.xa,td.xr');
   for(var i=0;i<tds.length;i++)tds[i].classList.remove('xa','xr');
   var r1=Math.min(s.r1,s.r2),r2=Math.max(s.r1,s.r2),c1=Math.min(s.c1,s.c2),c2=Math.max(s.c1,s.c2);
@@ -599,6 +599,7 @@ function undo(){
 }
 
 /* ---------- in-cell editor ---------- */
+function tn_ok(a,b){return a>0||b>0}
 function startEdit(V,r,c,init){
   if(!editable(V,r,c)){return}
   var td=cellEl(r,c);if(!td)return;
@@ -609,10 +610,14 @@ function startEdit(V,r,c,init){
   var w=V.S.cw[c-1],hh=rowH(V,r);
   ta.style.cssText='min-width:'+Math.max(w,120)+'px;min-height:'+Math.max(hh,sd.w?64:hh)+'px;';
   var dv=dvFor(V,r,c),cs=getComputedStyle(td);
+  var tp=0,tl=0;
+  if(dv){try{var tn=null,ch=td.childNodes;for(var q=0;q<ch.length;q++)if(ch[q].nodeType===3&&ch[q].nodeValue){tn=ch[q];break}
+    if(tn){var rg=document.createRange();rg.selectNodeContents(tn);var rr=rg.getBoundingClientRect(),tr=td.getBoundingClientRect();
+      tp=Math.max(0,Math.round(rr.top-tr.top-parseFloat(cs.borderTopWidth||0)));tl=Math.max(0,Math.round(rr.left-tr.left-parseFloat(cs.borderLeftWidth||0)))}}catch(e){}}
   if(dv){   // a list cell keeps its own look: same fill, same text, no white box; typing only filters the list
     if(cs.position==='static')td.style.position='relative';
     ta.className='xed xdv';
-    ta.style.cssText='width:100%;height:100%;min-width:0;min-height:0;font:'+cs.font+';color:'+cs.color+';text-align:'+cs.textAlign+';padding:'+cs.padding+';';
+    ta.style.cssText='width:100%;height:100%;min-width:0;min-height:0;font:'+cs.font+';color:'+cs.color+';text-align:'+cs.textAlign+';line-height:'+cs.lineHeight+';padding:'+(tn_ok(tp,tl)?tp+'px 0 0 '+tl+'px':cs.padding)+';';
   }
   td.style.overflow='visible';td.style.zIndex=30;td.textContent='';td.appendChild(ta);
   if(dv){var ab=document.createElement('span');ab.className='xda';ab.textContent='\u25BE';td.appendChild(ab)}
