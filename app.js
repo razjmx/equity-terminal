@@ -1792,7 +1792,7 @@ async function universePage(){
   const [U,IX]=await Promise.all([get('data/mf/universe.json','json').catch(()=>null),get('data/mf/index.json','json').catch(()=>null)]);
   if(!U||!U.groups){view.innerHTML='<div class="card"><h3 style="margin-top:0">Universe</h3><p class="mut">The universe file (<code>data/mf/universe.json</code>) is not uploaded yet.</p></div>';return}
   const by={};if(IX&&IX.rows)IX.rows.forEach(r=>{if(r.p==='D')by[r.c]=r});
-  const f2=v=>v==null?'–':T.fmt(v,2),NC=3+U.cols.length+3,W=[10,18,16].concat(U.cols.map(c=>/gold/i.test(c)?5.8:/reit/i.test(c)?6:/equity/i.test(c)?4.6:4.2),[4.8,4.8,4.8]);
+  const f2=v=>v==null?'–':T.fmt(v,2),NC=3+U.cols.length+3,W=[9.5,19,14].concat(U.cols.map(c=>/gold/i.test(c)?5.8:/reit/i.test(c)?6:/equity/i.test(c)?4.6:4.2),[5.3,5.3,5.3]);
   const cg='<colgroup>'+W.map(w=>`<col style="width:${w}%">`).join('')+'</colgroup>',hd=`<thead><tr><th>Category</th><th>Scheme</th><th>Remarks</th>${U.cols.map(c=>`<th>${esc(c)}</th>`).join('')}<th>1Y</th><th>3Y</th><th>5Y</th></tr></thead>`;
   let total=0;
   const secs=U.groups.map((g,gi)=>{let body='',n=0;
