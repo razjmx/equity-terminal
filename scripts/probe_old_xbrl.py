@@ -61,8 +61,12 @@ def main():
                     log(f"  {d} {x.get('consolidated','')[:5]} {u.split('/')[-1][:12]}: parsed OK, {len(rr.content)//1000} KB, keys {sorted(k for k, v in out.items() if v is not None)[:14]}")
                 else:
                     log(f"  {d} {u.split('/')[-1][:12]}: parser gave nothing")
-                    try: log("    why:", str(PX.diagnose(rr.content))[:300])
-                    except Exception as e: log("    diagnose failed", type(e).__name__)
+                    try:
+                        c = PX.contexts(PX.ET.fromstring(rr.content)); g = {}
+                        for i, (a, b, dm) in c.items(): g.setdefault((str(a), str(b), dm), []).append(i)
+                        for k in sorted(g, key=lambda k: -len(g[k]))[:8]: log(f"    contexts {k[0]} to {k[1]} dims={k[2]}: {len(g[k])}, e.g. {g[k][:2]}")
+                    except Exception as e: log("    context summary failed", type(e).__name__)
+                    open(f"{LOGD}/oldx_{sym}_{d}.xml", "wb").write(rr.content)   # kept so the layout can be read
             except Exception as e:
                 log(f"  {d}: {type(e).__name__} {str(e)[:100]}")
             time.sleep(1.5)
