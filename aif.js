@@ -476,14 +476,15 @@ function effB(V,r,c,side){          // border on a cell edge, taken from this ce
   if(side==='t'){return r===1?own.bt:null}
   return c===1?own.bl:null;
 }
-function tdHtml(V,r,c){
+function tdHtml(V,r,c,lim){
+  lim=lim||V.cols;
   var k=K(r,c);if(V.cov[k])return {h:'',skip:0};
   var S=V.S,sid=S.st[r-1][c-1],sd=st.T.styles[sid],m=V.mg[k],r2=m?r+m.rs-1:r,c2=m?c+m.cs-1:c;
   var v=st.B.get(V.name,r,c),txt=E.fmtVal(v,sd.nf),isn=typeof v==='number';
   var span=1;
   if(txt&&!isn&&!sd.w&&!m&&!E.isErr(v)&&(!sd.h||sd.h==='general'||sd.h==='left')){   // long text runs over empty cells on its right, as in Excel
     var need=txt.length*(sd.sz||11)*1.2*0.56+12,acc=S.cw[c-1],cc=c;
-    while(acc<need&&cc<V.cols){if(V.cov[K(r,cc+1)])break;var nv=st.B.get(V.name,r,cc+1),nsd=st.T.styles[S.st[r-1][cc]];
+    while(acc<need&&cc<lim){if(V.cov[K(r,cc+1)])break;var nv=st.B.get(V.name,r,cc+1),nsd=st.T.styles[S.st[r-1][cc]];
       if((nv!==null&&nv!=='')||st.B.isFormula(V.name,r,cc+1)||(nsd.bg&&nsd.bg!=='FFFFFF'))break;cc++;acc+=S.cw[cc-1]}
     span=cc-c+1;if(span>1){r2=r;c2=c+span-1}}
   var style=[],cls='xs'+sid;
@@ -504,6 +505,7 @@ function tdHtml(V,r,c){
 function trHtml(V,r){var h='<tr style="height:'+rowH(V,r)+'px">',skip=0;for(var c=1;c<=V.cols;c++){if(skip>0){skip--;continue}var o=tdHtml(V,r,c);h+=o.h;skip=o.skip}return h+'</tr>'}
 function draw(V,force){
   var box=st.box,sc=st.sc;
+  if(!V.S.input){drawCards(V);return}
   var top=sc.scrollTop,h=sc.clientHeight,i0=0,i1=V.vis.length-1-V.first;
   if(V.big){
     var y0=Math.max(0,top-V.fzH),y1=y0+h;
@@ -519,10 +521,64 @@ function draw(V,force){
   if(V.big){h2+='<tr class="xsp" style="height:'+V.pos[i0]+'px"><td colspan="'+V.cols+'"></td></tr>'}
   for(var i=i0;i<=i1&&V.first+i<V.vis.length;i++)h2+=trHtml(V,V.vis[V.first+i]);
   if(V.big){h2+='<tr class="xsp" style="height:'+Math.max(0,V.total-V.pos[Math.min(i1+1,V.pos.length-1)])+'px"><td colspan="'+V.cols+'"></td></tr>'}
-  box.innerHTML=h2+'</tbody>';
+  box.innerHTML='<table class="xl" style="width:'+V.W+'px">'+h2+'</tbody></table>';
   box.style.width=V.W+'px';
   paintSel(V);
 }
+
+/* ---------- summary sheets: one card per section, split at the dark header bands ---------- */
+function isBand(V,r){
+  for(var c=1;c<=V.cols;c++){var m=V.mg[K(r,c)];if(!m||m.cs<5)continue;
+    var sd=st.T.styles[V.S.st[r-1][c-1]];if(!sd.bg||st.B.isFormula(V.name,r,c))continue;
+    var v=st.B.get(V.name,r,c);if(v==null||v==='')continue;
+    var h=sd.bg,lum=(parseInt(h.substr(0,2),16)*299+parseInt(h.substr(2,2),16)*587+parseInt(h.substr(4,2),16)*114)/255000;
+    if(lum<0.45)return true}
+  return false;
+}
+function darkBg(h){return !!h&&(parseInt(h.substr(0,2),16)*299+parseInt(h.substr(2,2),16)*587+parseInt(h.substr(4,2),16)*114)/255000<0.6}
+function rowBlank(V,r){
+  for(var c=1;c<=V.cols;c++){var sd=st.T.styles[V.S.st[r-1][c-1]];
+    if(darkBg(sd.bg))return false;
+    var v=st.B.get(V.name,r,c);if(v!=null&&v!==''&&sd.fc!=='BBBBBB')return false}
+  return true;
+}
+function sectionCols(V,rows){
+  var c1=999,c2=0;
+  rows.forEach(function(r){for(var c=1;c<=V.cols;c++){var sd=st.T.styles[V.S.st[r-1][c-1]];
+    if(sd.fc==='BBBBBB')continue;
+    var v=st.B.get(V.name,r,c),has=(v!=null&&v!=='')||darkBg(sd.bg);if(!has)continue;
+    var m=V.mg[K(r,c)],e=m?c+m.cs-1:c;if(c<c1)c1=c;if(e>c2)c2=e}});
+  return c1>c2?null:[c1,c2];
+}
+function drawCards(V){
+  var box=st.box,vis=V.vis,secs=[],cur=[],i,r;
+  for(i=0;i<vis.length;i++){r=vis[i];if(isBand(V,r)&&cur.length&&!isBand(V,cur[cur.length-1])){secs.push(cur);cur=[]}cur.push(r)}
+  if(cur.length)secs.push(cur);
+  var fzs=V.fz;V.fz=[0,0];var h='';
+  secs=secs.map(function(rows){var out=[],run=0;rows.forEach(function(r){if(rowBlank(V,r)){run++;if(run>1)return}else run=0;out.push(r)});return out});   // long runs of empty rows (unused list rows) collapse to one
+  var ranges=secs.map(function(rows){while(rows.length&&rowBlank(V,rows[rows.length-1]))rows=rows.slice(0,-1);while(rows.length&&rowBlank(V,rows[0]))rows=rows.slice(1);return rows.length?sectionCols(V,rows):null});
+  if(secs.length>1&&!isBand(V,secs[0][0])&&ranges[0]&&ranges[1]){   // the title block is as wide as the first card under it
+    var w0=0,w1=0,k;for(k=ranges[0][0];k<=ranges[0][1];k++)w0+=V.S.cw[k-1];for(k=ranges[1][0];k<=ranges[1][1];k++)w1+=V.S.cw[k-1];
+    if(w0<w1)ranges[0]=[Math.min(ranges[0][0],ranges[1][0]),Math.max(ranges[0][1],ranges[1][1])]}
+  secs.forEach(function(rows,si){
+    while(rows.length&&rowBlank(V,rows[rows.length-1]))rows=rows.slice(0,-1);
+    while(rows.length&&rowBlank(V,rows[0]))rows=rows.slice(1);
+    if(!rows.length)return;var cr=ranges[si];if(!cr)return;
+    var w=0;h+='<div class="xcard"><table class="xl" style="width:';
+    var cg='<colgroup>';for(var c=cr[0];c<=cr[1];c++){cg+='<col style="width:'+V.S.cw[c-1]+'px">';w+=V.S.cw[c-1]}
+    h+=w+'px">'+cg+'</colgroup><tbody>';
+    rows.forEach(function(r){var tr='<tr style="height:'+rowH(V,r)+'px">',skip=0;
+      for(var c=cr[0];c<=cr[1];c++){if(skip>0){skip--;continue}var o=tdHtml(V,r,c,cr[1]);tr+=o.h;skip=o.skip}
+      h+=tr+'</tr>'});
+    h+='</tbody></table></div>';
+  });
+  V.fz=fzs;
+  box.style.width='';box.innerHTML=h;
+  var cs=box.querySelectorAll('.xcard'),mw=0,ci;for(ci=0;ci<cs.length;ci++)mw=Math.max(mw,cs[ci].offsetWidth);
+  for(ci=0;ci<cs.length;ci++)cs[ci].style.width=mw+'px';      // all cards on a sheet are as wide as the widest
+  paintSel(V);
+}
+
 function cellEl(r,c){return st.box.querySelector('td[data-r="'+r+'"][data-c="'+c+'"]')}
 function paintArrows(V){
   var s=V.sel,r1=Math.min(s.r1,s.r2),r2=Math.max(s.r1,s.r2),c1=Math.min(s.c1,s.c2),c2=Math.max(s.c1,s.c2),i;
@@ -798,7 +854,7 @@ function wireDoc(){
 function sheetHtml(){
   return '<div class="aifbar"><div class="subtabs" id="aiftabs"></div><div id="aifst" class="aifst"></div></div>'+
     '<div class="aifhint" id="aifhint"></div>'+
-    '<div class="xlpaper"><div class="xlscroll" id="aifsc" tabindex="0"><table class="xl" id="aifbox"></table></div></div><div id="aiftoast" class="aiftoast"></div>';
+    '<div class="xlpaper"><div class="xlscroll" id="aifsc" tabindex="0"><div id="aifbox"></div></div></div><div id="aiftoast" class="aiftoast"></div>';
 }
 function tabsHtml(cur){
   return st.T.order.filter(function(n){return n!=='Read Me'}).map(function(n){var S=st.views[n].S;
@@ -816,7 +872,7 @@ function show(name){
   document.getElementById('aiftabs').innerHTML=tabsHtml(name);
   document.getElementById('aifhint').textContent=hintFor(V);
   if(!V.init){V.init=1;if(V.S.input){var hr=HEAD[name]||1,cc=1;while(cc<=V.cols&&!editable(V,hr+1,cc))cc++;if(cc<=V.cols)V.sel={r1:hr+1,c1:cc,r2:hr+1,c2:cc,ar:hr+1,ac:cc}}}
-  st.sc.classList.toggle('xtxt',!V.S.input);
+  st.sc.classList.toggle('xtxt',!V.S.input);st.sc.classList.toggle('xcards',!V.S.input);
   layout(V);st.sc.scrollTop=V.sy||0;st.sc.scrollLeft=V.sx||0;draw(V,true);status();
   st.sc.focus({preventScroll:true});
 }
