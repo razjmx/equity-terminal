@@ -5,9 +5,11 @@ TCS: 162 rows, 76 quarters with an XBRL file, from 2005-03-31 to 2024-12-31
   2014-03-31: HTTP 404 nsearchives.nseindia.in/corporate/xbrl/-
   2016-12-31: HTTP 404 nsearchives.nseindia.in/corporate/xbrl/-
   2019-09-30 INDAS_48556_: parser gave nothing
-    why: ['41 contexts; durations (days) [-1, 91]', '  ctx OneReportableSegmentResults05D: 2019-07-01 to 2019-09-30 (91 d) dims=True', '  ctx OneReportableSegmentRevenue01D: 2019-07-01 to 2019-09-30 (91 d) dims=True', '  ctx OneReportableSegmentRevenue02D: 2019-07-01 to 2019-09-30 (91 d) dims=True', '  ctx O
+    contexts 2019-07-01 to 2019-09-30 dims=True: 36, e.g. ['OneOperatingExpenses01D', 'OneOperatingExpenses02D']
+    contexts None to None dims=True: 5, e.g. ['OneReportableSegmentLiabilities01I', 'OneReportableSegmentLiabilities02I']
   2022-03-31 INDAS_83500_: parser gave nothing
-    why: ['58 contexts; durations (days) [-1, 89]', '  ctx OneReportableSegmentRevenue01D: 2022-01-01 to 2022-03-31 (89 d) dims=True', '  ctx OneReportableSegmentRevenue02D: 2022-01-01 to 2022-03-31 (89 d) dims=True', '  ctx OneReportableSegmentRevenue03D: 2022-01-01 to 2022-03-31 (89 d) dims=True', '  ctx O
+    contexts 2022-01-01 to 2022-03-31 dims=True: 52, e.g. ['OneOperatingExpenses01D', 'OneOperatingExpenses02D']
+    contexts None to None dims=True: 6, e.g. ['OneReportableSegmentLiabilities01I', 'OneReportableSegmentLiabilities02I']
   2024-12-31 Conso INDAS_117182: parsed OK, 68 KB, keys ['cogs', 'd', 'dep', 'ebitda', 'emp', 'eps', 'exc', 'exp', 'fin', 'inc', 'kind', 'oexp', 'oth', 'own']
 HDFCBANK: 103 rows, 80 quarters with an XBRL file, from 2005-03-31 to 2024-12-31
   2005-03-31: HTTP 404 nsearchives.nseindia.in/corporate/xbrl/-
@@ -16,9 +18,11 @@ HDFCBANK: 103 rows, 80 quarters with an XBRL file, from 2005-03-31 to 2024-12-31
   2013-09-30: HTTP 404 nsearchives.nseindia.in/corporate/xbrl/-
   2016-06-30: HTTP 404 nsearchives.nseindia.in/corporate/xbrl/-
   2019-03-31 BANKING_4359: parser gave nothing
-    why: ['37 contexts; durations (days) [-1, 89]', '  ctx OneReportableSegmentResults05D: 2019-01-01 to 2019-03-31 (89 d) dims=True', '  ctx OneReportableSegmentRevenue01D: 2019-01-01 to 2019-03-31 (89 d) dims=True', '  ctx OneReportableSegmentRevenue02D: 2019-01-01 to 2019-03-31 (89 d) dims=True', '  ctx O
+    contexts 2019-01-01 to 2019-03-31 dims=True: 32, e.g. ['OneOperatingExpenses01D', 'FourOperatingExpenses01D']
+    contexts None to None dims=True: 5, e.g. ['OneReportableSegmentLiabilities01I', 'OneReportableSegmentLiabilities02I']
   2022-03-31 BANKING_8353: parser gave nothing
-    why: ['37 contexts; durations (days) [-1, 89]', '  ctx OneReportableSegmentResults05D: 2022-01-01 to 2022-03-31 (89 d) dims=True', '  ctx OneReportableSegmentRevenue01D: 2022-01-01 to 2022-03-31 (89 d) dims=True', '  ctx OneReportableSegmentRevenue02D: 2022-01-01 to 2022-03-31 (89 d) dims=True', '  ctx O
+    contexts 2022-01-01 to 2022-03-31 dims=True: 32, e.g. ['OneOperatingExpenses01D', 'FourOperatingExpenses01D']
+    contexts None to None dims=True: 5, e.g. ['OneReportableSegmentLiabilities01I', 'OneReportableSegmentLiabilities02I']
   2024-12-31 Conso BANKING_1175: parsed OK, 54 KB, keys ['d', 'fin', 'inc', 'kind', 'nii', 'opx', 'oth', 'pat', 'prov', 'rev', 'tax']
 ACC: 157 rows, 76 quarters with an XBRL file, from 2005-03-31 to 2024-12-31
   2005-03-31: HTTP 404 nsearchives.nseindia.in/corporate/xbrl/-
@@ -27,18 +31,23 @@ ACC: 157 rows, 76 quarters with an XBRL file, from 2005-03-31 to 2024-12-31
   2014-03-31: HTTP 404 nsearchives.nseindia.in/corporate/xbrl/-
   2016-12-31: HTTP 404 nsearchives.nseindia.in/corporate/xbrl/-
   2019-09-30 INDAS_48596_: parser gave nothing
-    why: ['20 contexts; durations (days) [-1, 91]', '  ctx OneReportableSegmentLiabilities01D: 2019-07-01 to 2019-09-30 (91 d) dims=True', '  ctx OneReportableSegmentLiabilities02D: 2019-07-01 to 2019-09-30 (91 d) dims=True', '  ctx OneReportableSegmentResults01D: 2019-07-01 to 2019-09-30 (91 d) dims=True', 
+    contexts 2019-07-01 to 2019-09-30 dims=True: 18, e.g. ['OneOperatingExpenses01D', 'OneOperatingExpenses02D']
+    contexts None to None dims=True: 2, e.g. ['OneReportableSegmentLiabilities01I', 'OneReportableSegmentLiabilities02I']
   2022-03-31 INDAS_83540_: parser gave nothing
-    why: ['14 contexts; durations (days) [-1, 89]', '  ctx OneReportableSegmentLiabilities01D: 2022-01-01 to 2022-03-31 (89 d) dims=True', '  ctx OneReportableSegmentLiabilities02D: 2022-01-01 to 2022-03-31 (89 d) dims=True', '  ctx OneReportableSegmentResults01D: 2022-01-01 to 2022-03-31 (89 d) dims=True', 
+    contexts 2022-01-01 to 2022-03-31 dims=True: 12, e.g. ['OneOperatingExpenses01D', 'OneOperatingExpenses02D']
+    contexts None to None dims=True: 2, e.g. ['OneReportableSegmentLiabilities01I', 'OneReportableSegmentLiabilities02I']
   2024-12-31 Conso INDAS_118350: parsed OK, 35 KB, keys ['cogs', 'd', 'dep', 'ebitda', 'emp', 'eps', 'exc', 'exp', 'fin', 'inc', 'kind', 'oexp', 'oth', 'own']
 360ONE: 42 rows, 21 quarters with an XBRL file, from 2019-09-30 to 2024-12-31
   2019-09-30: HTTP 404 nsearchives.nseindia.in/corporate/xbrl/-
   2020-06-30 NBFC_INDAS_6: parser gave nothing
-    why: ['13 contexts; durations (days) [-1, 90]', '  ctx OneReportableSegmentLiabilities01D: 2020-04-01 to 2020-06-30 (90 d) dims=True', '  ctx OneReportableSegmentLiabilities02D: 2020-04-01 to 2020-06-30 (90 d) dims=True', '  ctx OneReportableSegmentResults01D: 2020-04-01 to 2020-06-30 (90 d) dims=True', 
+    contexts 2020-04-01 to 2020-06-30 dims=True: 11, e.g. ['OneOperatingExpenses01D', 'OneReportableSegmentRevenue01D']
+    contexts None to None dims=True: 2, e.g. ['OneReportableSegmentLiabilities01I', 'OneReportableSegmentLiabilities02I']
   2021-03-31 NBFC_INDAS_7: parser gave nothing
-    why: ['27 contexts; durations (days) [-1, 89]', '  ctx OneReportableSegmentResults01D: 2021-01-01 to 2021-03-31 (89 d) dims=True', '  ctx OneReportableSegmentResults02D: 2021-01-01 to 2021-03-31 (89 d) dims=True', '  ctx OneReportableSegmentResults03D: 2021-01-01 to 2021-03-31 (89 d) dims=True', '  ctx O
+    contexts 2021-01-01 to 2021-03-31 dims=True: 24, e.g. ['OneOperatingExpenses01D', 'FourOperatingExpenses01D']
+    contexts None to None dims=True: 3, e.g. ['OneReportableSegmentLiabilities01I', 'OneReportableSegmentLiabilities02I']
   2021-12-31 NBFC_INDAS_8: parser gave nothing
-    why: ['27 contexts; durations (days) [-1, 91]', '  ctx OneReportableSegmentResults01D: 2021-10-01 to 2021-12-31 (91 d) dims=True', '  ctx OneReportableSegmentResults02D: 2021-10-01 to 2021-12-31 (91 d) dims=True', '  ctx OneReportableSegmentResults03D: 2021-10-01 to 2021-12-31 (91 d) dims=True', '  ctx O
+    contexts 2021-10-01 to 2021-12-31 dims=True: 24, e.g. ['OneOperatingExpenses01D', 'FourOperatingExpenses01D']
+    contexts None to None dims=True: 3, e.g. ['OneReportableSegmentLiabilities01I', 'OneReportableSegmentLiabilities02I']
   2022-09-30 Conso NBFC_INDAS_7: parsed OK, 62 KB, keys ['cogs', 'd', 'dep', 'emp', 'eps', 'exc', 'exp', 'inc', 'kind', 'oexp', 'oth', 'own', 'pat', 'pbt']
   2023-06-30 Conso NBFC_INDAS_9: parsed OK, 29 KB, keys ['cogs', 'd', 'dep', 'emp', 'eps', 'exc', 'exp', 'inc', 'kind', 'oexp', 'oth', 'own', 'pat', 'pbt']
   2024-03-31 Conso NBFC_INDAS_1: parsed OK, 70 KB, keys ['cogs', 'd', 'dep', 'emp', 'eps', 'exc', 'exp', 'inc', 'kind', 'oexp', 'oth', 'own', 'pat', 'pbt']
@@ -50,7 +59,9 @@ RELIANCE: 130 rows, 80 quarters with an XBRL file, from 2005-03-31 to 2024-12-31
   2013-09-30: HTTP 404 nsearchives.nseindia.in/corporate/xbrl/-
   2016-06-30: HTTP 404 nsearchives.nseindia.in/corporate/xbrl/-
   2019-03-31 INDAS_43586_: parser gave nothing
-    why: ['50 contexts; durations (days) [-1, 89]', '  ctx OneReportableSegmentRevenue01D: 2019-01-01 to 2019-03-31 (89 d) dims=True', '  ctx OneReportableSegmentRevenue02D: 2019-01-01 to 2019-03-31 (89 d) dims=True', '  ctx OneReportableSegmentRevenue03D: 2019-01-01 to 2019-03-31 (89 d) dims=True', '  ctx O
+    contexts 2019-01-01 to 2019-03-31 dims=True: 44, e.g. ['OneOperatingExpenses01D', 'OneOperatingExpenses02D']
+    contexts None to None dims=True: 6, e.g. ['OneReportableSegmentLiabilities01I', 'OneReportableSegmentLiabilities02I']
   2022-03-31 INDAS_84064_: parser gave nothing
-    why: ['50 contexts; durations (days) [-1, 89]', '  ctx OneReportableSegmentRevenue01D: 2022-01-01 to 2022-03-31 (89 d) dims=True', '  ctx OneReportableSegmentRevenue02D: 2022-01-01 to 2022-03-31 (89 d) dims=True', '  ctx OneReportableSegmentRevenue03D: 2022-01-01 to 2022-03-31 (89 d) dims=True', '  ctx O
+    contexts 2022-01-01 to 2022-03-31 dims=True: 44, e.g. ['OneOperatingExpenses01D', 'OneOperatingExpenses02D']
+    contexts None to None dims=True: 6, e.g. ['OneReportableSegmentLiabilities01I', 'OneReportableSegmentLiabilities02I']
   2024-12-31 Conso INDAS_117297: parsed OK, 58 KB, keys ['cogs', 'd', 'dep', 'ebitda', 'emp', 'eps', 'exc', 'exp', 'fin', 'inc', 'kind', 'oexp', 'oth', 'own']
