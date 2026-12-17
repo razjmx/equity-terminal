@@ -608,10 +608,17 @@ function startEdit(V,r,c,init){
   var ta=document.createElement('textarea');ta.className='xed';ta.value=raw;ta.spellcheck=false;
   var w=V.S.cw[c-1],hh=rowH(V,r);
   ta.style.cssText='min-width:'+Math.max(w,120)+'px;min-height:'+Math.max(hh,sd.w?64:hh)+'px;';
+  var dv=dvFor(V,r,c),cs=getComputedStyle(td);
+  if(dv){   // a list cell keeps its own look: same fill, same text, no white box; typing only filters the list
+    if(cs.position==='static')td.style.position='relative';
+    ta.className='xed xdv';
+    ta.style.cssText='width:100%;height:100%;min-width:0;min-height:0;font:'+cs.font+';color:'+cs.color+';text-align:'+cs.textAlign+';padding:'+cs.padding+';';
+  }
   td.style.overflow='visible';td.style.zIndex=30;td.textContent='';td.appendChild(ta);
+  if(dv){var ab=document.createElement('span');ab.className='xda';ab.textContent='\u25BE';td.appendChild(ab)}
   st.ed={V:V,r:r,c:c,ta:ta,td:td};
   ta.focus();if(init!=null)ta.setSelectionRange(raw.length,raw.length);else ta.select();
-  var dv=dvFor(V,r,c);if(dv)openDD(dv,ta);
+  if(dv)openDD(dv,ta);
   ta.addEventListener('keydown',function(e){
     if(e.key==='Enter'&&!e.altKey&&!e.shiftKey){e.preventDefault();var ddp=st.dd&&st.dd.querySelector('.on');if(ddp&&dv){ta.value=ddp.dataset.v}endEdit(true);move(V,1,0)}
     else if(e.key==='Tab'){e.preventDefault();endEdit(true);move(V,0,e.shiftKey?-1:1)}
