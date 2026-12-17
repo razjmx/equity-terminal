@@ -1802,17 +1802,21 @@ async function universePage(){
         body+=`<tr${fi===0?' class="ucs"':''}><td class="ucat">${fi===0?esc(c.cat||''):''}</td><td>${nm}</td><td class="urem">${esc(f.rem||'')}</td>${f.v.map(v=>`<td>${f2(v)}</td>`).join('')}<td>${r?mfPc(r.y1):'–'}</td><td>${r?mfPc(r.y3):'–'}</td><td>${r?mfPc(r.y5):'–'}</td></tr>`})});
     total+=n;
     const note=/refer note/i.test(g.asset)?(U.notes||[]).map((t,i)=>`<p class="mut" style="font-size:12px;margin:10px 0 0"><b>Note ${i+1}:</b> ${esc(t)}</p>`).join(''):'';
-    return `<div class="card" style="margin-top:16px"><h3 style="margin-top:0">${esc(g.asset)}<span class="mut" style="font-weight:400;font-size:13px;margin-left:10px">${n?n+' scheme'+(n>1?'s':''):'no fund as of now'}</span></h3><div class="uwrap"><button class="uarr uL hide" type="button" aria-label="Scroll left">&#8249;</button><button class="uarr uR hide" type="button" aria-label="Scroll right">&#8250;</button><div class="uscr"><table class="unv">${cg}${hd}<tbody>${body}</tbody></table></div></div>${note}</div>`}).join('');
+    return `<div class="card" style="margin-top:16px"><h3 style="margin-top:0">${esc(g.asset)}<span class="mut" style="font-weight:400;font-size:13px;margin-left:10px">${n?n+' scheme'+(n>1?'s':''):'no fund as of now'}</span></h3><div class="uwrap"><div class="uscr"><table class="unv">${cg}${hd}<tbody>${body}</tbody></table></div><div class="usb"><button class="ub uL" type="button" aria-label="Scroll left">&#9664;</button><div class="ubt"><div class="ubh"></div></div><button class="ub uR" type="button" aria-label="Scroll right">&#9654;</button></div></div>${note}</div>`}).join('');
   view.innerHTML=`<div class="card"><h3 style="margin-top:0;font-size:22px">Universe</h3><p class="mut" style="margin:6px 0 0">${total} schemes · portfolio breakup as of ${esc(U.asof||'')}. Breakup columns are as given in the universe file (% of the scheme). 1Y, 3Y and 5Y are the direct plan's returns (CAGR beyond 1 year) from our fund data${IX&&IX.at?', as on '+esc(IX.at):''}. Click a scheme to open its fund page. Internal use only.</p></div>${secs}`;
-  // corner arrows: the left one shows only when there is more to the left, the right one only when there is more to the right
-  const upd=()=>document.querySelectorAll('.uwrap').forEach(w=>{const sc=w.querySelector('.uscr'),l=w.querySelector('.uL'),r=w.querySelector('.uR');if(!sc)return;
-    l.classList.toggle('hide',sc.scrollLeft<=2);r.classList.toggle('hide',sc.scrollLeft+sc.clientWidth>=sc.scrollWidth-2)});
-  document.querySelectorAll('.uwrap').forEach(w=>{const sc=w.querySelector('.uscr');
-    w.querySelector('.uL').onclick=()=>sc.scrollBy({left:-Math.round(sc.clientWidth*.7),behavior:'smooth'});
-    w.querySelector('.uR').onclick=()=>sc.scrollBy({left:Math.round(sc.clientWidth*.7),behavior:'smooth'});
-    sc.addEventListener('scroll',upd,{passive:true})});
-  if(window._unvRz)window.removeEventListener('resize',window._unvRz);window._unvRz=upd;window.addEventListener('resize',upd);
-  upd();setTimeout(upd,300);
+  // scroll bar line under each table: the left arrow shows only when there is more to the left, the right arrow only when there is more to the right
+  const ws=[...document.querySelectorAll('.uwrap')],ups=[];
+  ws.forEach(w=>{const sc=w.querySelector('.uscr'),bar=w.querySelector('.usb'),tr=w.querySelector('.ubt'),th=w.querySelector('.ubh'),L=w.querySelector('.uL'),R=w.querySelector('.uR');
+    const upd=()=>{const over=sc.scrollWidth-sc.clientWidth;if(over<=2){bar.style.display='none';return}bar.style.display='';
+      const tw=tr.clientWidth,tw2=Math.max(36,Math.round(tw*sc.clientWidth/sc.scrollWidth));th.style.width=tw2+'px';th.style.transform=`translateX(${Math.round(sc.scrollLeft/over*(tw-tw2))}px)`;
+      L.style.visibility=sc.scrollLeft<=2?'hidden':'visible';R.style.visibility=sc.scrollLeft>=over-2?'hidden':'visible'};
+    ups.push(upd);sc.addEventListener('scroll',upd,{passive:true});
+    L.onclick=()=>sc.scrollBy({left:-Math.round(sc.clientWidth*.5),behavior:'smooth'});R.onclick=()=>sc.scrollBy({left:Math.round(sc.clientWidth*.5),behavior:'smooth'});
+    tr.addEventListener('pointerdown',e=>{if(e.target===th){const x0=e.clientX,s0=sc.scrollLeft,k=(sc.scrollWidth-sc.clientWidth)/(tr.clientWidth-th.offsetWidth||1);
+        const mv=ev=>{sc.scrollLeft=s0+(ev.clientX-x0)*k},up=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up)};window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);e.preventDefault()}
+      else{const r=th.getBoundingClientRect();sc.scrollBy({left:(e.clientX<r.left?-1:1)*Math.round(sc.clientWidth*.8),behavior:'smooth'})}});
+    upd()});
+  const all=()=>ups.forEach(f=>f());if(window._unvRz)window.removeEventListener('resize',window._unvRz);window._unvRz=all;window.addEventListener('resize',all);setTimeout(all,300);
 }
 async function mfScreener(){
   view.innerHTML=SKEL;
