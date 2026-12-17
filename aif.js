@@ -579,7 +579,10 @@ function drawCards(V){
 }
 function layoutCards(){      // small cards sit two to a row, big ones take the whole row
   if(!st||!st.box)return;var cs=st.box.querySelectorAll('.xcard');if(!cs.length)return;var W=st.box.clientWidth;
-  for(var i=0;i<cs.length;i++){var nat=+cs[i].dataset.w||9999;cs[i].classList.toggle('xhalf',i>0&&nat*0.9<=(W-14)/2)}
+  var run=[];function flush(){if(run.length%2)run.pop();for(var k=0;k<run.length;k++)run[k].classList.add('xhalf');run=[]}
+  for(var i=0;i<cs.length;i++){var nat=+cs[i].dataset.w||9999;cs[i].classList.remove('xhalf');
+    if(i>0&&nat*0.9<=(W-14)/2)run.push(cs[i]);else flush()}
+  flush();
 }
 
 function cellEl(r,c){return st.box.querySelector('td[data-r="'+r+'"][data-c="'+c+'"]')}
