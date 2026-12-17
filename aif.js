@@ -564,9 +564,10 @@ function drawCards(V){
     while(rows.length&&rowBlank(V,rows[rows.length-1]))rows=rows.slice(0,-1);
     while(rows.length&&rowBlank(V,rows[0]))rows=rows.slice(1);
     if(!rows.length)return;var cr=ranges[si];if(!cr)return;
-    var w=0;h+='<div class="xcard"><table class="xl" style="width:';
-    var cg='<colgroup>';for(var c=cr[0];c<=cr[1];c++){cg+='<col style="width:'+V.S.cw[c-1]+'px">';w+=V.S.cw[c-1]}
-    h+=w+'px">'+cg+'</colgroup><tbody>';
+    var w=0,c;for(c=cr[0];c<=cr[1];c++)w+=V.S.cw[c-1];
+    h+='<div class="xcard"><table class="xl" style="width:100%">';
+    var cg='<colgroup>';for(c=cr[0];c<=cr[1];c++)cg+='<col style="width:'+(V.S.cw[c-1]*100/w).toFixed(3)+'%">';      // columns share the card's width, so nothing runs off the page
+    h+=cg+'</colgroup><tbody>';
     rows.forEach(function(r){var tr='<tr style="height:'+rowH(V,r)+'px">',skip=0;
       for(var c=cr[0];c<=cr[1];c++){if(skip>0){skip--;continue}var o=tdHtml(V,r,c,cr[1]);tr+=o.h;skip=o.skip}
       h+=tr+'</tr>'});
@@ -574,8 +575,6 @@ function drawCards(V){
   });
   V.fz=fzs;
   box.style.width='';box.innerHTML=h;
-  var cs=box.querySelectorAll('.xcard'),mw=0,ci;for(ci=0;ci<cs.length;ci++)mw=Math.max(mw,cs[ci].offsetWidth);
-  for(ci=0;ci<cs.length;ci++)cs[ci].style.width=mw+'px';      // all cards on a sheet are as wide as the widest
   paintSel(V);
 }
 
