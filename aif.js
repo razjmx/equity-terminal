@@ -607,8 +607,8 @@ function startEdit(V,r,c,init){
   var sd=st.T.styles[V.S.st[r-1][c-1]],cur=st.B.shs[V.name].data[K(r,c)];
   var raw=init!=null?init:(cur==null?'':(typeof cur==='number'&&E.isDateFmt((sd.nf||'General').split(';')[0])?E.fmtNum(cur,'dd-mmm-yyyy'):typeof cur==='number'&&/%/.test(sd.nf||'')?String(Math.round(cur*1e6)/1e4)+'%':String(cur)));
   var ta=document.createElement('textarea');ta.className='xed';ta.value=raw;ta.spellcheck=false;
-  var w=V.S.cw[c-1],hh=rowH(V,r);
-  ta.style.cssText='min-width:'+Math.max(w,120)+'px;min-height:'+Math.max(hh,sd.w?64:hh)+'px;';
+  var w=td.offsetWidth||V.S.cw[c-1],hh=td.offsetHeight||rowH(V,r);
+  ta.style.cssText='width:'+w+'px;min-width:'+w+'px;height:'+hh+'px;min-height:'+hh+'px;';   // same size as the cell; it only grows taller if the text needs it
   var dv=dvFor(V,r,c),cs=getComputedStyle(td);
   var tp=0,tl=0;
   if(dv){try{var tn=null,ch=td.childNodes;for(var q=0;q<ch.length;q++)if(ch[q].nodeType===3&&ch[q].nodeValue){tn=ch[q];break}
@@ -631,7 +631,7 @@ function startEdit(V,r,c,init){
     else if(e.key==='ArrowDown'&&dv){e.preventDefault();ddMove(1)}else if(e.key==='ArrowUp'&&dv){e.preventDefault();ddMove(-1)}
     else if(e.altKey&&e.key==='Enter'){ta.setRangeText('\n',ta.selectionStart,ta.selectionEnd,'end')}
     e.stopPropagation();});
-  ta.addEventListener('input',function(){if(st.dd)filterDD(ta.value)});
+  ta.addEventListener('input',function(){if(st.dd)filterDD(ta.value);if(!dv){ta.style.height='auto';ta.style.height=Math.max(hh,ta.scrollHeight+2)+'px'}});
   ta.addEventListener('blur',function(){setTimeout(function(){if(st.ed&&st.ed.ta===ta&&!(st.dd&&st.dd.matches(':hover')))endEdit(true)},120)});
 }
 function endEdit(save){
