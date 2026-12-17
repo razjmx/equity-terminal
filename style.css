@@ -1194,3 +1194,35 @@ body.sbc .top .modesw button[data-m="a"]::before{content:"AIF"}
 .top .modesw{display:grid;grid-template-columns:1fr 1fr;gap:3px;border-radius:18px}
 .top .modesw button{flex:none;padding:8px 6px;font-size:13px}
 body.sbc .top .modesw{grid-template-columns:1fr}
+
+/* AIF / PMS tracker */
+.aifbar{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:4px 0 6px}
+.aifbar .subtabs{margin:0;flex:1 1 640px}
+.aifbar .subtabs button{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;font-size:13px}
+.aifbar .subtabs button i{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.aifbar .subtabs button.on i{box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+.aifst{font-size:12.5px;color:var(--m);padding-top:8px;white-space:nowrap}.aifst.pend{color:var(--a)}.aifst.bad{color:var(--r);font-weight:600}
+.aifhint{font-size:12.5px;color:var(--m);margin:0 0 8px}
+.xlpaper{background:#fff;color:#1f2430;border:1px solid var(--b);border-radius:10px;overflow:hidden;box-shadow:var(--sh)}
+.xlscroll{overflow:auto;position:relative;outline:none;background:#fff;scrollbar-width:thin}
+table.xl{border-collapse:separate;border-spacing:0;table-layout:fixed;font-family:Arial,Helvetica,sans-serif;color:#1f2430;background:#fff}
+table.xl td{text-align:left;padding:1px 4px;overflow:hidden;white-space:nowrap;text-overflow:clip;box-sizing:border-box;line-height:1.3;position:relative;cursor:cell;user-select:none}
+table.xl td.xg{border-right:1px solid #e6e8ec;border-bottom:1px solid #e6e8ec}
+table.xl td.xz1{z-index:4}table.xl td.xz2{z-index:5}table.xl td.xz3{z-index:6}
+table.xl tr.xsp td{padding:0;border:0;cursor:default}
+table.xl td.xr{box-shadow:inset 0 0 0 9999px rgba(15,107,74,.13)}
+table.xl td.xa{outline:2px solid #0f6b4a;outline-offset:-2px;z-index:7}
+table.xl td.xfb{}
+.xfb{position:absolute;right:2px;top:50%;transform:translateY(-50%);font-size:10px;line-height:1;padding:3px 4px;border-radius:3px;background:rgba(255,255,255,.85);color:#555;cursor:pointer;font-weight:400;font-style:normal}
+.xfb:hover{background:#e7f3ee;color:#0f6b4a}.xfb.on{background:#0f6b4a;color:#fff}
+textarea.xed{position:absolute;left:0;top:0;z-index:40;box-sizing:border-box;font:inherit;font-size:13px;line-height:1.3;padding:3px 5px;border:2px solid #0f6b4a;border-radius:0;background:#fff;color:#1f2430;resize:none;outline:none;box-shadow:0 4px 14px rgba(0,0,0,.18);white-space:pre-wrap;overflow:auto}
+.xdd{position:absolute;left:0;top:100%;z-index:50;min-width:100%;max-height:230px;overflow:auto;background:#fff;color:#1f2430;border:1px solid #cfd5dc;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.2);white-space:nowrap;text-align:left;font-weight:400;font-size:13px}
+.xdd div{padding:6px 12px;cursor:pointer}.xdd div:hover,.xdd div.on{background:#e7f3ee;color:#0f6b4a}.xdd .xn{color:#888;cursor:default}
+.xpop{position:fixed;z-index:9000;width:240px;background:var(--p);color:var(--t);border:1px solid var(--b);border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:8px}
+.xpop input.xs{width:100%;box-sizing:border-box;margin-bottom:6px}
+.xpop .xl2{max-height:240px;overflow:auto;border:1px solid var(--b);border-radius:6px;padding:4px 6px;margin-bottom:8px}
+.xpop .xl2 label{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:12.5px;cursor:pointer}.xpop .xl2 label span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xpop .xl2 label i{color:var(--m);font-style:normal;font-size:11px}
+.xpop .xb{display:flex;gap:6px;justify-content:flex-end}.xpop .xb button{padding:5px 10px;font-size:12px}
+.aiftoast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#18202b;color:#fff;padding:10px 16px;border-radius:9px;font-size:13px;opacity:0;pointer-events:none;transition:all .25s;z-index:9500;max-width:80vw}
+.aiftoast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.aifsql{width:100%;height:230px;box-sizing:border-box;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:10px;border:1px solid var(--b);border-radius:8px;background:var(--bg);color:var(--t)}
