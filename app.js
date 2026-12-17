@@ -304,7 +304,7 @@ async function aifApi(method,qs,body,prefer){
   return r.status===204?null:r.json();
 }
 function loadAifScript(){
-  return window.AIF?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='aif.js?v=1';s.onload=ok;s.onerror=()=>no(new Error('aif.js missing'));document.head.appendChild(s)});
+  return window.AIF?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='aif.js?v=3';s.onload=ok;s.onerror=()=>no(new Error('aif.js missing'));document.head.appendChild(s)});
 }
 async function trackerPage(slug){
   if(!(window.TL_AUTH&&window.TL_AUTH.in&&window.TL_AUTH.in())){
