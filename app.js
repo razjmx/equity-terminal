@@ -1432,8 +1432,8 @@ async function ofExtra(s,box){
     lineChart(cv,[{name:'Delivery %',x,y:dp,color:'#8b94a3'},{name:'20d',x,y:ma,color:BRC()}],{dec:0})}
 }
 const OFP={u:'all',sec:null,tf:'1d',ft:'add',bt:'bullish'};
-const RSS={w:'3m',b:'turn',sec:'',bm:'NIFTY500',ix:''};
-const RS_W=[['1w','1W'],['3m','3M'],['6m','6M'],['1y','1Y']],RS_TOL={'1w':2,'3m':5,'6m':7,'1y':10};
+const RSS={w:'3m',b:'turn',sec:'',bm:'NIFTY500',ix:'',cb:'D',cl:123};
+const RS_W=[['1w','1W'],['3m','3M'],['6m','6M'],['1y','1Y'],['c','Custom']],RS_TOL={'1w':2,'3m':5,'6m':7,'1y':10,'c':5};
 const RS_B=[['turn','Turning up','Below 0 but rising and close to 0'],['up','Just crossed above 0','Moved from below to above 0 in the last 5 sessions'],['above','Above 0','Outperforming the benchmark'],['fade','Fading','Above 0 but falling and close to 0'],['below','Below 0','Underperforming the benchmark']];
 
 // ---------- Market data: FII/DII, IPOs, deals, insider, F&O (files in data/mkt, written by scripts/fetch_market_extra.py) ----------
@@ -2176,6 +2176,35 @@ ${vscard}</div><div><div class="card" id="sipc"><h3>What if you had invested?</h
   ['sipa','lsa','sipy'].forEach(id=>{const el=document.getElementById(id);if(el)el.oninput=calc});calc();
 }
 
+
+/* Relative strength, Custom window: same arithmetic as the TradingView 'Relative Strength' script.
+   RS = ((stock close / stock close N bars ago) / (benchmark close / benchmark close N bars ago) - 1) x 100, on daily, weekly or monthly bars.
+   The bar of the current week / month counts as the last bar, as it does on a TradingView chart. */
+let RS_SER=null;
+const RSC_U={D:['daily bars','days'],W:['weekly bars','weeks'],M:['monthly bars','months']};
+function rsBars(dates,kind){
+  if(kind==='D')return dates.map((_,i)=>i);
+  const ix=[];let key=null;
+  for(let i=0;i<dates.length;i++){const d=dates[i];let k;
+    if(kind==='M')k=d.slice(0,7);
+    else{const t=new Date(d+'T00:00:00Z'),dow=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-dow);k=t.toISOString().slice(0,10)}
+    if(k!==key){ix.push(i);key=k}else ix[ix.length-1]=i}
+  return ix}
+async function rsEnsureCustom(D){
+  if(!RS_SER)RS_SER=await get('data/rs_series.json','json').catch(()=>null);
+  const S=RS_SER;if(!S||!S.dates||!S.stocks)return {ok:false};
+  const ix=rsBars(S.dates,RSS.cb),T=ix.length,LOOK=D.look||5,maxN=Math.max(1,T-LOOK-1);
+  let n=Math.round(+RSS.cl);if(!(n>=1))n=1;const clamped=n>maxN;if(clamped)n=maxN;RSS.cl=n;
+  const B=S.bench[RSS.bm]||S.bench.NIFTY500,bb=ix.map(i=>B[i]);
+  D.stocks.forEach(x=>{
+    const a=S.stocks[x.s];x.v[4]=null;x.p[4]=null;x.u[4]=0;x.d[4]=0;if(!a)return;
+    const sa=ix.map(i=>a[i]);
+    const r=t=>{if(t-n<0)return null;const s0=sa[t-n],s1=sa[t],b0=bb[t-n],b1=bb[t];if(s0==null||s1==null||b0==null||b1==null)return null;return ((s1/s0)/(b1/b0)-1)*100};
+    const cur=r(T-1);if(cur==null)return;
+    const prev=r(T-1-LOOK);let up=0,dn=0;
+    for(let k=1;k<=LOOK;k++){const z=r(T-1-k);if(z==null)continue;if(z<=0&&cur>0)up=1;if(z>=0&&cur<0)dn=1}
+    x.v[4]=+cur.toFixed(2);x.p[4]=prev==null?null:+prev.toFixed(2);x.u[4]=up;x.d[4]=dn});
+  return {ok:true,asof:S.asof,n,maxN,clamped,bars:T}}
 async function relStrength(){
   view.innerHTML='<div class="skel" style="height:300px"></div>';
   let D=await get('data/rs.json','json');
@@ -2186,6 +2215,7 @@ async function relStrength(){
   if(!BL.some(b=>b.k===RSS.bm))RSS.bm='NIFTY500';
   if(D&&RSS.bm!=='NIFTY500'){const D2=await get('data/rs_'+RSS.bm+'.json','json').catch(()=>null);if(D2&&D2.stocks)D=to0(D2);else RSS.bm='NIFTY500'}
   const BN=(BL.find(b=>b.k===RSS.bm)||{n:'Nifty 500'}).n;
+  let CI=null;if(RSS.w==='c'&&D&&D.stocks){CI=await rsEnsureCustom(D);if(!CI.ok){RSS.w='1y';CI=null}}
   if(!D||!D.stocks||!D.stocks.length){view.innerHTML='<div class="card"><h3>Relative strength</h3><p class="mut">Not built yet. Run the <b>Relative strength</b> workflow in the Actions tab once; after that it updates every weekday evening.</p></div>';return}
   const P=await get('data/peers.json','json');const nm={};if(P&&P.stocks)P.stocks.forEach(x=>nm[x.s]=x.n);
   // index filter: show only the stocks that belong to the chosen index
@@ -2194,7 +2224,7 @@ async function relStrength(){
   if(RSS.ix&&!IXL.includes(RSS.ix))RSS.ix='';
   const MS=RSS.ix?new Set((await ixMembers(RSS.ix))||[]):null;
   const draw=()=>{
-    const wi=RS_W.findIndex(x=>x[0]===RSS.w),tol=RS_TOL[RSS.w],look=D.look||5;
+    const wi=RS_W.findIndex(x=>x[0]===RSS.w),tol=RS_TOL[RSS.w],look=D.look||5,cu=RSS.w==='c'?RSC_U[RSS.cb]:['daily bars','days'],asof=RSS.w==='c'&&CI?CI.asof:D.asof;
     const all=D.stocks.filter(x=>x.v[wi]!=null&&(!MS||MS.has(x.s)));
     const cls_=x=>{const v=x.v[wi],p=x.p[wi],o={};
       o.above=v>0;o.below=v<0;o.up=!!x.u[wi];
@@ -2210,19 +2240,22 @@ async function relStrength(){
     const row=x=>`<tr class="row" onclick="location.hash='#/stock/${esc(x.s)}'"><td><b>${esc(x.s)}</b><div class="mut" style="font-size:11px">${esc((nm[x.s]||'').slice(0,28))}</div></td><td class="num ${cls(x.v[wi])}"><b>${f(x.v[wi])}</b></td><td class="num mut">${f(x.p[wi])}</td><td class="num ${cls(x.v[wi]-x.p[wi])}">${(x.v[wi]-x.p[wi]>=0?'+':'')+T.fmt(x.v[wi]-x.p[wi],1)}</td><td class="mut" style="font-size:12px">${esc(x.m||'')}</td></tr>`;
     const bd=RS_B.find(b=>b[0]===RSS.b);
     view.innerHTML=`<h1 style="margin:0 0 4px;font-size:24px">Relative strength</h1>
-     <p class="mut" style="margin:0 0 12px">Comparative relative strength against ${esc(BN)}, as of ${esc(D.asof)} · <b>((1 + stock return) ÷ (1 + benchmark return) − 1) × 100</b> over the window · 0 means moving with the benchmark · ${RSS.ix?esc(RSS.ix)+': ':''}${all.length} stocks</p>
+     <p class="mut" style="margin:0 0 12px">Comparative relative strength against ${esc(BN)}, as of ${esc(asof)} · <b>((1 + stock return) ÷ (1 + benchmark return) − 1) × 100</b> over ${RSS.w==='c'?'the last '+RSS.cl+' '+cu[0]:'the window'} · 0 means moving with the benchmark · ${RSS.ix?esc(RSS.ix)+': ':''}${all.length} stocks</p>
      <div class="rsbm"><label>Benchmark <select id="rsbm">${BL.map(b=>`<option value="${esc(b.k)}"${RSS.bm===b.k?' selected':''}>${esc(b.n)}</option>`).join('')}</select></label> <label>Index <select id="rsix"><option value="">All stocks</option>${IXL.map(k=>`<option value="${esc(k)}"${RSS.ix===k?' selected':''}>${esc(k)}</option>`).join('')}</select></label></div>
      <div class="seg" id="rsw" style="margin-bottom:12px">${RS_W.map(([k,l])=>`<button data-k="${k}" class="${RSS.w===k?'on':''}">${l}</button>`).join('')}</div>
+     ${RSS.w==='c'?`<div class="rsbm" style="margin:-4px 0 12px"><label>Bars <select id="rscb">${[['D','Daily'],['W','Weekly'],['M','Monthly']].map(([k,l])=>`<option value="${k}"${RSS.cb===k?' selected':''}>${l}</option>`).join('')}</select></label> <label>Length <input id="rscl" type="number" min="1" max="${CI?CI.maxN:500}" step="1" value="${RSS.cl}" class="inp" style="width:90px"></label> <span class="mut" style="font-size:12px">Same as the TradingView script: stock return over the last N bars against the benchmark. Up to ${CI?CI.maxN:'–'} ${cu[1]} for this bar type.${CI&&CI.clamped?' Length reduced to the most the history allows.':''}</span></div>`:''}
      <div class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span class="pos"><b>${cnt.above}</b> above 0 (${pa}%)</span><span class="neg"><b>${cnt.below}</b> below 0 (${100-pa}%)</span></div><div class="scbar" style="height:10px;width:100%"><i class="g" style="width:${pa}%;height:100%"></i></div></div>
      <div class="seg" id="rsb" style="margin-bottom:8px;flex-wrap:wrap">${RS_B.map(([k,l])=>`<button data-k="${k}" class="${RSS.b===k?'on':''}">${l} · ${cnt[k]}</button>`).join('')}</div>
-     <p class="mut" style="font-size:12.5px;margin:0 0 10px">${bd[2]}. ${key==='turn'||key==='fade'?'Close to 0 means within '+tol+' points. ':''}Rising or falling is measured against ${look} sessions ago.</p>
+     <p class="mut" style="font-size:12.5px;margin:0 0 10px">${bd[2]}. ${key==='turn'||key==='fade'?'Close to 0 means within '+tol+' points. ':''}Rising or falling is measured against ${look} ${RSS.w==='c'?cu[1]:'sessions'} ago.</p>
      <div style="margin-bottom:10px"><select id="rss" class="inp" style="max-width:260px"><option value="">All sectors</option>${secs.map(m=>`<option ${RSS.sec===m?'selected':''}>${esc(m)}</option>`).join('')}</select></div>
-     <div class="card" style="padding:0;overflow:auto"><table class="peer"><thead><tr><th>Stock</th><th class="num">RS now (base 0)</th><th class="num">${look} days ago</th><th class="num">Change (pts)</th><th>Sector</th></tr></thead><tbody>${shown.length?shown.map(row).join(''):'<tr><td colspan="5" class="mut">No stocks in this group right now</td></tr>'}</tbody></table></div>
+     <div class="card" style="padding:0;overflow:auto"><table class="peer"><thead><tr><th>Stock</th><th class="num">RS now (base 0)</th><th class="num">${look} ${cu[1]} ago</th><th class="num">Change (pts)</th><th>Sector</th></tr></thead><tbody>${shown.length?shown.map(row).join(''):'<tr><td colspan="5" class="mut">No stocks in this group right now</td></tr>'}</tbody></table></div>
      ${rows.length>shown.length?`<p style="margin:10px 0"><a class="link" href="javascript:void(0)" id="rsall">Show all ${rows.length}</a></p>`:`<p class="mut" style="margin:10px 0;font-size:12.5px">${rows.length} stocks</p>`}
-     <p class="mut" style="font-size:12px;margin-top:12px">Computed from daily closing prices against ${esc(BN)}: RS = ((1 + stock return) ÷ (1 + benchmark return) − 1) × 100; 1W = 5, 3M = 63, 6M = 126 and 1Y = 252 trading days. Above 0 means the stock beat the benchmark over that window, below 0 means it lagged. Not investment advice.</p>`;
+     <p class="mut" style="font-size:12px;margin-top:12px">Computed from closing prices against ${esc(BN)}: RS = ((1 + stock return) ÷ (1 + benchmark return) − 1) × 100; ${RSS.w==='c'?'Custom uses the last '+RSS.cl+' '+cu[0]+' (the current week or month counts as the last bar). TradingView shows the same number as a fraction, so divide by 100 to compare. Presets use daily bars:':''} 1W = 5, 3M = 63, 6M = 126 and 1Y = 252 trading days. Above 0 means the stock beat the benchmark over that window, below 0 means it lagged. Not investment advice.</p>`;
     const bsel=$('#rsbm');if(bsel)bsel.onchange=()=>{RSS.bm=bsel.value;draw.all=false;relStrength()};
     const isel=$('#rsix');if(isel)isel.onchange=()=>{RSS.ix=isel.value;RSS.sec='';draw.all=false;relStrength()};
-    document.querySelectorAll('#rsw button').forEach(b=>b.onclick=()=>{RSS.w=b.dataset.k;draw.all=false;draw()});
+    document.querySelectorAll('#rsw button').forEach(b=>b.onclick=()=>{RSS.w=b.dataset.k;draw.all=false;if(RSS.w==='c')relStrength();else draw()});
+    const cb_=$('#rscb');if(cb_)cb_.onchange=()=>{RSS.cb=cb_.value;draw.all=false;relStrength()};
+    const cl_=$('#rscl');if(cl_)cl_.onchange=()=>{RSS.cl=Math.max(1,Math.round(+cl_.value)||1);draw.all=false;relStrength()};
     document.querySelectorAll('#rsb button').forEach(b=>b.onclick=()=>{RSS.b=b.dataset.k;draw.all=false;draw()});
     const sl=$('#rss');if(sl)sl.onchange=()=>{RSS.sec=sl.value;draw.all=false;draw()};
     const al=$('#rsall');if(al)al.onclick=()=>{draw.all=true;draw()};
