@@ -47,6 +47,9 @@ def d8(s):
     except Exception: return None
 
 
+FAILS = {"n": 0, "run": 0}      # run = stocks in a row with no listing; NSE has probably blocked this runner when it keeps growing
+
+
 def listing(sym):
     from urllib.parse import quote
     for t in range(3):
@@ -54,8 +57,18 @@ def listing(sym):
             r = sess().get(f"https://www.nseindia.com/api/corporates-financial-results?index=equities&symbol={quote(sym, safe='')}&period=Quarterly", timeout=45)
             if r.status_code == 200:
                 j = r.json()
-                if isinstance(j, list): return j
-        except Exception: pass
+                if isinstance(j, list): FAILS["run"] = 0; return j
+                with LOCK:
+                    FAILS["n"] += 1
+                    if FAILS["n"] <= 6: log(f"  {sym}: HTTP 200 but not a list: {str(j)[:160]}")
+            else:
+                with LOCK:
+                    FAILS["n"] += 1
+                    if FAILS["n"] <= 6: log(f"  {sym}: HTTP {r.status_code}: {r.text[:160]!r}")
+        except Exception as e:
+            with LOCK:
+                FAILS["n"] += 1
+                if FAILS["n"] <= 6: log(f"  {sym}: {type(e).__name__}: {str(e)[:160]}")
         time.sleep(2 + 2 * t)
         if t == 1:
             try: LOCAL.s = session()
@@ -101,8 +114,14 @@ def one(sym):
     try: st = json.load(open(p))
     except Exception: st = {"q": [], "src": {}, "bad": {}}
     if st.get("done") and (dt.date.today() - dt.date.fromisoformat(st["done"])).days < REFRESH: STATS["skipped_fresh"] += 1; return
+    if FAILS["run"] >= 60: STATS["skipped_time"] += 1; return      # NSE is refusing this runner: stop wasting the run, try again later
     rows = listing(sym)
-    if rows is None: STATS["no_listing"] += 1; return
+    if rows is None:
+        STATS["no_listing"] += 1
+        with LOCK:
+            FAILS["run"] += 1
+            if FAILS["run"] == 60: log("NSE returned no listing for 60 stocks in a row: stopping early (blocked or rate limited). Run again in an hour or two.")
+        return
     hint = None
     try: hint = json.load(open(f"{XDIR}/{fname(sym)}.json")).get("basis")
     except Exception: pass
