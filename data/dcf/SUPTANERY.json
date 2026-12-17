@@ -3,7 +3,7 @@
  "latest_fy": "2026-03-31",
  "status": "not meaningful",
  "reliability": "not meaningful",
- "price": 8.75,
+ "price": 9.62,
  "fair_value": null,
  "fair_low": null,
  "fair_high": null,
@@ -11,7 +11,7 @@
  "flags": [
   "growth path: first-year growth below terminal growth (path rises)",
   "beta: defaulted to 1.0 (short price history)",
-  "low return: ROIC 4.5% below WACC 10.0%",
+  "low return: ROIC 4.5% below WACC 10.2%",
   "not meaningful: negative equity value"
  ],
  "assumptions": {
@@ -21,7 +21,7 @@
   "beta_used": 1.0,
   "beta_weeks": 17,
   "cost_of_equity_pct": 13.2,
-  "wacc_pct": 10.02,
+  "wacc_pct": 10.17,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -120,27 +120,27 @@
   }
  ],
  "terminal": {
-  "roic_pct": 10.0,
+  "roic_pct": 10.2,
   "fcff_cr": 5.0,
-  "pv_share_of_ev_pct": 89.7
+  "pv_share_of_ev_pct": 89.4
  },
  "bridge_cr": {
-  "enterprise_value": 67.0,
+  "enterprise_value": 65.0,
   "debt": 92.0,
   "cash": 3.0,
   "investments": 0.0,
   "minority": 0.0,
-  "equity_value": -23.0,
+  "equity_value": -24.0,
   "shares_cr": 10.797,
-  "market_cap": 94.0
+  "market_cap": 104.0
  },
  "sensitivity": {
   "wacc_pct": [
-   8.02,
-   9.02,
-   10.02,
-   11.02,
-   12.02
+   8.17,
+   9.17,
+   10.17,
+   11.17,
+   12.17
   ],
   "terminal_growth_pct": [
    5.5,
@@ -151,45 +151,45 @@
   ],
   "fair_value": [
    [
-    0.8,
-    0.7,
+    0.5,
+    0.4,
     null,
     null,
     null
    ],
    [
-    -0.8,
-    -0.9,
     -1.0,
     -1.1,
+    -1.2,
+    -1.3,
     null
    ],
    [
-    -2.1,
     -2.2,
     -2.3,
-    -2.4,
-    -2.5
+    -2.5,
+    -2.6,
+    -2.7
    ],
    [
-    -3.1,
     -3.2,
     -3.3,
     -3.4,
-    -3.5
+    -3.5,
+    -3.6
    ],
    [
-    -3.8,
     -3.9,
     -4.1,
     -4.2,
-    -4.3
+    -4.3,
+    -4.4
    ]
   ]
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 9.6,
+  "implied_ebit_margin_pct": 10.1,
   "implied_discount_rate_pct": null,
   "implied_rate_note": "not meaningful",
   "note": "growth outside -10% to 60%"
@@ -200,7 +200,7 @@
   "tax": 0.25,
   "s2c": 1.162109801312341,
   "g1": 0.03071007153333416,
-  "wacc": 0.100193791982233,
+  "wacc": 0.10171986256914976,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,

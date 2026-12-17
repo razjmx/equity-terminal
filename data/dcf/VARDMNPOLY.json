@@ -3,7 +3,7 @@
  "latest_fy": "2026-03-31",
  "status": "not meaningful",
  "reliability": "not meaningful",
- "price": 4.8,
+ "price": 4.56,
  "fair_value": null,
  "fair_low": null,
  "fair_high": null,
@@ -11,17 +11,17 @@
  "flags": [
   "growth clamped: 2-year -20.2% to -5%",
   "growth path: first-year growth below terminal growth (path rises)",
-  "low return: ROIC 3.3% below WACC 9.9%",
+  "low return: ROIC 3.3% below WACC 9.8%",
   "not meaningful: negative equity value"
  ],
  "assumptions": {
   "rf_pct": 7.2,
   "erp_pct": 6.0,
-  "beta_raw": 1.35,
+  "beta_raw": 1.36,
   "beta_used": 1.24,
   "beta_weeks": 156,
-  "cost_of_equity_pct": 14.62,
-  "wacc_pct": 9.88,
+  "cost_of_equity_pct": 14.65,
+  "wacc_pct": 9.79,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -120,9 +120,9 @@
   }
  ],
  "terminal": {
-  "roic_pct": 9.9,
+  "roic_pct": 9.8,
   "fcff_cr": 2.0,
-  "pv_share_of_ev_pct": 52.9
+  "pv_share_of_ev_pct": 53.3
  },
  "bridge_cr": {
   "enterprise_value": 45.0,
@@ -132,15 +132,15 @@
   "minority": 0.0,
   "equity_value": -325.0,
   "shares_cr": 50.842,
-  "market_cap": 244.0
+  "market_cap": 232.0
  },
  "sensitivity": {
   "wacc_pct": [
-   7.88,
-   8.88,
-   9.88,
-   10.88,
-   11.88
+   7.79,
+   8.79,
+   9.79,
+   10.79,
+   11.79
   ],
   "terminal_growth_pct": [
    5.5,
@@ -151,7 +151,7 @@
   ],
   "fair_value": [
    [
-    -6.8,
+    -6.7,
     null,
     null,
     null,
@@ -189,7 +189,7 @@
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 24.4,
+  "implied_ebit_margin_pct": 23.5,
   "implied_discount_rate_pct": null,
   "implied_rate_note": "not meaningful",
   "note": "growth outside -10% to 60%"
@@ -200,7 +200,7 @@
   "tax": 0.25,
   "s2c": 1.3666539899524015,
   "g1": -0.05,
-  "wacc": 0.09875189525617714,
+  "wacc": 0.09790581714447491,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -210,7 +210,7 @@
   "invest": 0.0,
   "minority": 0.0,
   "shares_cr": 50.84190399999999,
-  "roll": 1.1028772917400063,
+  "roll": 1.1030831839272734,
   "mid_year": true
  }
 }

@@ -2,23 +2,24 @@
  "symbol": "HARSHA",
  "latest_fy": "2026-03-31",
  "status": "ok",
- "reliability": "indicative",
- "price": 438.1,
- "fair_value": 110.4,
- "fair_low": 97.3,
- "fair_high": 126.1,
- "upside_pct": -74.8,
+ "reliability": "low confidence",
+ "price": 448.05,
+ "fair_value": 110.3,
+ "fair_low": 97.2,
+ "fair_high": 126.0,
+ "upside_pct": -75.4,
  "flags": [
-  "low return: ROIC 9.8% below WACC 13.9%"
+  "low return: ROIC 9.8% below WACC 13.9%",
+  "far from price: model value is 25% of the market price"
  ],
  "assumptions": {
   "rf_pct": 7.2,
   "erp_pct": 6.0,
   "beta_raw": 1.34,
-  "beta_used": 1.23,
+  "beta_used": 1.22,
   "beta_weeks": 156,
-  "cost_of_equity_pct": 14.56,
-  "wacc_pct": 13.89,
+  "cost_of_equity_pct": 14.55,
+  "wacc_pct": 13.9,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -127,17 +128,17 @@
   "cash": 290.0,
   "investments": 0.0,
   "minority": 0.0,
-  "equity_value": 912.0,
+  "equity_value": 911.0,
   "shares_cr": 9.104,
-  "market_cap": 3989.0
+  "market_cap": 4079.0
  },
  "sensitivity": {
   "wacc_pct": [
-   11.89,
-   12.89,
-   13.89,
-   14.89,
-   15.89
+   11.9,
+   12.9,
+   13.9,
+   14.9,
+   15.9
   ],
   "terminal_growth_pct": [
    5.5,
@@ -148,45 +149,45 @@
   ],
   "fair_value": [
    [
-    144.2,
-    144.6,
+    144.1,
+    144.5,
     145.0,
-    145.5,
-    145.9
+    145.4,
+    145.8
    ],
    [
-    125.8,
+    125.7,
     125.9,
-    126.1,
+    126.0,
     126.2,
     126.4
    ],
    [
-    110.5,
     110.4,
     110.4,
-    110.4,
+    110.3,
+    110.3,
     110.3
    ],
    [
     97.6,
-    97.5,
-    97.3,
-    97.1,
+    97.4,
+    97.2,
+    97.0,
     96.9
    ],
    [
-    86.8,
-    86.5,
-    86.2,
-    85.9,
+    86.7,
+    86.4,
+    86.1,
+    85.8,
     85.6
    ]
   ]
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 27.1,
+  "implied_ebit_margin_pct": 27.6,
   "implied_discount_rate_pct": null,
   "implied_rate_note": "below 8.6%",
   "note": "growth outside -10% to 60%"
@@ -197,7 +198,7 @@
   "tax": 0.25,
   "s2c": 1.089370418283743,
   "g1": 0.08161577788723529,
-  "wacc": 0.1389419905291262,
+  "wacc": 0.13897459361941034,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -206,8 +207,8 @@
   "cash": 289.66,
   "invest": 0.03,
   "minority": 0.0,
-  "shares_cr": 9.104410455390976,
-  "roll": 1.1024947261374751,
+  "shares_cr": 9.104410455390974,
+  "roll": 1.1024170423408781,
   "mid_year": true
  }
 }
