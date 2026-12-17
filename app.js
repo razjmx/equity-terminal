@@ -4727,3 +4727,12 @@ window.addEventListener('resize',()=>{try{const on=document.querySelector('#topn
     else if(e.key==='Escape'&&document.activeElement===inp){inp.blur()}
   });
 })();
+
+
+/* financial tables open scrolled to the newest period (the right-hand end) */
+(function(){const DT=/^(FY\d\d|TTM|[A-Z][a-z]{2,4} ?\d\d)$/;
+ const go=()=>requestAnimationFrame(()=>{document.querySelectorAll('.card.scroll').forEach(c=>{if(c.dataset.sl)return;const t=c.querySelector('table.stmt');if(!t)return;
+  const th=t.querySelectorAll('tr:first-child th');if(th.length<3||!DT.test(th[th.length-1].textContent.trim()))return;
+  if(c.scrollWidth<=c.clientWidth+2)return;c.dataset.sl='1';c.scrollLeft=c.scrollWidth})});
+ const v=document.getElementById('view')||document.querySelector('main');
+ if(v)new MutationObserver(go).observe(v,{childList:true,subtree:true});window.addEventListener('resize',go)})();
