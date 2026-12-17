@@ -23,6 +23,8 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Compute relative strength
         run: python scripts/compute_rs.py
+      - name: Closing prices for the Custom window
+        run: python scripts/compute_rs_series.py
       - name: Commit data
         if: always()
         run: |
