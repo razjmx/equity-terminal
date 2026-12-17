@@ -216,13 +216,13 @@ function lockPage(name){
   const b=document.getElementById('lk-in');if(b)b.onclick=()=>{const a=document.getElementById('acct');if(a)a.click()};
 }
 window.addEventListener('tl-auth',()=>{route.last=null;route()});
-const MODE={cur:'s'};try{MODE.cur=localStorage.getItem('tl_mode')==='m'?'m':'s'}catch(e){}
+const MODE={cur:'s'};try{const v=localStorage.getItem('tl_mode');MODE.cur=/^[mea]$/.test(v)?v:'s'}catch(e){}
 function setMode(m,go){
   MODE.cur=m;try{localStorage.setItem('tl_mode',m)}catch(e){}
   const nav=document.getElementById('topnav');if(nav)nav.dataset.mode=m;
   document.querySelectorAll('#modesw button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  const s=document.getElementById('search');if(s)s.placeholder=m==='m'?'Search fund or ETF':'Search company';
-  if(go){location.hash=m==='m'?'#/mf':'#/research'}
+  const s=document.getElementById('search');if(s)s.placeholder=({m:'Search fund or ETF',e:'Search ETF',a:'Search PMS or AIF'})[m]||'Search company';
+  if(go){location.hash=({m:'#/mf',e:'#/etf',a:'#/pms'})[m]||'#/research'}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('#modesw button');if(b)setMode(b.dataset.m,b.dataset.m!==MODE.cur)});
 const siteLocked=()=>!!(window.TL_AUTH&&window.TL_AUTH.lockAll&&window.TL_AUTH.in&&!window.TL_AUTH.in());
@@ -236,7 +236,7 @@ function route(){
   const h=location.hash||'#/research';const p=h.split('/');
   {const lk=siteLocked();document.body.classList.toggle('sitelock',lk);if(lk){document.title='Analyst Cave';return siteWall()}}
   const key=p[1]==='stock'?'research':(p[1]==='sector'?'market':(p[1]||'research'));
-  {const MK=/^(mf|etf|fundresearch|mfscreener|mfcompare|universe)$/.test(key)?'m':(/^(research|market|data|fiidii|ipo|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
+  {const MK=/^(mf|fundresearch|mfscreener|mfcompare|universe)$/.test(key)?'m':key==='etf'?'e':/^(pms|aif)$/.test(key)?'a':(/^(research|market|data|fiidii|ipo|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
   {const hk=key==='mfcompare'?'mfscreener':key;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.dataset.k===hk))}
     try{const on=document.querySelector('#topnav a.on'),pl=document.getElementById('pill');if(on&&pl){pl.style.left=on.offsetLeft+'px';pl.style.width=on.offsetWidth+'px';if(window.matchMedia('(min-width:861px)').matches){pl.style.top=on.offsetTop+'px';pl.style.height=on.offsetHeight+'px'}else{pl.style.top='';pl.style.height=''}pl.style.opacity=1}else if(pl)pl.style.opacity=0}catch(e){}
   if(route.last!==h){window.scrollTo(0,0);route.last=h}
@@ -265,6 +265,7 @@ function route(){
   if(p[1]==='universe')return universePage();
   if(p[1]==='mfcompare')return mfCompare(p[2]);
   if(p[1]==='etf'){MFS.tab='etf';return mfPage()}
+  if(p[1]==='pms'||p[1]==='aif')return aifPmsPage(p[1]);
   if(p[1]==='rs')return relStrength();
   if(p[1]==='orderflow')return orderFlowPage();
   if(p[1]==='quant')return quantLab();
@@ -2571,10 +2572,10 @@ function attachSuggest(inp){
     else box.style.cssText=''};
   const findMF=async()=>{const q=inp.value.trim().toLowerCase();if(!q){items=[];cur=-1;paint();return}
     const r=await mfSearchItems(q,3,6);if(inp.value.trim().toLowerCase()!==q)return;items=r;cur=items.length?0:-1;paint()};
-  const find=()=>{if(MODE.cur==='m')return findMF();const q=inp.value.trim().toUpperCase();if(!q){items=[];cur=-1;paint();return}
+  const find=()=>{if(MODE.cur==='a'){items=[];cur=-1;paint();return}if(MODE.cur==='m'||MODE.cur==='e')return findMF();const q=inp.value.trim().toUpperCase();if(!q){items=[];cur=-1;paint();return}
     const U=(D.uni||[]).concat(EXT.list.filter(e=>!EXT.core.has(e.symbol)));const sc=u=>{const s=u.symbol.toUpperCase(),c=(u.company||'').toUpperCase();return s===q?0:s.startsWith(q)?1:c.startsWith(q)?2:s.includes(q)?3:c.includes(q)?4:9};
     items=U.map(u=>[sc(u),u]).filter(x=>x[0]<9).sort((x,y)=>x[0]-y[0]||x[1].symbol.localeCompare(y[1].symbol)).slice(0,6).map(x=>x[1]);cur=items.length?0:-1;paint();
-    if(q.length>=3)mfSearchItems(q,2,3).then(r=>{if(MODE.cur==='m'||inp.value.trim().toUpperCase()!==q||!r.length)return;items=items.concat(r).slice(0,8);if(cur<0)cur=0;paint()})};
+    if(q.length>=3)mfSearchItems(q,2,3).then(r=>{if(MODE.cur!=='s'||inp.value.trim().toUpperCase()!==q||!r.length)return;items=items.concat(r).slice(0,8);if(cur<0)cur=0;paint()})};
   inp.addEventListener('input',()=>{extLoad().then(()=>{if(inp.value)find()});find()});
   inp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){cur=Math.min(items.length-1,cur+1);paint();e.preventDefault()}else if(e.key==='ArrowUp'){cur=Math.max(0,cur-1);paint();e.preventDefault()}else if(e.key==='Enter'&&items[cur]){e.preventDefault();go(items[cur].h||items[cur].symbol)}else if(e.key==='Escape'){box.hidden=true}});
   const pick=e=>{const t=e.target.closest('.sgi');if(t&&!box.hidden){e.preventDefault();go(t.dataset.s)}};
@@ -4736,3 +4737,10 @@ window.addEventListener('resize',()=>{try{const on=document.querySelector('#topn
   if(c.scrollWidth<=c.clientWidth+2)return;c.dataset.sl='1';c.scrollLeft=c.scrollWidth})});
  const v=document.getElementById('view')||document.querySelector('main');
  if(v)new MutationObserver(go).observe(v,{childList:true,subtree:true});window.addEventListener('resize',go)})();
+
+
+/* AIF / PMS section: the pages are in place, the data is not loaded yet */
+function aifPmsPage(kind){
+  const pms=kind==='pms',T=pms?'Portfolio Management Services (PMS)':'Alternative Investment Funds (AIF)';
+  view.innerHTML=`<div class="card" style="max-width:760px;margin:36px auto;padding:26px 28px"><h2 style="margin:0 0 6px">${T}</h2><p class="mut" style="margin:0 0 18px;line-height:1.55">This section is set up, and the ${pms?'PMS':'AIF'} data has not been loaded yet.</p><div class="vrow"><span class="mut">Planned columns</span><b>${pms?'Strategy, AUM, 1Y / 3Y / 5Y returns, fees, minimum ticket':'Category (I / II / III), strategy, vintage, returns, fees, minimum ticket'}</b></div><div class="vrow"><span class="mut">To load it</span><b>Send the ${pms?'PMS':'AIF'} sheet, the way the Universe sheet was sent</b></div><p style="margin:18px 0 0"><a class="link" href="#/${pms?'aif':'pms'}">${pms?'Open AIF':'Open PMS'} \u2192</a></p></div>`;
+}
