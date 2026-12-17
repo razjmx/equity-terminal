@@ -3452,10 +3452,11 @@ async function nseTable(s,ann){
     const opx=q.map((x,i)=>exp[i]!=null&&fin[i]!=null&&dep[i]!=null?exp[i]-fin[i]-dep[i]:null);
     // gross profit: revenue less the raw material line from the NSE file; services companies have no such line, so Yahoo's figure is used for those quarters
     let ysrc=false;const yg={};
-    if(!cogs.some(v=>v>0)){try{const st0=await get(`data/statements/${nm}.json`,'json'),yi=st0&&st0.quarterly_income,yr=yi&&yi.rows&&yi.rows.find(r=>/^gross profit$/i.test(r[0]));if(yr)yi.dates.forEach((d,i)=>{if(yr[1][i]!=null)yg[d]=yr[1][i]})}catch(e){}}
-    const gp=q.map((x,i)=>cogs[i]>0&&rev[i]!=null?rev[i]-cogs[i]:(yg[x.d]!=null?(ysrc=true,yg[x.d]):null));
+    const cgOk=cogs.filter(v=>v>0).length>cogs.filter(v=>v!=null).length/2;
+    if(!cgOk){try{const st0=await get(`data/statements/${nm}.json`,'json'),yi=st0&&st0.quarterly_income,yr=yi&&yi.rows&&yi.rows.find(r=>/^gross profit$/i.test(r[0]));if(yr)yi.dates.forEach((d,i)=>{if(yr[1][i]!=null)yg[d]=yr[1][i]})}catch(e){}}
+    const gp=q.map((x,i)=>cgOk&&cogs[i]>0&&rev[i]!=null?rev[i]-cogs[i]:(yg[x.d]!=null?(ysrc=true,yg[x.d]):null));
     rows=[['Revenue',rev],['Revenue growth YoY %',yoy(rev)],['Gross profit',gp],['GPM %',ratio(gp,rev)],['Expenses',opx],['Operating profit',ebitda],['OPM %',ratio(ebitda,rev)],['Other income',oth],['Interest expense',fin],['Depreciation',dep],['PBT',pbt],['Tax',tax],['PAT',pat],['PAT growth YoY %',yoy(pat)],['NPM %',ratio(pat,rev)],['EPS',eps]].filter(nz);
-    rows2=[['Total income',inc],['Raw material and purchases',cogs],['Employee expenses',emp],['Other expenses',oex],['Exceptional items',exc],['Operating profit growth YoY %',yoy(ebitda)],['Pretax margin %',ratio(pbt,inc)],['Net profit to owners of the company',own]].filter(nz);
+    rows2=[['Total income',inc],['Raw material and purchases',cgOk?cogs:cogs.map(()=>null)],['Employee expenses',emp],['Other expenses',oex],['Exceptional items',exc],['Operating profit growth YoY %',yoy(ebitda)],['Pretax margin %',ratio(pbt,inc)],['Net profit to owners of the company',own]].filter(nz);
     keyset=['Revenue','Operating profit','PAT','EPS'];
     note="Revenue, expenses and operating profit come from the full results file each company files with NSE."+(gp.some(v=>v!=null)?(ysrc?" Gross profit is Yahoo Finance's figure, because this company's NSE file has no raw material line.":" Gross profit is revenue less raw material and purchase costs."):"")+" Operating profit is revenue less all expenses except depreciation and interest, so it leaves out other income. A dash means no full file for that quarter yet.";
   }else if(nx&&bank){
