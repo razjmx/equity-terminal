@@ -1157,3 +1157,10 @@ th[data-ts=desc]::after{content:" \25BC";font-size:9px;color:var(--brand)}th[dat
 .unv td.ucat{font-weight:600;color:var(--m);white-space:normal;vertical-align:top}
 .unv tr.ucs td{border-top:1px solid rgba(127,127,127,.35)}
 .unv tr.ucs:first-child td{border-top:0}
+
+/* Universe: fit the card with no sideways scroll; scroll only on narrow screens */
+.unv{min-width:0;font-size:12px}
+.unv th,.unv td{padding:7px 4px}
+.unv th{white-space:normal;line-height:1.25;vertical-align:bottom}
+@media(max-width:900px){.unv{min-width:900px}}
+@media(max-width:1380px) and (min-width:901px){.unv{font-size:11.5px}.unv th,.unv td{padding:7px 3px}}
