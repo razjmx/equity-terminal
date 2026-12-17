@@ -204,7 +204,7 @@ async function boot(){
     const items=ixs.map(([n,o])=>`<span class="ti"><b>${esc(n)}</b> ${T.fmt(o.price,0)} <em class="${cls(o.ret)}">${T.pct(o.ret,2)}</em></span>`).join('');
     const items2=items+rs.map(r=>{const o=ofm[r.symbol];return `<a class="ti" href="#/stock/${esc(r.symbol)}"><b>${esc(r.symbol)}</b> ${T.fmt(T.num(o.px)??T.num(r.price),1)} <em class="${cls(T.num(o.chg))}">${T.pct(T.num(o.chg),2)}</em></a>`}).join('');
     tp.innerHTML=`<div class="tt"><div class="tr">${items2}${items2}</div></div><span class="tl" title="Change from the previous close to the latest close (end-of-day data)">1D</span>`;document.querySelector('.top').after(tp)}catch(e){}
-  let _rt;window.addEventListener('hashchange',()=>{clearTimeout(_rt);const h=location.hash;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')===h));const v=document.getElementById('view');if(v)v.innerHTML='<div class="card" style="text-align:center;padding:70px 20px"><div class="k">Loading…</div></div>';window.scrollTo(0,0);_rt=setTimeout(route,0)});route();
+  let _rt;window.addEventListener('hashchange',()=>{clearTimeout(_rt);const h=location.hash;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')===h));const keep=/^#\/tracker/.test(h)&&window.AIF&&window.AIF.alive();const v=document.getElementById('view');if(v&&!keep)v.innerHTML='<div class="card" style="text-align:center;padding:70px 20px"><div class="k">Loading…</div></div>';if(!keep)window.scrollTo(0,0);_rt=setTimeout(route,0)});route();
   {const fix=()=>{const t=document.querySelector('.top'),p=document.querySelector('.tape');if(!t)return;const h1=window.innerWidth>=861?0:t.offsetHeight,h2=h1+(p?p.offsetHeight:0);document.documentElement.style.setProperty('--h1',h1+'px');document.documentElement.style.setProperty('--h2',h2+'px')};
    fix();window.addEventListener('resize',fix);try{const ro=new ResizeObserver(fix);const t=document.querySelector('.top'),p=document.querySelector('.tape');if(t)ro.observe(t);if(p)ro.observe(p)}catch(e){}setTimeout(fix,600)}
 }
@@ -221,8 +221,8 @@ function setMode(m,go){
   MODE.cur=m;try{localStorage.setItem('tl_mode',m)}catch(e){}
   const nav=document.getElementById('topnav');if(nav)nav.dataset.mode=m;
   document.querySelectorAll('#modesw button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  const s=document.getElementById('search');if(s)s.placeholder=({m:'Search mutual fund',e:'Search ETF',a:'Search PMS or AIF'})[m]||'Search company';
-  if(go){location.hash=({m:'#/mf',e:'#/etf',a:'#/pms'})[m]||'#/research'}
+  const s=document.getElementById('search');if(s)s.placeholder=({m:'Search mutual fund',e:'Search ETF',a:'Search company'})[m]||'Search company';
+  if(go){location.hash=({m:'#/mf',e:'#/etf',a:'#/tracker'})[m]||'#/research'}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('#modesw button');if(b)setMode(b.dataset.m,b.dataset.m!==MODE.cur)});
 const siteLocked=()=>!!(window.TL_AUTH&&window.TL_AUTH.lockAll&&window.TL_AUTH.in&&!window.TL_AUTH.in());
@@ -236,7 +236,7 @@ function route(){
   const h=location.hash||'#/research';const p=h.split('/');
   {const lk=siteLocked();document.body.classList.toggle('sitelock',lk);if(lk){document.title='Analyst Cave';return siteWall()}}
   const key=p[1]==='stock'?'research':(p[1]==='sector'?'market':(p[1]||'research'));
-  {const MK=/^(mf|fundresearch|mfscreener|mfcompare|universe)$/.test(key)?'m':key==='etf'?'e':/^(pms|aif)$/.test(key)?'a':(/^(research|market|data|fiidii|ipo|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
+  {const MK=/^(mf|fundresearch|mfscreener|mfcompare|universe)$/.test(key)?'m':key==='etf'?'e':/^(pms|aif|tracker)$/.test(key)?'a':(/^(research|market|data|fiidii|ipo|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
   {const hk=key==='mfcompare'?'mfscreener':key;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.dataset.k===hk))}
     try{const on=document.querySelector('#topnav a.on'),pl=document.getElementById('pill');if(on&&pl){pl.style.left=on.offsetLeft+'px';pl.style.width=on.offsetWidth+'px';if(window.matchMedia('(min-width:861px)').matches){pl.style.top=on.offsetTop+'px';pl.style.height=on.offsetHeight+'px'}else{pl.style.top='';pl.style.height=''}pl.style.opacity=1}else if(pl)pl.style.opacity=0}catch(e){}
   if(route.last!==h){window.scrollTo(0,0);route.last=h}
@@ -265,7 +265,8 @@ function route(){
   if(p[1]==='universe')return universePage();
   if(p[1]==='mfcompare')return mfCompare(p[2]);
   if(p[1]==='etf'){MFS.tab='etf';return mfPage()}
-  if(p[1]==='pms'||p[1]==='aif')return aifPmsPage(p[1]);
+  if(p[1]==='pms'||p[1]==='aif'){location.replace('#/tracker/dashboard');return}
+  if(p[1]==='tracker')return trackerPage(p[2]||'dashboard');
   if(p[1]==='rs')return relStrength();
   if(p[1]==='orderflow')return orderFlowPage();
   if(p[1]==='quant')return quantLab();
@@ -276,6 +277,43 @@ function route(){
 // Saved under the key tl_portfolio, so it stays in this browser and, when signed in, follows the account to other devices.
 function pfLoad(){const a=lsGet('portfolio');return Array.isArray(a)?a.filter(x=>x&&x.s&&x.p>0&&x.q>0):[]}
 function pfXirr(cf){const f=r=>cf.reduce((s,[t,v])=>s+v/Math.pow(1+r,t/365),0);let lo=-0.99,hi=20;if(!(f(lo)*f(hi)<0))return null;for(let i=0;i<200;i++){const m=(lo+hi)/2;if(f(lo)*f(m)<=0)hi=m;else lo=m}return (lo+hi)/2*100}
+// ---------- AIF / PMS tracker (Dashboard): the workbook, live, editable, saved privately in Supabase table aif_sheets ----------
+const AIF_SQL=`create table if not exists public.aif_sheets (
+  sheet text primary key,
+  cells jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now(),
+  updated_by text
+);
+alter table public.aif_sheets enable row level security;
+drop policy if exists "approved can view" on public.aif_sheets;
+drop policy if exists "approved can add" on public.aif_sheets;
+drop policy if exists "approved can edit" on public.aif_sheets;
+drop policy if exists "approved can delete" on public.aif_sheets;
+create policy "approved can view"   on public.aif_sheets for select to authenticated using (public.is_allowed());
+create policy "approved can add"    on public.aif_sheets for insert to authenticated with check (public.is_allowed());
+create policy "approved can edit"   on public.aif_sheets for update to authenticated using (public.is_allowed()) with check (public.is_allowed());
+create policy "approved can delete" on public.aif_sheets for delete to authenticated using (public.is_allowed());
+revoke all on public.aif_sheets from anon;
+grant select, insert, update, delete on public.aif_sheets to authenticated;`;
+async function aifApi(method,qs,body,prefer){
+  const C=window.ACCOUNT_CFG||{};if(!C.url||!C.key)throw new Error('nocfg');
+  const tok=await pfToken();if(!tok)throw new Error('signin');
+  const h={apikey:C.key,'Content-Type':'application/json',Prefer:prefer||'return=representation',Authorization:'Bearer '+tok};
+  const r=await fetch(C.url.replace(/\/+$/,'')+'/rest/v1/aif_sheets'+(qs||''),{method,headers:h,body:body?JSON.stringify(body):undefined});
+  if(!r.ok){const t=await r.text().catch(()=>'');throw new Error(r.status===404||/relation|schema cache|does not exist/i.test(t)?'notable':(r.status===401||r.status===403)?'denied':'http '+r.status)}
+  return r.status===204?null:r.json();
+}
+function loadAifScript(){
+  return window.AIF?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='aif.js?v=1';s.onload=ok;s.onerror=()=>no(new Error('aif.js missing'));document.head.appendChild(s)});
+}
+async function trackerPage(slug){
+  if(!(window.TL_AUTH&&window.TL_AUTH.in&&window.TL_AUTH.in())){
+    view.innerHTML='<h2 style="margin:4px 0 2px">Dashboard</h2><div class="card"><p style="margin:0 0 10px">The AIF / PMS tracker is private. Sign in with an approved account to open it.</p><button id="aifsign" class="primary">Sign in</button></div>';
+    const b=$('#aifsign');if(b)b.onclick=()=>{try{window.TL_AUTH.open('in')}catch(e){const a=document.getElementById('acct');if(a)a.click()}};return}
+  try{await loadAifScript()}catch(e){view.innerHTML='<div class="card"><p>The tracker file (aif.js) is not uploaded yet.</p></div>';return}
+  if(window.AIF.alive()&&window.AIF.goto(slug))return;
+  return window.AIF.mount(view,{api:aifApi,fetchJson:p=>get(p,'json'),slug,sql:AIF_SQL});
+}
 // Shared portfolios live in the Supabase table public.portfolios (see SETUP-PORTFOLIOS.md): everyone can view them, signed-in users can add and change them.
 async function pfToken(){
   let s=null;try{s=JSON.parse(localStorage.getItem('tl_session'))}catch(e){}
@@ -2588,7 +2626,7 @@ function attachSuggest(inp){
     else box.style.cssText=''};
   const findMF=async()=>{const q=inp.value.trim().toLowerCase();if(!q){items=[];cur=-1;paint();return}
     const r=await mfSearchItems(q,MODE.cur==='e'?8:0,MODE.cur==='e'?0:8);if(inp.value.trim().toLowerCase()!==q)return;items=r;cur=items.length?0:-1;paint()};
-  const find=()=>{if(MODE.cur==='a'){items=[];cur=-1;paint();return}if(MODE.cur==='m'||MODE.cur==='e')return findMF();const q=inp.value.trim().toUpperCase();if(!q){items=[];cur=-1;paint();return}
+  const find=()=>{if(MODE.cur==='m'||MODE.cur==='e')return findMF();const q=inp.value.trim().toUpperCase();if(!q){items=[];cur=-1;paint();return}
     const U=(D.uni||[]).concat(EXT.list.filter(e=>!EXT.core.has(e.symbol)));const sc=u=>{const s=u.symbol.toUpperCase(),c=(u.company||'').toUpperCase();return s===q?0:s.startsWith(q)?1:c.startsWith(q)?2:s.includes(q)?3:c.includes(q)?4:9};
     items=U.map(u=>[sc(u),u]).filter(x=>x[0]<9).sort((x,y)=>x[0]-y[0]||x[1].symbol.localeCompare(y[1].symbol)).slice(0,6).map(x=>x[1]);cur=items.length?0:-1;paint();
     if(q.length>=3)mfSearchItems(q,2,3).then(r=>{if(MODE.cur!=='s'||inp.value.trim().toUpperCase()!==q||!r.length)return;items=items.concat(r).slice(0,8);if(cur<0)cur=0;paint()})};
@@ -4756,7 +4794,3 @@ window.addEventListener('resize',()=>{try{const on=document.querySelector('#topn
 
 
 /* AIF / PMS section: the pages are in place, the data is not loaded yet */
-function aifPmsPage(kind){
-  const pms=kind==='pms',T=pms?'Portfolio Management Services (PMS)':'Alternative Investment Funds (AIF)';
-  view.innerHTML=`<div class="card" style="max-width:760px;margin:36px auto;padding:26px 28px"><h2 style="margin:0 0 6px">${T}</h2><p class="mut" style="margin:0 0 18px;line-height:1.55">This section is set up, and the ${pms?'PMS':'AIF'} data has not been loaded yet.</p><div class="vrow"><span class="mut">Planned columns</span><b>${pms?'Strategy, AUM, 1Y / 3Y / 5Y returns, fees, minimum ticket':'Category (I / II / III), strategy, vintage, returns, fees, minimum ticket'}</b></div><div class="vrow"><span class="mut">To load it</span><b>Send the ${pms?'PMS':'AIF'} sheet, the way the Universe sheet was sent</b></div><p style="margin:18px 0 0"><a class="link" href="#/${pms?'aif':'pms'}">${pms?'Open AIF':'Open PMS'} \u2192</a></p></div>`;
-}
