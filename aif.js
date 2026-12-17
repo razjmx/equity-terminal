@@ -565,7 +565,7 @@ function drawCards(V){
     while(rows.length&&rowBlank(V,rows[0]))rows=rows.slice(1);
     if(!rows.length)return;var cr=ranges[si];if(!cr)return;
     var w=0,c;for(c=cr[0];c<=cr[1];c++)w+=V.S.cw[c-1];
-    h+='<div class="xcard"><table class="xl" style="width:100%">';
+    h+='<div class="xcard" data-w="'+w+'"><table class="xl" style="width:100%">';
     var cg='<colgroup>';for(c=cr[0];c<=cr[1];c++)cg+='<col style="width:'+(V.S.cw[c-1]*100/w).toFixed(3)+'%">';      // columns share the card's width, so nothing runs off the page
     h+=cg+'</colgroup><tbody>';
     rows.forEach(function(r){var tr='<tr style="height:'+rowH(V,r)+'px">',skip=0;
@@ -575,7 +575,11 @@ function drawCards(V){
   });
   V.fz=fzs;
   box.style.width='';box.innerHTML=h;
-  paintSel(V);
+  layoutCards();paintSel(V);
+}
+function layoutCards(){      // small cards sit two to a row, big ones take the whole row
+  if(!st||!st.box)return;var cs=st.box.querySelectorAll('.xcard');if(!cs.length)return;var W=st.box.clientWidth;
+  for(var i=0;i<cs.length;i++){var nat=+cs[i].dataset.w||9999;cs[i].classList.toggle('xhalf',i>0&&nat*0.9<=(W-14)/2)}
 }
 
 function cellEl(r,c){return st.box.querySelector('td[data-r="'+r+'"][data-c="'+c+'"]')}
@@ -846,7 +850,7 @@ function wireDoc(){
   document.addEventListener('copy',function(e){if(alive())onCopy(e)});document.addEventListener('paste',function(e){if(alive())onPaste(e)});
   document.addEventListener('mousedown',function(e){if(alive()&&st.pop&&!e.target.closest('.xpop,.xfb'))closePop()});
   document.addEventListener('visibilitychange',function(){if(alive()&&!document.hidden)poll()});
-  window.addEventListener('resize',function(){if(alive())sizeBox()});
+  window.addEventListener('resize',function(){if(alive()){sizeBox();layoutCards()}});
   window.addEventListener('beforeunload',function(e){if(alive()&&Object.keys(st.dirty).some(function(n){return Object.keys(st.dirty[n]).length})){flush();e.preventDefault();e.returnValue=''}});
 }
 
