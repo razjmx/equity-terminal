@@ -872,11 +872,12 @@ function show(name){
   document.getElementById('aiftabs').innerHTML=tabsHtml(name);
   document.getElementById('aifhint').textContent=hintFor(V);
   if(!V.init){V.init=1;if(V.S.input){var hr=HEAD[name]||1,cc=1;while(cc<=V.cols&&!editable(V,hr+1,cc))cc++;if(cc<=V.cols)V.sel={r1:hr+1,c1:cc,r2:hr+1,c2:cc,ar:hr+1,ac:cc}}}
-  st.sc.classList.toggle('xtxt',!V.S.input);st.sc.classList.toggle('xcards',!V.S.input);
+  st.sc.classList.toggle('xtxt',!V.S.input);st.sc.classList.toggle('xcards',!V.S.input);st.sc.parentNode.classList.toggle('xpg',!V.S.input);sizeBox();setTimeout(sizeBox,60);
   layout(V);st.sc.scrollTop=V.sy||0;st.sc.scrollLeft=V.sx||0;draw(V,true);status();
   st.sc.focus({preventScroll:true});
 }
-function sizeBox(){var sc=st.sc;if(!sc)return;var top=sc.getBoundingClientRect().top;sc.style.height=Math.max(380,window.innerHeight-top-26)+'px'}
+function sizeBox(){var sc=st.sc;if(!sc)return;if(sc.classList.contains('xcards')){sc.style.height='auto';return}   // summary sheets scroll with the page
+  var top=sc.getBoundingClientRect().top+(window.pageYOffset||0);sc.style.height=Math.max(380,window.innerHeight-top-26)+'px'}
 
 function setupCard(kind,sql,onSeed){
   var h='<div class="card" style="max-width:820px;margin:20px auto">';
