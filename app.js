@@ -1792,15 +1792,14 @@ async function universePage(){
   const [U,IX]=await Promise.all([get('data/mf/universe.json','json').catch(()=>null),get('data/mf/index.json','json').catch(()=>null)]);
   if(!U||!U.groups){view.innerHTML='<div class="card"><h3 style="margin-top:0">Universe</h3><p class="mut">The universe file (<code>data/mf/universe.json</code>) is not uploaded yet.</p></div>';return}
   const by={};if(IX&&IX.rows)IX.rows.forEach(r=>{if(r.p==='D')by[r.c]=r});
-  const f2=v=>v==null?'–':T.fmt(v,2),NC=2+U.cols.length+3,W=[17.5,15].concat(U.cols.map(c=>/gold|reit/i.test(c)?7:(/equity/i.test(c)?5.5:5)),[6,6,6]);
-  const cg='<colgroup>'+W.map(w=>`<col style="width:${w}%">`).join('')+'</colgroup>',hd=`<thead><tr><th>Scheme</th><th>Remarks</th>${U.cols.map(c=>`<th>${esc(c)}</th>`).join('')}<th>1Y</th><th>3Y</th><th>5Y</th></tr></thead>`;
+  const f2=v=>v==null?'–':T.fmt(v,2),NC=3+U.cols.length+3,W=[10,18,16].concat(U.cols.map(c=>/gold/i.test(c)?5.8:/reit/i.test(c)?6:/equity/i.test(c)?4.6:4.2),[4.8,4.8,4.8]);
+  const cg='<colgroup>'+W.map(w=>`<col style="width:${w}%">`).join('')+'</colgroup>',hd=`<thead><tr><th>Category</th><th>Scheme</th><th>Remarks</th>${U.cols.map(c=>`<th>${esc(c)}</th>`).join('')}<th>1Y</th><th>3Y</th><th>5Y</th></tr></thead>`;
   let total=0;
   const secs=U.groups.map((g,gi)=>{let body='',n=0;
-    g.cats.forEach(c=>{if(c.cat)body+=`<tr class="uc"><td colspan="${NC}">${esc(c.cat)}</td></tr>`;
-      c.funds.forEach(f=>{const r=f.c?by[f.c]:null;
+    g.cats.forEach(c=>{c.funds.forEach((f,fi)=>{const r=f.c?by[f.c]:null;
         if(f.none){body+=`<tr><td class="mut" colspan="${NC}"><i>${esc(f.n)}</i></td></tr>`;return}
         n++;const nm=f.c?`<a class="link" href="#/mf/${esc(f.c)}">${esc(f.n)}</a>`:esc(f.n);
-        body+=`<tr><td>${nm}</td><td class="urem">${esc(f.rem||'')}</td>${f.v.map(v=>`<td>${f2(v)}</td>`).join('')}<td>${r?mfPc(r.y1):'–'}</td><td>${r?mfPc(r.y3):'–'}</td><td>${r?mfPc(r.y5):'–'}</td></tr>`})});
+        body+=`<tr${fi===0?' class="ucs"':''}><td class="ucat">${fi===0?esc(c.cat||''):''}</td><td>${nm}</td><td class="urem">${esc(f.rem||'')}</td>${f.v.map(v=>`<td>${f2(v)}</td>`).join('')}<td>${r?mfPc(r.y1):'–'}</td><td>${r?mfPc(r.y3):'–'}</td><td>${r?mfPc(r.y5):'–'}</td></tr>`})});
     total+=n;
     const note=/refer note/i.test(g.asset)?(U.notes||[]).map((t,i)=>`<p class="mut" style="font-size:12px;margin:10px 0 0"><b>Note ${i+1}:</b> ${esc(t)}</p>`).join(''):'';
     return `<div class="card" style="margin-top:16px"><h3 style="margin-top:0">${esc(g.asset)}<span class="mut" style="font-weight:400;font-size:13px;margin-left:10px">${n?n+' scheme'+(n>1?'s':''):'no fund as of now'}</span></h3><div style="overflow-x:auto"><table class="unv">${cg}${hd}<tbody>${body}</tbody></table></div>${note}</div>`}).join('');
