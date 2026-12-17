@@ -240,14 +240,14 @@ table.stmt th.l,table.stmt td.l{min-width:0;width:300px;max-width:300px;white-sp
 table.stmt th,table.stmt td{min-width:96px}
 table.stmt th.l,table.stmt td.l{min-width:300px}
 /* centered statement card */
-.card.scroll:has(.stbox){max-width:1040px;margin-left:auto;margin-right:auto}
+.card.scroll:has(.stbox){max-width:none;margin-left:0;margin-right:0}
 table.stmt{width:100%}
 table.stmt th.l,table.stmt td.l{width:300px;min-width:240px}
-.fbar{max-width:1040px;margin-left:auto;margin-right:auto}
-.subtabs{max-width:1040px;margin-left:auto;margin-right:auto}
+.fbar{max-width:none;margin-left:0;margin-right:0}
+.subtabs{max-width:none;margin-left:0;margin-right:0}
 
 /* combined key metrics + ratios card */
-.fcard{max-width:1040px;margin-left:auto;margin-right:auto}
+.fcard{max-width:none;margin-left:0;margin-right:0}
 .mtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .mtiles .tile{padding:10px 12px}.mtiles .tile .tv{font-size:17px}
 .rwrap{margin-top:22px;padding-top:18px;border-top:1px solid var(--b)}
@@ -274,7 +274,7 @@ table.stmt th.l,table.stmt td.l{width:300px;min-width:240px}
 @media(max-width:800px){.scn{grid-template-columns:1fr}}
 
 /* shareholding chart */
-.shcard{max-width:1040px;margin-left:auto;margin-right:auto}
+.shcard{max-width:none;margin-left:0;margin-right:0}
 .shleg{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--m);margin:2px 0 10px}
 .shleg b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .shbars{display:flex;gap:10px;align-items:flex-end;height:190px;padding:0 4px;overflow-x:auto}
@@ -290,7 +290,7 @@ table.sht td.pos{color:var(--g)}table.sht td.neg{color:var(--r)}
 .subtabs button.soon{border-style:dashed;color:var(--m);opacity:.85}
 .subtabs button.soon.on{opacity:1;border-style:solid}
 .subtabs button small{font-size:10px;opacity:.7}
-.mph{max-width:1040px;margin-left:auto;margin-right:auto}
+.mph{max-width:none;margin-left:0;margin-right:0}
 .mph p{margin:6px 0;line-height:1.5}
 .mph .use .ok{color:var(--g);font-weight:600}.mph .use .no{color:var(--r);font-weight:600}
 .mphg{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:12px}
