@@ -1148,3 +1148,12 @@ th[data-ts=desc]::after{content:" \25BC";font-size:9px;color:var(--brand)}th[dat
 .uhead .mut{font-size:12px;font-weight:400}
 .unv td:nth-child(1),.unv td:nth-child(2){white-space:normal}
 .unv td.urem{min-width:0;max-width:none}
+
+/* Universe: category as its own column */
+.unv{min-width:1300px;font-size:12.5px}
+.unv th,.unv td{padding:8px 6px}
+.unv th:nth-child(3),.unv td:nth-child(3){text-align:left}
+.unv td:nth-child(3){white-space:normal}
+.unv td.ucat{font-weight:600;color:var(--m);white-space:normal;vertical-align:top}
+.unv tr.ucs td{border-top:1px solid rgba(127,127,127,.35)}
+.unv tr.ucs:first-child td{border-top:0}
