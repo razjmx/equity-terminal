@@ -1189,3 +1189,8 @@ table.sxtb tr:hover td{background:var(--hv)}
 body.sbc .top .modesw button[data-m="e"]::before{content:"ETF"}
 body.sbc .top .modesw button[data-m="a"]::before{content:"AIF"}
 .top .modesw button{flex:1 1 auto;padding:8px 6px;font-size:12px}
+
+/* switch in two rows: Stocks | MF, then AIF/PMS | ETF */
+.top .modesw{display:grid;grid-template-columns:1fr 1fr;gap:3px;border-radius:18px}
+.top .modesw button{flex:none;padding:8px 6px;font-size:13px}
+body.sbc .top .modesw{grid-template-columns:1fr}
