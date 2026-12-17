@@ -144,6 +144,11 @@ def parse(xml_bytes, want_end=None, annual=False):
     ctx = contexts(root)
     ids, end = pick_quarter(ctx, want_end, annual)
     out = _build(root, ids, end, annual) if ids else None
+    if out is None and not annual and want_end:
+        # filings from about 2019 to early 2022 point their figures at a period called "OneD" (the quarter itself; "FourD" is the year to date)
+        # that the file never defines, so there is no period to match: read the figures of "OneD" and take the date from the listing
+        e = _date(want_end)
+        if e and "OneD" not in ctx: out = _build(root, {"OneD"}, e, annual)
     if out is None and annual:
         ids2, end2 = pick_by_facts(root, ctx, want_end)
         if ids2: out = _build(root, ids2, end2, annual)
