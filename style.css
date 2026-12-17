@@ -1241,3 +1241,6 @@ textarea.xed.xdv::selection{background:transparent;color:inherit}
 #aifbox .xcard{width:100%;max-width:none;box-sizing:border-box}
 #aifbox .xcard table.xl{width:calc(100% - 20px)!important;margin:8px 10px 0}
 #aifbox .xcard td{overflow:hidden}
+#aifbox:has(.xcard){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 14px;align-items:start;grid-auto-flow:row dense}
+#aifbox .xcard{margin:0;grid-column:1 / -1}
+#aifbox .xcard.xhalf{grid-column:auto}
