@@ -1138,3 +1138,13 @@ th[data-ts=desc]::after{content:" \25BC";font-size:9px;color:var(--brand)}th[dat
 .unv tr.ug td{background:rgba(26,127,90,.10);font-weight:700;text-align:left}
 .unv tr.uc td{font-weight:600;color:var(--m);text-align:left;padding-top:10px}
 .unv tbody tr:not(.ug):not(.uc):hover td{background:rgba(127,127,127,.06)}
+
+/* Universe: each asset class starts as its own block */
+.unv{table-layout:fixed;min-width:1200px}
+.unv th{white-space:nowrap}
+.usec{margin-top:38px;padding-top:6px;border-top:2px solid var(--brand)}
+.usec:first-of-type{margin-top:18px}
+.uhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0 6px;font-size:16px;font-weight:700}
+.uhead .mut{font-size:12px;font-weight:400}
+.unv td:nth-child(1),.unv td:nth-child(2){white-space:normal}
+.unv td.urem{min-width:0;max-width:none}
