@@ -1,12 +1,14 @@
 """CAN SLIM inputs for every stock -> data/canslim.json  (one compact row per stock, plus the market-direction line).
 William O'Neil, "How to Make Money in Stocks".  Inputs and how each letter is measured here:
  C  current quarter: EPS growth vs the same quarter a year ago (cq), the quarter before that (cq1, to see acceleration), sales growth (cs)
- A  annual: EPS growth over 3 years, a year (CAGR of trailing-4-quarter EPS) (ae3); ROE comes from the existing screener field
+ A  annual: EPS growth over 3 years, a year (CAGR of trailing-4-quarter EPS) (ae3) and the weakest of the 3 single-year growths (aem); ROE comes from the existing screener field.
+    EPS is checked against profit growth: a clean split or bonus ratio between the two is removed before growth is measured
  N  new highs: % below the 52-week high (nh, 0 = at the high)
- S  supply and demand: last 5 sessions' average volume / the 50 sessions before (vs); share of the up-day volume is left out on purpose
- L  leader: relative-strength rating 1 to 99, an IBD-style weighted 12-month price performance ranked across all stocks (rsr)
+ S  supply and demand: last 5 sessions' average volume / the 50 sessions before (vs); up-day volume / down-day volume over 50 sessions (ud)
+ L  leader: relative-strength rating 1 to 99, an IBD-style weighted 12-month price performance ranked against liquid stocks only (rsr)
  I  institutions: FII + DII holding % (inst) and its change over the last quarter in points (instd)
- M  market direction: Nifty 500 against its 50 and 200-day averages
+ M  market direction: Nifty 500 against its 50 and 200-day averages, and heavy-volume down days in the last 25 sessions (O'Neil's distribution days)
+Prices: a one-day fall that matches a clean split or bonus ratio (1/2, 1/3, 1/4, 1/5, 1/10, 1/20, 2/3, 3/4, 2/5) is treated as an unadjusted split and earlier prices and volumes are adjusted.
 Reads data/prices/*.csv, data/nsefin_h/*.json, data/nsefin/*.json, data/statements/*.json (fallback), data/shareholding/*.json."""
 import os, json, csv, glob, datetime as dt, statistics
 
@@ -25,21 +27,40 @@ def load(p):
     except Exception: return None
 
 # ---------- prices ----------
-P = {}
+SPLITS = [(1/2, .06), (1/3, .06), (1/4, .06), (1/5, .06), (1/10, .06), (1/20, .06), (2/3, .03), (3/4, .03), (2/5, .03)]
+def split_adjust(rows):
+    """rows: [(date, close, high, volume)]; undo unadjusted splits and bonus issues; returns (rows, number of events)"""
+    ev = []
+    for i in range(1, len(rows)):
+        q = rows[i][1] / rows[i - 1][1]
+        if q < .85:
+            for t, tol in SPLITS:
+                if abs(q / t - 1) <= tol: ev.append((i, t if abs(q / t - 1) > 1e-9 else q)); break
+    if not ev: return rows, 0
+    out = []
+    for j, (d, c, h, v) in enumerate(rows):
+        f = 1.0
+        for i, t in ev:
+            if j < i: f *= t       # earlier prices are scaled down to the post-split basis
+        out.append((d, c * f, h * f, v / f))
+    return out, len(ev)
+
+P, nsplit = {}, 0
 for f in glob.glob("data/prices/*.csv"):
     s = os.path.basename(f)[:-4]
-    if s.isupper() and s in ("NIFTY50", "NIFTY500", "NIFTYMID150", "NIFTYSML250", "SENSEX", "BANKNIFTY"): continue
+    if s in ("NIFTY50", "NIFTY500", "NIFTYMID150", "NIFTYSML250", "SENSEX", "BANKNIFTY"): continue
     rows = []
     try:
         for r in csv.DictReader(open(f)):
             c, h, v = num(r.get("Close")), num(r.get("High")), num(r.get("Volume"))
             if c and c > 0: rows.append((r["Date"][:10], c, h or c, v or 0))
     except Exception: continue
-    if len(rows) >= 60: P[s] = rows
+    if len(rows) >= 60:
+        rows, k = split_adjust(rows); nsplit += k; P[s] = rows
 last_day = max((v[-1][0] for v in P.values()), default="")
 cut = (dt.date.fromisoformat(last_day) - dt.timedelta(days=10)).isoformat() if last_day else ""
 
-OUT, rsraw = {}, {}
+OUT, rsraw, liquid = {}, {}, set()
 for s, rows in P.items():
     if rows[-1][0] < cut: continue                       # not trading
     c = [r[1] for r in rows]; n = len(c)
@@ -49,14 +70,19 @@ for s, rows in P.items():
     if n >= 56:
         va = [r[3] for r in rows]; a5 = sum(va[-5:]) / 5; b50 = sum(va[-55:-5]) / 50
         if b50 > 0: o["vs"] = round(a5 / b50, 2)
+        up = sum(va[i] for i in range(n - 50, n) if c[i] > c[i - 1]); dn = sum(va[i] for i in range(n - 50, n) if c[i] < c[i - 1])
+        if dn > 0: o["ud"] = round(up / dn, 2)
+        tv = sorted(c[i] * va[i] for i in range(n - 50, n))[25]     # median traded value, rupees
+        if tv >= 1e7 and c[-1] >= 10: liquid.add(s)
     if n >= 253:
         p = lambda k: c[-1] / c[-1 - k] - 1
         rsraw[s] = 0.4 * p(63) + 0.2 * p(126) + 0.2 * p(189) + 0.2 * p(252)
     OUT[s] = o
-srt = sorted(rsraw.values()); m = len(srt)
 import bisect
+pool = sorted(v for s, v in rsraw.items() if s in liquid); m = len(pool)
 for s, v in rsraw.items():
-    OUT[s]["rsr"] = max(1, min(99, round(bisect.bisect_left(srt, v) / max(m - 1, 1) * 98) + 1))
+    OUT[s]["rsr"] = max(1, min(99, round(bisect.bisect_left(pool, v) / max(m - 1, 1) * 98) + 1))
+    if s not in liquid: OUT[s]["il"] = 1          # thin stock: rated against liquid stocks but flagged
 
 # ---------- quarterly and annual earnings ----------
 def quarters(s):
@@ -71,9 +97,9 @@ def yfq(s):
     """fallback: Yahoo quarterly income (about 5 quarters), rows by name"""
     j = load(f"data/statements/{s}.json"); qi = (j or {}).get("quarterly_income") or {}
     ds = qi.get("dates") or []; rows = {r[0]: r[1] for r in qi.get("rows", [])}
-    e = rows.get("Diluted EPS") or rows.get("Basic EPS"); rv = rows.get("Total Revenue")
+    e = rows.get("Diluted EPS") or rows.get("Basic EPS"); rv = rows.get("Total Revenue"); pt = rows.get("Net Income")
     if not e or not ds: return []
-    return [{"d": ds[i][:10], "eps": num(e[i]), "inc": num(rv[i]) if rv else None} for i in range(len(ds))]
+    return [{"d": ds[i][:10], "eps": num(e[i]), "inc": num(rv[i]) if rv else None, "pat": num(pt[i]) if pt else None} for i in range(len(ds))]
 
 def ago(ds, d, yrs=1):
     t = dt.date.fromisoformat(d); t = t.replace(year=t.year - yrs)
@@ -81,35 +107,74 @@ def ago(ds, d, yrs=1):
         if abs((dt.date.fromisoformat(x["d"]) - t).days) <= 20: return x
     return None
 
+SPL = (2, 3, 4, 5, 10, 20)
+def eps_ratio(en, eo, pn, po):
+    """EPS now / EPS then, after removing a split or bonus: if EPS grew by much less than profit by a clean 1/k factor, the share count rose k-fold"""
+    if None in (en, eo) or eo <= 0 or en <= 0: return None, False
+    r = en / eo
+    if pn and po and pn > 0 and po > 0:
+        f = r / (pn / po)
+        for k in SPL:
+            if abs(f * k - 1) < 0.08: return r * k, True
+    return r, False
+
+def ttm(q, i, key):
+    """sum of 4 consecutive quarters ending at index i, or None when the quarters are not consecutive or a value is missing"""
+    if i < 3: return None
+    seg = q[i - 3:i + 1]
+    for a, b in zip(seg, seg[1:]):
+        if not 70 <= (dt.date.fromisoformat(b["d"]) - dt.date.fromisoformat(a["d"])).days <= 110: return None
+    v = [num(x.get(key)) for x in seg]
+    return None if None in v else sum(v)
+
+WHY = {}
 for s in OUT:
-    q = quarters(s)
-    if len(q) < 5: q = yfq(s) if len(yfq(s)) > len(q) else q
-    if len(q) >= 2:
-        q = sorted(q, key=lambda x: x["d"]); L = q[-1]
-        # a stale latest quarter (older than 200 days) is not "current"
-        if (dt.date.fromisoformat(last_day or L["d"]) - dt.date.fromisoformat(L["d"])).days <= 200:
-            b = ago(q, L["d"])
-            if b:
-                g = growth(num(L.get("eps")), num(b.get("eps")))
-                if g is not None: OUT[s]["cq"] = g
-                g = growth(num(L.get("inc")), num(b.get("inc")))
-                if g is not None: OUT[s]["cs"] = g
-            L1 = q[-2]; b1 = ago(q, L1["d"])
-            if b1:
-                g = growth(num(L1.get("eps")), num(b1.get("eps")))
-                if g is not None: OUT[s]["cq1"] = g
-            OUT[s]["qd"] = L["d"]
-    # annual: trailing 4-quarter EPS now against 3 years ago
-    if len(q) >= 16:
-        e = [num(x.get("eps")) for x in q]
-        if None not in e[-4:] and None not in e[-16:-12]:
-            now, old = sum(e[-4:]), sum(e[-16:-12])
-            if old > 0 and now > 0: OUT[s]["ae3"] = round(((now / old) ** (1 / 3) - 1) * 100, 1)
+    q = quarters(s); src = "nse"
+    if len(q) < 5:
+        y = yfq(s)
+        if len(y) > len(q): q, src = y, "yahoo"
+    q = sorted(q, key=lambda x: x["d"])
+    if len(q) < 2: WHY[s] = "no quarterly results in our files"; continue
+    L = q[-1]
+    if (dt.date.fromisoformat(last_day or L["d"]) - dt.date.fromisoformat(L["d"])).days > 200: WHY[s] = f"latest quarter {L['d']} is stale"; continue
+    OUT[s]["qd"] = L["d"]; OUT[s]["qs"] = src
+    b = ago(q, L["d"]); why = None
+    if not b: why = "no year-ago quarter in our files"
+    else:
+        r, adj = eps_ratio(num(L.get("eps")), num(b.get("eps")), num(L.get("pat")), num(b.get("pat")))
+        if r is not None: OUT[s]["cq"] = round((r - 1) * 100, 1)
+        else: why = "year-ago EPS is zero or negative (growth is undefined)" if num(b.get("eps")) is not None else "EPS missing"
+        if adj: OUT[s]["sp"] = 1
+        g = growth(num(L.get("inc")), num(b.get("inc")))
+        if g is not None: OUT[s]["cs"] = g
+    L1 = q[-2]; b1 = ago(q, L1["d"])
+    if b1:
+        r1, _ = eps_ratio(num(L1.get("eps")), num(b1.get("eps")), num(L1.get("pat")), num(b1.get("pat")))
+        if r1 is not None: OUT[s]["cq1"] = round((r1 - 1) * 100, 1)
+    if why: WHY[s] = why
+    # annual: trailing four quarters now, 1, 2 and 3 years ago -> three single-year growths (O'Neil asks for 25% or more in each)
+    n = len(q)
+    if n >= 16:
+        T = [ttm(q, n - 1 - 4 * k, "eps") for k in range(4)]
+        PT = [ttm(q, n - 1 - 4 * k, "pat") for k in range(4)]
+        if None not in T:
+            gs, ok = [], True
+            for k in range(3):
+                r, adj = eps_ratio(T[k], T[k + 1], PT[k], PT[k + 1])
+                if r is None: ok = False; break
+                gs.append((r - 1) * 100)
+                if adj: OUT[s]["sp"] = 1
+            if ok:
+                OUT[s]["aem"] = round(min(gs), 1)
+                OUT[s]["ae3"] = round((((1 + gs[0] / 100) * (1 + gs[1] / 100) * (1 + gs[2] / 100)) ** (1 / 3) - 1) * 100, 1)
     if "ae3" not in OUT[s]:
         j = load(f"data/statements/{s}.json"); ai = (j or {}).get("annual_income") or {}
         rows = {r[0]: r[1] for r in ai.get("rows", [])}; e = rows.get("Diluted EPS") or rows.get("Basic EPS")
-        if e and len(e) >= 4 and num(e[-4]) and num(e[-1]) and num(e[-4]) > 0 and num(e[-1]) > 0:
-            OUT[s]["ae3"] = round(((num(e[-1]) / num(e[-4])) ** (1 / 3) - 1) * 100, 1)
+        if e and len(e) >= 4:
+            ev = [num(x) for x in e[-4:]]
+            if None not in ev and min(ev) > 0:
+                gs = [(ev[i + 1] / ev[i] - 1) * 100 for i in range(3)]
+                OUT[s]["aem"] = round(min(gs), 1); OUT[s]["ae3"] = round(((ev[3] / ev[0]) ** (1 / 3) - 1) * 100, 1); OUT[s]["as"] = "yahoo"
 
 # ---------- institutions ----------
 for f in glob.glob("data/shareholding/*.json"):
@@ -124,16 +189,25 @@ for f in glob.glob("data/shareholding/*.json"):
 # ---------- market direction (M) ----------
 M = None
 try:
-    ix = [(r["Date"][:10], float(r["Close"])) for r in csv.DictReader(open("data/prices/NIFTY500.csv")) if num(r.get("Close"))]
-    ix.sort(); c = [x[1] for x in ix]
+    ix = [(r["Date"][:10], float(r["Close"]), num(r.get("Volume")) or 0) for r in csv.DictReader(open("data/prices/NIFTY500.csv")) if num(r.get("Close"))]
+    ix.sort(); c = [x[1] for x in ix]; vol = [x[2] for x in ix]
     if len(c) >= 210:
         m50, m200 = sum(c[-50:]) / 50, sum(c[-200:]) / 200; hi = max(c[-252:])
+        cv = [(x[1], x[2]) for x in ix if x[2] > 0]            # sessions with a volume figure (today's partial row has none)
+        dd = sum(1 for i in range(len(cv) - 25, len(cv)) if cv[i][0] / cv[i - 1][0] - 1 <= -0.002 and cv[i][1] > cv[i - 1][1]) if len(cv) > 30 else None
         up = c[-1] > m50 and m50 > m200; down = c[-1] < m50 and c[-1] < m200
-        M = {"d": ix[-1][0], "close": round(c[-1], 1), "m50": round(m50, 1), "m200": round(m200, 1), "off": round((c[-1] / hi - 1) * 100, 1),
-             "state": "Confirmed uptrend" if up else "Downtrend" if down else "Under pressure"}
+        state = "Downtrend" if down else "Under pressure"
+        if up: state = "Confirmed uptrend" if (dd is None or dd <= 5) else "Uptrend under pressure"
+        M = {"d": ix[-1][0], "close": round(c[-1], 1), "m50": round(m50, 1), "m200": round(m200, 1), "off": round((c[-1] / hi - 1) * 100, 1), "dd": dd, "state": state}
 except Exception as e:
     print("market direction:", e)
 
-json.dump({"generated": dt.datetime.utcnow().strftime("%Y-%m-%d %H:%M"), "prices_to": last_day, "m": M, "s": OUT}, open("data/canslim.json", "w"), separators=(",", ":"))
+json.dump({"generated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M"), "prices_to": last_day, "m": M, "s": OUT}, open("data/canslim.json", "w"), separators=(",", ":"))
 k = lambda f: sum(1 for v in OUT.values() if f in v)
-print(f"canslim: {len(OUT)} stocks; with C {k('cq')}, sales {k('cs')}, A {k('ae3')}, rating {k('rsr')}, volume {k('vs')}, institutions {k('inst')}; market: {M and M['state']}")
+import collections
+cnt = collections.Counter(WHY.values())
+with open("data/canslim_missing.txt", "w") as fh:
+    fh.write(f"{len(OUT)} stocks. Price splits adjusted: {nsplit}. Liquid stocks used for the RS rating pool: {len(liquid)}.\n")
+    for r, n in cnt.most_common(): fh.write(f"\n{n} stocks: {r}\n  " + ", ".join(sorted(x for x, y in WHY.items() if y == r)[:60]) + "\n")
+print(f"canslim: {len(OUT)} stocks; quarter EPS {k('cq')}, sales {k('cs')}, 3-year EPS {k('ae3')} (single years {k('aem')}), RS rating {k('rsr')}, volume {k('vs')}/{k('ud')}, institutions {k('inst')}; splits adjusted {nsplit}; market: {M and M['state']}")
+print("why quarter EPS growth is missing:", dict(cnt))
