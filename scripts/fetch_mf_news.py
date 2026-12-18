@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 import requests
 
-N = int(os.environ.get("N") or 500)
+N = int(os.environ.get("N") or 2500)
 KEEP_DAYS, PER_FUND = 30, 25
 UA = {"User-Agent": "Mozilla/5.0 (compatible; EquityTerminal/1.0)"}
 IN = "hl=en-IN&gl=IN&ceid=IN:en"
