@@ -2123,14 +2123,14 @@ async function mfScheme(code,tab,ocode){
     return {tbl,gr,more,peersK,RR,BM};
   })();
   const rollState={w:'w3'};
-  if(RO&&!RO.w3)rollState.w=RO.w5?'w5':'w3';
+  if(RO&&!RO.w3)rollState.w=['w2','w1','w5'].find(k=>RO[k])||'w3';
   const rollBody=()=>{
     const o=RO&&RO[rollState.w];if(!o)return '<p class="mut" style="margin:0">Not enough history for this window.</p>';
     const L=['Below 0%','0 to 8%','8 to 12%','12 to 15%','15 to 20%','Above 20%'],mx=Math.max(...o.b,1);
     const bars=o.b.map((v,i)=>`<div style="display:grid;grid-template-columns:90px 1fr 52px;gap:10px;align-items:center;padding:4px 0;font-size:13px"><span>${L[i]}</span><span style="background:var(--bg);border-radius:6px;height:10px;display:block"><span style="display:block;height:10px;border-radius:6px;background:${i===0?'#dc2626':'var(--brand)'};width:${(v/mx*100).toFixed(1)}%"></span></span><span class="num" style="text-align:right">${T.fmt(v,1)}%</span></div>`).join('');
     const s1=(t)=>`<div class="k" style="font-size:11px;font-weight:400">${t}</div>`;
-    return `<div class="tiles">${tile('Average',`<span class="${cls(o.avg)}">${T.fmt(o.avg,1)}%</span>`)}${tile('Median',`<span class="${cls(o.med)}">${T.fmt(o.med,1)}%</span>`)}${tile('Best',`<span class="${cls(o.max)}">${T.fmt(o.max,1)}%</span>`)}${tile('Worst',`<span class="${cls(o.min)}">${T.fmt(o.min,1)}%</span>`)}${tile('Positive',T.fmt(o.pos,0)+'%'+s1('of periods'))}${tile('Periods',o.n+s1('month-end starts'))}</div>${o.d?'<canvas id="rollc" style="height:260px;margin-top:14px;touch-action:pan-y"></canvas>':''}<h4 style="margin:14px 0 4px;font-size:13px">How often the return fell in each band</h4>${bars}`};
-  const rollCard=RO?`<div class="card" id="rollcard"><h3>Rolling returns <span class="mut" style="font-weight:400;font-size:12px">annualised, month-end starts${r.p==='D'?'':', Direct plan'}</span><span class="range" id="rollw" style="float:right">${[['w3','3Y'],['w5','5Y']].filter(x=>RO[x[0]]).map(x=>`<button data-w="${x[0]}" class="${x[0]===rollState.w?'on':''}">${x[1]}</button>`).join('')}</span></h3><div id="rollbody">${rollBody()}</div><p class="mut" style="font-size:12px;margin:10px 0 0">Each point is the annualised return of someone who invested that month and held for the full window. It shows how much the result depends on when you started. Past returns do not predict future returns.</p></div>`:soon('Rolling returns',`This fund has about ${Math.max(0,Math.round((new Date(r.d)-new Date(r.inc))/2629800000))} months of NAV history. Rolling returns need at least 2 years, so they appear automatically once the fund is old enough.`);
+    return `<div class="tiles">${tile('Average',`<span class="${cls(o.avg)}">${T.fmt(o.avg,1)}%</span>`)}${tile('Median',`<span class="${cls(o.med)}">${T.fmt(o.med,1)}%</span>`)}${tile('Best',`<span class="${cls(o.max)}">${T.fmt(o.max,1)}%</span>`)}${tile('Worst',`<span class="${cls(o.min)}">${T.fmt(o.min,1)}%</span>`)}${tile('Positive',T.fmt(o.pos,0)+'%'+s1('of periods'))}${tile('Periods',o.n+s1('month-end starts'+(o.n<24?', few, read with care':'')))}</div>${o.d?'<canvas id="rollc" style="height:260px;margin-top:14px;touch-action:pan-y"></canvas>':''}<h4 style="margin:14px 0 4px;font-size:13px">How often the return fell in each band</h4>${bars}`};
+  const rollCard=RO?`<div class="card" id="rollcard"><h3>Rolling returns <span class="mut" style="font-weight:400;font-size:12px">annualised, month-end starts${r.p==='D'?'':', Direct plan'}</span><span class="range" id="rollw" style="float:right">${[['w1','1Y'],['w2','2Y'],['w3','3Y'],['w5','5Y']].filter(x=>RO[x[0]]).map(x=>`<button data-w="${x[0]}" class="${x[0]===rollState.w?'on':''}">${x[1]}</button>`).join('')}</span></h3><div id="rollbody">${rollBody()}</div><p class="mut" style="font-size:12px;margin:10px 0 0">Each point is the annualised return of someone who invested that month and held for the full window. It shows how much the result depends on when you started. Past returns do not predict future returns.</p></div>`:soon('Rolling returns',`This fund has about ${Math.max(0,Math.round((new Date(r.d)-new Date(r.inc))/2629800000))} months of NAV history. Rolling returns need about 18 months, so they appear automatically once the fund is old enough.`);
   const vscard=`<div class="card"><h3>Versus its category</h3><div class="tiles">${rk('y1','1Y')}${rk('y3','3Y')}${rk('y5','5Y')}</div></div>`;
   const PANE={
     overview:`<div class="ov"><div><div class="card"><h3 style="align-items:flex-start">NAV history<span class="pctl"><span class="range" id="rng">${['1Y','2Y','3Y','4Y','5Y'].map(x=>`<button data-r="${x}">${x}</button>`).join('')}</span><div class="retline" id="retline"></div></span></h3>${n>5?'<canvas id="pc" style="height:360px;touch-action:pan-y"></canvas>':'<p class="mut">No history saved for this scheme.</p>'}</div>
@@ -3225,6 +3225,15 @@ const SCF=[
  ['rs3m','Relative strength 3M',1,'Relative strength',['relative strength 3m','rs 3m']],
  ['rs6m','Relative strength 6M',1,'Relative strength',['relative strength 6m','rs 6m']],
  ['rs1y','Relative strength 1Y',1,'Relative strength',['relative strength 1y','rs 1y']],
+ ['cq','Current quarter EPS growth',1,'CAN SLIM',['quarterly eps growth','current quarter eps growth','eps growth quarter','cq eps growth']],
+ ['cq1','Previous quarter EPS growth',1,'CAN SLIM',['previous quarter eps growth','prior quarter eps growth']],
+ ['cs','Current quarter sales growth',1,'CAN SLIM',['quarterly sales growth','current quarter sales growth','sales growth quarter']],
+ ['ae3','3 year EPS growth',1,'CAN SLIM',['3 year eps growth','three year eps growth','eps growth 3y','annual eps growth']],
+ ['nh','From 52 week high',1,'CAN SLIM',['from 52 week high','distance from 52 week high','52 week high distance']],
+ ['vs','Volume vs 50 day average',2,'CAN SLIM',['volume vs 50 day average','volume surge','volume ratio']],
+ ['rsr','RS rating',0,'CAN SLIM',['rs rating','relative strength rating']],
+ ['inst','FII DII holding',1,'CAN SLIM',['institutional holding','fii dii holding']],
+ ['instd','FII DII holding change',1,'CAN SLIM',['institutional holding change','fii dii holding change']],
  ['ind','Industry',0,'Text',['industry','sector'],'s'],
  ['cap','Cap class',0,'Text',['market cap class','cap class','cap size'],'s']];
 const SCK={};SCF.forEach(f=>SCK[f[0]]=f);
@@ -3313,20 +3322,22 @@ const SX_PRE=[
  ['Quality Compounders','High ROE, ROCE, low debt',[['roe','>','15'],['roce','>','15'],['de','<','0.6'],['rg','>','10']]],
  ['Value Picks','Undervalued, good fundamentals',[['pe','<','18'],['pb','<','2.5'],['roe','>','12']]],
  ['Growth at Fair Price','Growth + reasonable valuation',[['ng','>','15'],['rg','>','10'],['pe','>','0'],['pe','<','30']]],
- ['Momentum Leaders','Rising and above 200 DMA',[['r1m','>','5'],['r1y','>','15'],['a200','=','1']]]];
+ ['Momentum Leaders','Rising and above 200 DMA',[['r1m','>','5'],['r1y','>','15'],['a200','=','1']]],
+ ['CAN SLIM','O\'Neil: earnings growth + leadership',[['cq','>','25'],['ae3','>','25'],['roe','>','17'],['nh','>','-15'],['rsr','>=','80'],['vs','>','1']]]];
 async function screener(){
   view.innerHTML='<div class="skel" style="height:120px"></div><div class="skel" style="height:420px;margin-top:14px"></div>';
   if(!SCQ){SCQ={mode:'f',logic:'AND',f:SX_PRE[0][2].map(x=>({k:x[0],op:x[1],v:x[2]})),preset:SX_PRE[0][0],q:'',u:'all',sort:{k:'roe',d:-1},page:1,ran:false,dist:'roe'};
     try{const s=JSON.parse(localStorage.getItem('tl_scq')||'null');if(s&&typeof s==='object'){if(typeof s.q==='string')SCQ.q=s.q;SCQ.u=s.u||'all';if(Array.isArray(s.f)&&s.f.length){SCQ.f=s.f;SCQ.preset=s.preset||''}if(s.logic)SCQ.logic=s.logic;if(s.mode)SCQ.mode=s.mode}}catch(e){}}
   let runNow=true;
   if(FILT.ind&&FILT.ind!=='all'){SCQ.f=[{k:'ind',op:'=',v:FILT.ind}];SCQ.logic='AND';SCQ.mode='f';SCQ.u='all';SCQ.preset='';FILT.ind='all'}
-  const [P,OF,FS_,RSD,mem]=await Promise.all([get('data/peers.json','json'),get('data/orderflow.json','json'),table('data/financials_summary.csv'),get('data/rs.json','json').catch(()=>null),get('data/index_members.json','json').catch(()=>null)]);
+  const [P,OF,FS_,RSD,mem,CSD]=await Promise.all([get('data/peers.json','json'),get('data/orderflow.json','json'),table('data/financials_summary.csv'),get('data/rs.json','json').catch(()=>null),get('data/index_members.json','json').catch(()=>null),get('data/canslim.json','json').catch(()=>null)]);
+  const csm=(CSD&&CSD.s)||{};
   const ps={};((P&&P.stocks)||[]).forEach(x=>ps[x.s]=x);
   const ofm={};((OF&&OF.stocks)||[]).forEach(x=>ofm[x.s]=x);
   const rsm={};((RSD&&RSD.stocks)||[]).forEach(x=>rsm[x.s]=(x.v||[]).map(y=>y==null?null:RSD.base===100?y-100:y));
   const fup={};FS_.forEach(r=>{const u=T.num(r.upside_pct);if(u!=null)fup[r.symbol]=u});
   const rows=D.syms.map(s=>{
-    const x=ps[s]||{},m=D.met[s]||{},d=D.dcf[s]||{},r=D.rsk[s]||{},o=ofm[s]||{},rv=rsm[s]||[];
+    const x=ps[s]||{},cz=csm[s]||{},m=D.met[s]||{},d=D.dcf[s]||{},r=D.rsk[s]||{},o=ofm[s]||{},rv=rsm[s]||[];
     const price=T.num(r.price)??T.num(d.price)??x.px??null;
     const dcfUp=T.num(d.fair_value)!=null&&price?(T.num(d.fair_value)/price-1)*100:null;
     const mc=x.mc!=null?x.mc:null;
@@ -3334,6 +3345,7 @@ async function screener(){
       mc,px:price,pe:x.pe,pb:x.pb,ev:x.ev,roe:x.roe,roce:x.roce,nm:x.nm,de:x.de,rg:x.rg,ng:x.ng,r1m:x.r1m,r1y:x.r1y,
       rsi:T.num(r.rsi14),a200:x.a200,idx:x.idx||((D.uni.find(u=>u.symbol===s)||{}).index)||'nifty500',up:fup[s]!=null?fup[s]:dcfUp,
       dp:o.dp!=null?o.dp:null,score:o.score!=null?o.score:null,bias:o.bias||'',cap:capOf(mc),
+      cq:cz.cq??null,cq1:cz.cq1??null,cs:cz.cs??null,ae3:cz.ae3??null,nh:cz.nh??null,vs:cz.vs??null,rsr:cz.rsr??null,inst:cz.inst??null,instd:cz.instd??null,
       rs1w:rv[0]!=null?rv[0]:null,rs3m:rv[1]!=null?rv[1]:null,rs6m:rv[2]!=null?rv[2]:null,rs1y:rv[3]!=null?rv[3]:null}});
   const UNI=[['all','All stocks'],['nifty50','Nifty 50'],['midcap150','Midcap 150'],['smallcap250','Smallcap 250'],['smallcap500','Smallcap 500'],['microcap250','Microcap 250']].filter(x=>x[0]==='all'||(mem&&mem[x[0]]&&mem[x[0]].length));
   const memSet={};UNI.forEach(([k])=>{if(k!=='all')memSet[k]=new Set(mem[k])});
@@ -3342,10 +3354,10 @@ async function screener(){
   const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
   const nn=v=>v!=null&&typeof v==='number'&&isFinite(v);
   const TXT=new Set(['ind','cap','bias']);
-  const LBL={s:'Symbol',n:'Company',cap:'Cap',mc:'Mkt cap ₹cr',px:'Price ₹',pe:'P/E',pb:'P/B',ev:'EV/EBITDA',roe:'ROE %',roce:'ROCE %',de:'D/E',rg:'Rev growth %',ng:'Profit growth %',nm:'Net margin %',r1m:'1M %',r1y:'1Y %',up:'Upside %',dp:'Deliv %',score:'OF score',rsi:'RSI',bias:'OF bias',ind:'Industry',a200:'>200 DMA',rs1w:'RS 1W',rs3m:'RS 3M',rs6m:'RS 6M',rs1y:'RS 1Y'};
-  const dec={mc:0,px:1,pe:1,pb:2,roe:1,roce:1,de:2,rg:1,ng:1,nm:1,ev:1,r1m:1,r1y:1,up:0,dp:0,score:0,rsi:0,rs1w:1,rs3m:1,rs6m:1,rs1y:1};
-  const SIGN=new Set(['r1m','r1y','up','rs1w','rs3m','rs6m','rs1y','rg','ng']);
-  const UNIT={mc:'₹ cr',roe:'%',roce:'%',nm:'%',rg:'%',ng:'%',r1m:'%',r1y:'%',up:'%',dp:'%',rs1w:'%',rs3m:'%',rs6m:'%',rs1y:'%'};
+  const LBL={s:'Symbol',n:'Company',cap:'Cap',mc:'Mkt cap ₹cr',px:'Price ₹',pe:'P/E',pb:'P/B',ev:'EV/EBITDA',roe:'ROE %',roce:'ROCE %',de:'D/E',rg:'Rev growth %',ng:'Profit growth %',nm:'Net margin %',r1m:'1M %',r1y:'1Y %',up:'Upside %',dp:'Deliv %',score:'OF score',rsi:'RSI',bias:'OF bias',ind:'Industry',a200:'>200 DMA',rs1w:'RS 1W',rs3m:'RS 3M',rs6m:'RS 6M',rs1y:'RS 1Y',cq:'Qtr EPS %',cq1:'Prev qtr EPS %',cs:'Qtr sales %',ae3:'3Y EPS %',nh:'From 52W high %',vs:'Vol x 50D',rsr:'RS rating',inst:'FII+DII %',instd:'FII+DII chg'};
+  const dec={mc:0,px:1,pe:1,pb:2,roe:1,roce:1,de:2,rg:1,ng:1,nm:1,ev:1,r1m:1,r1y:1,up:0,dp:0,score:0,rsi:0,rs1w:1,rs3m:1,rs6m:1,rs1y:1,cq:0,cq1:0,cs:0,ae3:0,nh:1,vs:2,rsr:0,inst:1,instd:1};
+  const SIGN=new Set(['r1m','r1y','up','rs1w','rs3m','rs6m','rs1y','rg','ng','cq','cq1','cs','ae3','nh','instd']);
+  const UNIT={mc:'₹ cr',roe:'%',roce:'%',nm:'%',rg:'%',ng:'%',r1m:'%',r1y:'%',up:'%',dp:'%',rs1w:'%',rs3m:'%',rs6m:'%',rs1y:'%',cq:'%',cq1:'%',cs:'%',ae3:'%',nh:'%',inst:'%',instd:'%'};
   const OPS=['>','<','>=','<=','=','!='],TOPS=[['=','is'],['!=','is not'],['contains','contains']];
   const PERPAGE=10;
   const fmtCr=v=>v>=1e5?'₹'+T.fmt(v/1e5,1)+'L Cr':'₹'+T.fmt(v,0)+' Cr';
@@ -3426,16 +3438,18 @@ async function screener(){
     $('#sx-dist').innerHTML=`<div class="sxdh"><h3>Key Metrics Distribution</h3><div class="sxtabs sm">${Object.keys(B).map(k=>`<button data-d="${k}" class="${k===dk?'on':''}">${B[k][0]}</button>`).join('')}</div></div><div class="sxbars">${bins.map((v,i)=>`<div class="sxbar"><em>${v}</em><i style="height:${Math.round(v/mx*100)}%"></i><span>${dl[i]}</span></div>`).join('')}</div>`;
     $('#sx-dist').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{SCQ.dist=b.dataset.d;draw()});
     // results
-    const SORTS=['roe','roce','pe','pb','ev','de','mc','px','rg','ng','nm','r1m','r1y','up','rsi','dp','score','rs1w','rs3m','rs6m','rs1y'];
+    const SORTS=['roe','roce','pe','pb','ev','de','mc','px','rg','ng','nm','r1m','r1y','up','rsi','dp','score','rs1w','rs3m','rs6m','rs1y','cq','cq1','cs','ae3','nh','vs','rsr','inst','instd'];
     let {k,d}=SCQ.sort;
     const all=hit.slice().sort((a,b)=>{const x=a[k],y=b[k];if((x==null||x==='')&&(y==null||y===''))return 0;if(x==null||x==='')return 1;if(y==null||y==='')return -1;return (x>y?1:x<y?-1:0)*d});
     const pages=Math.max(1,Math.ceil(all.length/PERPAGE));if(SCQ.page>pages)SCQ.page=pages;
     const sh=all.slice((SCQ.page-1)*PERPAGE,SCQ.page*PERPAGE);
-    const BASEC=['px','roe','pe','rg','r1y'],extra=SCQ.used.filter(c=>!BASEC.includes(c)&&c!=='ind'&&c!=='cap'&&c!=='bias').slice(0,2),cs=BASEC.concat(extra);
+    const BASEC=['px','roe','pe','rg','r1y'],extra=SCQ.used.filter(c=>!BASEC.includes(c)&&c!=='ind'&&c!=='cap'&&c!=='bias').slice(0,2),cs=SCQ.preset==='CAN SLIM'?['px','cq','ae3','nh','rsr']:BASEC.concat(extra);
     const cell=(r,c)=>{const v=r[c];if(c==='a200')return `<td class="num">${v==null?'–':v?'Yes':'No'}</td>`;
       return `<td class="num ${SIGN.has(c)?cls(v):''}">${nn(v)?(SIGN.has(c)&&v>0?'+':'')+T.fmt(v,dec[c]??1):'–'}</td>`};
     const pg=[];for(let i=1;i<=pages;i++){if(i===1||i===pages||Math.abs(i-SCQ.page)<=1)pg.push(i);else if(pg[pg.length-1]!=='…')pg.push('…')}
-    $('#sx-res').innerHTML=`<div class="sxrh"><h3>Results <span>(${all.length})</span></h3><span class="mut sxat">Last run: ${SCQ.at.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}, ${SCQ.at.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}</span></div>
+    const msn=(SCQ.preset==='CAN SLIM'&&SCQ.mode==='f')?(()=>{const M=CSD&&CSD.m;const st=M?M.state:null,col=st==='Confirmed uptrend'?'#16a34a':st==='Downtrend'?'#dc2626':'#d97706';
+      return `<div class="sxmk" style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--b);border-left:4px solid ${M?col:'var(--b)'};border-radius:8px;font-size:13px"><b>M: market direction</b> ${M?`<span style="color:${col};font-weight:600">${esc(st)}</span> · Nifty 500 ${T.fmt(M.close,0)} against its 50-day ${T.fmt(M.m50,0)} and 200-day ${T.fmt(M.m200,0)} average, ${T.fmt(Math.abs(M.off),1)}% below its 52-week high (to ${esc(M.d)}). `:'<span class="mut">not loaded yet. Run the CAN SLIM data workflow once.</span> '}<span class="mut">O\'Neil buys leaders only in a confirmed uptrend; three out of four stocks follow the market.</span><div class="mut" style="margin-top:6px;font-size:12px"><b>C</b> quarter EPS up 25%+ · <b>A</b> 3-year EPS growth 25%+ a year and ROE 17%+ · <b>N</b> within 15% of the 52-week high · <b>S</b> last 5 days\' volume above the 50-day average · <b>L</b> RS rating 80+ (price strength ranked 1 to 99 across all stocks) · <b>I</b> FII + DII holding and its change can be added as filters, but are not in this screen because the holding data is missing for some stocks.</div></div>`})():'';
+    $('#sx-res').innerHTML=msn+`<div class="sxrh"><h3>Results <span>(${all.length})</span></h3><span class="mut sxat">Last run: ${SCQ.at.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}, ${SCQ.at.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}</span></div>
      <div class="sxsort"><label>Sort by <select id="sx-sort">${SORTS.map(c=>`<option value="${c}"${c===k?' selected':''}>${esc(LBL[c])}</option>`).join('')}</select></label><button id="sx-dir" class="sxb" title="Reverse order">${d>0?'Low → High':'High → Low'}</button></div>
      <div class="scroll"><table class="sxtb"><tr><th class="l">Stock</th>${cs.map(c=>`<th>${esc(LBL[c])}</th>`).join('')}</tr>
      ${sh.map(r=>`<tr class="row" data-s="${esc(r.s)}"><td class="l"><b>${esc(r.n)}</b><small>${esc(r.s)}${r.cap?' · '+esc(r.cap):''}</small></td>${cs.map(c=>cell(r,c)).join('')}</tr>`).join('')||`<tr><td colspan="${cs.length+1}" class="mut" style="padding:22px;text-align:center">No stock matches. Try loosening a condition.</td></tr>`}</table></div>
@@ -3446,7 +3460,7 @@ async function screener(){
     $('#sx-sort').onchange=e=>{SCQ.sort={k:e.target.value,d:TXT.has(e.target.value)?1:-1};SCQ.page=1;draw()};
     $('#sx-dir').onclick=()=>{SCQ.sort={k:SCQ.sort.k,d:-SCQ.sort.d};SCQ.page=1;draw()};
   };
-  const exportCsv=()=>{if(!SCQ.ran)return;const cs=['s','n','ind','cap','mc','px','pe','pb','ev','roe','roce','de','rg','ng','nm','r1m','r1y','up','rsi','dp','score','bias','rs1w','rs3m','rs6m','rs1y'];
+  const exportCsv=()=>{if(!SCQ.ran)return;const cs=['s','n','ind','cap','mc','px','pe','pb','ev','roe','roce','de','rg','ng','nm','r1m','r1y','up','rsi','dp','score','bias','rs1w','rs3m','rs6m','rs1y','cq','cq1','cs','ae3','nh','vs','rsr','inst','instd'];
     const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
     const csv=[cs.map(c=>q(LBL[c]||c)).join(',')].concat(SCQ.hit.map(r=>cs.map(c=>q(r[c])).join(','))).join('\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='screen_results.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
@@ -3457,7 +3471,7 @@ async function screener(){
     root.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}else if(e.key==='Enter'&&e.target.matches('.sxv input')){e.preventDefault();run()}};
     $('#sx-u').onchange=()=>{if(SCQ.ran)run()};
     $('#sx-reset').onclick=()=>{SCQ.f=[];SCQ.q='';SCQ.preset='';SCQ.logic='AND';SCQ.mode='f';SCQ.u='all';persist();shell();run()};
-    root.querySelectorAll('.sxpc').forEach(b=>b.onclick=()=>{const p=SX_PRE.find(x=>x[0]===b.dataset.p);SCQ.mode='f';SCQ.logic='AND';SCQ.f=p[2].map(x=>({k:x[0],op:x[1],v:x[2]}));SCQ.preset=p[0];shell();run()});
+    root.querySelectorAll('.sxpc').forEach(b=>b.onclick=()=>{const p=SX_PRE.find(x=>x[0]===b.dataset.p);SCQ.mode='f';SCQ.logic='AND';SCQ.f=p[2].map(x=>({k:x[0],op:x[1],v:x[2]}));SCQ.preset=p[0];if(p[0]==='CAN SLIM')SCQ.sort={k:'rsr',d:-1};shell();run()});
     root.querySelectorAll('.sxtabs:not(.sm) [data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m===SCQ.mode)return;
       if(m==='q'){SCQ.q=qFromF()||SCQ.q}SCQ.mode=m;shell()});
     root.querySelectorAll('[data-lg]').forEach(b=>b.onclick=()=>{SCQ.logic=b.dataset.lg;SCQ.preset='';shell()});
