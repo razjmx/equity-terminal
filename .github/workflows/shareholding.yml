@@ -7,13 +7,9 @@ on:
       limit:
         description: "Only first N stocks (0 = all)"
         default: "0"
-      only_new:
-        description: "yes = fetch only stocks with no shareholding file yet (use after the universe grows)"
-        default: "no"
-        type: choice
-        options:
-          - "no"
-          - "yes"
+      all:
+        description: "1 = every listed stock (about 2,640, takes 3 to 4 hours, safe to re-run: fresh stocks are skipped) | 0 = top 750 only"
+        default: "1"
 
 permissions:
   contents: write
@@ -28,7 +24,7 @@ jobs:
     timeout-minutes: 300
     env:
       LIMIT: ${{ github.event.inputs.limit || '0' }}
-      ONLY_NEW: ${{ github.event.inputs.only_new == 'yes' && '1' || '' }}
+      ALL: ${{ github.event.inputs.all || '1' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
