@@ -2,7 +2,7 @@
 William O'Neil, "How to Make Money in Stocks".  Inputs and how each letter is measured here:
  C  current quarter: EPS growth vs the same quarter a year ago (cq), the quarter before that (cq1, to see acceleration), sales growth (cs)
  A  annual: EPS growth over 3 years, a year (CAGR of trailing-4-quarter EPS) (ae3) and the weakest of the 3 single-year growths (aem); ROE comes from the existing screener field.
-    EPS is checked against profit growth: a clean split or bonus ratio between the two is removed before growth is measured
+    Older EPS is restated to today's share count using NSE's record of splits and bonus issues (data/corp_actions.json), checked against the share count implied by profit / EPS in every filing
  N  new highs: % below the 52-week high (nh, 0 = at the high)
  S  supply and demand: last 5 sessions' average volume / the 50 sessions before (vs); up-day volume / down-day volume over 50 sessions (ud)
  L  leader: relative-strength rating 1 to 99, an IBD-style weighted 12-month price performance ranked against liquid stocks only (rsr)
@@ -110,7 +110,7 @@ def ago(ds, d, yrs=1):
         if abs((dt.date.fromisoformat(x["d"]) - t).days) <= 20: return x
     return None
 
-SPL = (2, 3, 4, 5, 10, 20)
+SPL = ()      # the old guess from profit growth is retired: restate() below uses NSE's own corporate-action record instead
 PB = [False]     # set when profit growth had to stand in for EPS growth (banks and a few filings carry no EPS)
 def eps_ratio(en, eo, pn, po):
     """EPS now / EPS then, after removing a split or bonus: if EPS grew by much less than profit by a clean 1/k factor, the share count rose k-fold.
@@ -135,9 +135,48 @@ def ttm(q, i, key):
     v = [num(x.get(key)) for x in seg]
     return None if None in v else sum(v)
 
-WHY, WHYA = {}, {}
+ACT = load("data/corp_actions.json") or {}
+CLEAN = (1.5, 2, 2.5, 3, 4, 5, 10, 20)
+
+def implied(x):
+    e, p = num(x.get("eps")), num(x.get("pat"))
+    return p / e if e and p and e > 0 and p > 0 else None        # shares in lakh, when profit is in lakh and EPS in rupees
+
+def restate(sym, q):
+    """Put every quarter's EPS on the latest share count. For each split or bonus in NSE's record (latest first), a quarter before the ex-date is divided by the
+    factor only when its own implied share count shows it was still on the old count (a filing made after the ex-date may already be restated).
+    Returns (quarters, number of quarters restated, reason or None). A reason means the EPS basis cannot be trusted, so the stock is left out of the EPS tests."""
+    rec = ACT.get(sym)
+    q2 = [dict(x) for x in q]; ap = [1.0] * len(q2); n = len(q2); touched = 0
+    for a in sorted((rec or {}).get("a", []), key=lambda a: a["d"], reverse=True):
+        E = a["d"]; f = a["f"]
+        idx = [i for i in range(n) if q2[i]["d"] >= E]
+        if not idx: continue                                                # no quarter reported after it yet: all quarters are on the same basis
+        first = idx[0]
+        refs = [implied(q2[i]) * ap[i] for i in idx[:2] if implied(q2[i])]
+        if not refs: continue
+        ref = sorted(refs)[len(refs) // 2]
+        for j in range(first):
+            sj = implied(q2[j])
+            if not sj: continue
+            ratio = ref / (sj * ap[j])
+            if abs(ratio / f - 1) <= 0.12: ap[j] *= f; touched += 1       # still on the old share count
+    for j in range(n):
+        if ap[j] != 1.0 and num(q2[j].get("eps")) is not None: q2[j]["eps"] = q2[j]["eps"] / ap[j]
+    # whatever jump in share count is still left must be real dilution; a clean split-like factor without an NSE record cannot be told apart from a data fault
+    sh = [(i, implied(x)) for i, x in enumerate(q2) if implied(x)]
+    for (i1, a1), (i2, a2) in zip(sh, sh[1:]):
+        r = a2 / a1
+        for c in CLEAN:
+            if abs(r / c - 1) <= 0.04 or abs(r * c - 1) <= 0.04:
+                return q2, touched, f"share count changed about {c:g} times at {q2[i2]['d']} with no matching split or bonus in NSE's record" + ("" if rec else " (corporate actions not fetched for this stock)")
+    return q2, touched, None
+
+WHY, WHYA, UNV = {}, {}, {}
 for s in OUT:
-    q = sorted(quarters(s), key=lambda x: x["d"]); src = "nse"      # NSE filings only: no second-hand fallback, so every growth figure is the company's own filed number
+    q = sorted(quarters(s), key=lambda x: x["d"]); src = "nse"
+    q, nrs, unv = restate(s, q)
+    if nrs: OUT[s]["sp"] = 1      # NSE filings only: no second-hand fallback, so every growth figure is the company's own filed number
     if len(q) < 2: WHY[s] = "no quarterly results in our files"; continue
     L = q[-1]
     if (dt.date.fromisoformat(last_day or L["d"]) - dt.date.fromisoformat(L["d"])).days > 200: WHY[s] = f"latest quarter {L['d']} is stale"; continue
@@ -182,7 +221,10 @@ for s in OUT:
             # a quarter is missing from the sequence. An estimate across the gap was tested and is too far from the true figure, so the stock is left out and listed in the report
             AW = "a quarter is missing in the last 4 years, so the annual growth cannot be built exactly"
     if "ae3" not in OUT[s]: AW = AW or "no annual data"
-    if "ae3" not in OUT[s]: WHYA[s] = AW or "no annual data"
+    if unv:
+        for kx in ("cq", "cq1", "ae3", "aem", "pb"): OUT[s].pop(kx, None)
+        WHY[s] = WHYA[s] = UNV[s] = unv
+    elif "ae3" not in OUT[s]: WHYA[s] = AW or "no annual data"
 
 # ---------- ROE confirmed by two independent calculations ----------
 PE = {x["s"]: x for x in (load("data/peers.json") or {}).get("stocks", [])}
@@ -240,6 +282,7 @@ with open("data/canslim_missing.txt", "w") as fh:
     fh.write("\n== 3-year EPS growth (A) is missing\n")
     for r, n in collections.Counter(WHYA.values()).most_common(): fh.write(f"\n{n} stocks: {r}\n  " + ", ".join(sorted(x for x, y in WHYA.items() if y == r)[:60]) + "\n")
     fh.write(f"\n== Split or bonus adjustments made to prices ({len(SPLIT_LOG)}): symbol, date, one-day price ratio, ratio treated as\n" + "\n".join(f"  {a} {b} {c} -> {d}" for a, b, c, d in sorted(SPLIT_LOG)) + "\n")
+    fh.write(f"\nEPS restated to today's share count for {k('sp')} stocks; left out because the share count changed without an NSE record: {len(UNV)} stocks; corporate actions on file for {len(ACT)} stocks.\n")
     fh.write(f"\nROE confirmed by two sources for {k('roec')} stocks.\n")
     fh.write(f"\nProfit growth used instead of EPS (no EPS in the filings): {k('pb')} stocks.. Split or bonus removed: {k('sp')} stocks.\n")
 print(f"canslim: {len(OUT)} stocks; quarter EPS {k('cq')}, sales {k('cs')}, 3-year EPS {k('ae3')} (single years {k('aem')}), RS rating {k('rsr')}, volume {k('vs')}/{k('ud')}, institutions {k('inst')}; splits adjusted {nsplit}; market: {M and M['state']}")
