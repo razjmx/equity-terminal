@@ -1,0 +1,35 @@
+name: CAN SLIM data
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "15 14 * * 1-5"   # 19:45 IST, after the daily price refresh
+
+permissions:
+  contents: write
+
+concurrency:
+  group: canslim
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compute CAN SLIM inputs
+        run: python scripts/compute_canslim.py
+      - name: Commit data
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add data/canslim.json
+          git commit -m "CAN SLIM data" || echo "No changes"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && break
+            sleep $((i*5))
+          done
