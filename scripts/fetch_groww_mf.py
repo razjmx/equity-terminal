@@ -39,11 +39,11 @@ def page_data(r):
     try: return json.loads(m.group(1))["props"]["pageProps"]["mfServerSideData"]
     except Exception: return None
 
-def find_slugs(name, code):
+def find_slugs(name, code, isin=None):
     """Candidate fund-page slugs from Groww's search: hits that carry our AMFI code first, then the other scheme hits."""
     first, rest = [], []
     core = re.sub(r"\s*-\s*(direct|regular).*$", "", name, flags=re.I)
-    for q in (core + " direct growth", core, re.sub(r"\b(fund|plan|scheme)\b", "", core, flags=re.I).strip()):
+    for q in (([isin] if isin else []) + [core + " direct growth", core, re.sub(r"\b(fund|plan|scheme)\b", "", core, flags=re.I).strip()]):
         time.sleep(0.8)
         try:
             j = S.get("https://groww.in/v1/api/search/v1/entity", params={"app": "false", "page": 0, "q": q, "size": 8}, timeout=30).json()
@@ -82,7 +82,7 @@ for i, r in enumerate(rows):
     resp = fetch("https://groww.in/mutual-funds/" + slug(r["n"]))
     m = page_data(resp) if resp else None
     if (not m or str(m.get("scheme_code")) != r["c"]) and resp is not False:
-        for s2 in find_slugs(r["n"], r["c"]):
+        for s2 in find_slugs(r["n"], r["c"], r.get("i")):
             time.sleep(1)
             resp = fetch("https://groww.in/mutual-funds/" + s2); m = page_data(resp) if resp else None
             if resp is False or (m and str(m.get("scheme_code")) == r["c"]): break
