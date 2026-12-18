@@ -10,7 +10,6 @@ import xml.etree.ElementTree as ET
 OUT = "data/shareholding"
 os.makedirs(OUT, exist_ok=True)
 LIMIT = int(os.environ.get("LIMIT", "0") or 0)
-ONLY_NEW = os.environ.get("ONLY_NEW", "") in ("1", "true", "True")
 NQ = 6
 H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
      "Accept": "application/json,text/plain,*/*", "Accept-Language": "en-US,en;q=0.9", "Referer": "https://www.nseindia.com/"}
@@ -60,13 +59,26 @@ def parse_xbrl(content):
                     got[want[m]] = v
     return got or None
 
-syms = [r["symbol"] for r in csv.DictReader(open(__import__("uni").PATH, newline="", encoding="utf-8-sig")) if not r["symbol"].startswith("DUMMY")]
+syms = [r["symbol"] for r in csv.DictReader(open("data/universe.csv", newline=""))]
+if os.environ.get("ALL", "1") == "1" and os.path.exists("data/universe_all.csv"):
+    # every listed stock, the top 750 first; a stock fetched in the last 6 days is skipped, so a run that is cut short resumes where it stopped
+    seen = set(syms)
+    syms += [r["symbol"] for r in csv.DictReader(open("data/universe_all.csv", newline="")) if r["symbol"] not in seen]
+def fresh(sym):
+    try:
+        j = json.load(open(f"{OUT}/{sym}.json"))
+        age = (now.date() - datetime.date.fromisoformat(j["fetched"])).days
+        q = j.get("quarters") or []
+        return age < 6 and any(x.get("fii") is not None for x in q)
+    except Exception:
+        return False
 if LIMIT:
     syms = syms[:LIMIT]
 s = new_session(); ok = bad = xb = xbad = 0
+skipped = 0
 for i, sym in enumerate(syms):
-    if ONLY_NEW and os.path.exists(f"{OUT}/{sym}.json"):
-        continue
+    if fresh(sym):
+        skipped += 1; continue
     if i and i % 60 == 0:
         s = new_session()
     data = None
@@ -143,6 +155,7 @@ for i, sym in enumerate(syms):
     time.sleep(0.4)
     if (i + 1) % 25 == 0:
         print(f"{i+1}/{len(syms)} stocks, {xb} filings parsed", flush=True)
-log.append(f"Stocks saved {ok}, failed {bad}, of {len(syms)}. Filings parsed {xb}, problems {xbad}")
+        open("data/shareholding_log.txt", "w").write(f"in progress: {i+1}/{len(syms)}, saved {ok}, failed {bad}, skipped fresh {skipped}\n" + "\n".join(log[:300]) + "\n")
+log.append(f"Stocks saved {ok}, failed {bad}, skipped as fresh {skipped}, of {len(syms)}. Filings parsed {xb}, problems {xbad}")
 open("data/shareholding_log.txt", "w").write("\n".join(log[:400]) + "\n")
 print("\n".join(log[-4:]))
