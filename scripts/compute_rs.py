@@ -9,7 +9,8 @@ Benchmarks (each one is used only if its history file exists in data/prices/ or 
    NIFTY500 (default), NIFTY50, NIFTYMID150, NIFTYSML250, BANKNIFTY, SENSEX
 Writes data/rs.json (Nifty 500, the default) and data/rs_<KEY>.json for the others, plus data/rs_log.txt.
 Per stock and window: v = RS now, p = RS 5 sessions ago, u = crossed above 0 within the last 5 sessions,
-d = crossed below 0 within the last 5."""
+d = crossed below 0 within the last 5,
+m1 = RS 21 sessions (about 1 month) ago, m3 = RS 63 sessions (about 3 months) ago."""
 import csv, json, os, datetime
 import numpy as np
 
@@ -18,6 +19,7 @@ BENCHES = [("NIFTY500", "Nifty 500"), ("NIFTY50", "Nifty 50"), ("NIFTYMID150", "
            ("NIFTYSML250", "Nifty Smallcap 250"), ("BANKNIFTY", "Nifty Bank"), ("SENSEX", "Sensex")]
 WINDOWS = {"1w": 5, "3m": 63, "6m": 126, "1y": 252}
 LOOK = 5
+M1, M3 = 21, 63
 
 
 def load(path):
@@ -80,17 +82,18 @@ def main():
             if len(dates) < 70 or dates[-1] < cutoff:
                 skipped.append(s); continue
             a = np.array([st[d] for d in dates]); b = np.array([bench[d] for d in dates])
-            v, pv, up, dn = [], [], [], []
+            v, pv, up, dn, m1, m3 = [], [], [], [], [], []
             for k, n in WINDOWS.items():
                 if len(a) <= n + LOOK:
-                    v.append(None); pv.append(None); up.append(0); dn.append(0); continue
+                    v.append(None); pv.append(None); m1.append(None); m3.append(None); up.append(0); dn.append(0); continue
                 res = crs(a, b, n)
                 cur, prev = float(res[-1]), float(res[-1 - LOOK])
                 recent = res[-1 - LOOK:-1]
                 v.append(round(cur, 2)); pv.append(round(prev, 2))
+                m1.append(round(float(res[-1 - M1]), 2) if len(res) > M1 else None); m3.append(round(float(res[-1 - M3]), 2) if len(res) > M3 else None)
                 up.append(int(cur > 0 and bool((recent <= 0).any())))
                 dn.append(int(cur < 0 and bool((recent >= 0).any())))
-            rows.append({"s": s, "m": ind.get(s, {}).get("macro", ""), "v": v, "p": pv, "u": up, "d": dn})
+            rows.append({"s": s, "m": ind.get(s, {}).get("macro", ""), "v": v, "p": pv, "m1": m1, "m3": m3, "u": up, "d": dn})
         out = "data/rs.json" if key == "NIFTY500" else f"data/rs_{key}.json"
         json.dump({"asof": asof, "bench": name, "key": key, "base": 0, "windows": WINDOWS, "look": LOOK, "gen": gen,
                    "benches": benches, "stocks": rows}, open(out, "w"), separators=(",", ":"))
