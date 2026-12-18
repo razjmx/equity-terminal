@@ -1633,11 +1633,21 @@ async function marketData(only){
     const Dl=await J('deals'),R=Dl&&Dl.rows||[];
     if(!R.length)h=empty();
     else{
-      const dates=[...new Set(R.map(r=>r.d))].sort().reverse(),q=(sessionStorage.getItem('dq')||'').toUpperCase(),dd=window._dd||dates[0],kd=window._dk||'All';
-      const rows=R.filter(r=>r.d===dd&&(kd==='All'||r.k===kd)&&(!q||r.s.toUpperCase().includes(q)||(r.c||'').toUpperCase().includes(q))).sort((a,b)=>(b.q*b.p||0)-(a.q*a.p||0));
-      h=`<div class="card"><h3>Bulk and block deals</h3><div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><select id="dd">${dates.map(x=>`<option value="${x}"${x===dd?' selected':''}>${dfmt(x)}</option>`).join('')}</select><select id="dk">${['All','Bulk','Block'].map(x=>`<option${x===kd?' selected':''}>${x}</option>`).join('')}</select><input id="dq" placeholder="Search stock or client" value="${esc(q)}" style="min-width:220px"></div>
-      <div class="scroll"><table class="peer"><thead><tr><th>Stock</th><th>Type</th><th>Client</th><th>Side</th><th class="num">Quantity</th><th class="num">Price</th><th class="num">Value</th></tr></thead><tbody>${rows.slice(0,300).map(r=>`<tr><td>${stk(r.s)}</td><td>${esc(r.k)}</td><td>${esc(r.c||'')}</td><td class="${r.t==='B'?'pos':'neg'}">${r.t==='B'?'Buy':'Sell'}</td><td class="num">${T.fmt(r.q,0)}</td><td class="num">${T.fmt(r.p,2)}</td><td class="num">${cr(r.q&&r.p?r.q*r.p/1e7:null).replace('₹','₹')}</td></tr>`).join('')||'<tr><td colspan="7" class="mut">No deals match.</td></tr>'}</tbody></table></div>
-      <p class="mut" style="font-size:12px;margin:8px 0 0">Bulk deals: trades of more than 0.5% of a company's shares. Block deals: single large trades in the special window. Last 30 trading days are kept.</p>${src(Dl.at)}</div>`}
+      const dates=[...new Set(R.map(r=>r.d))].sort().reverse(),q=(sessionStorage.getItem('dq')||'').toUpperCase(),dd=window._dd||dates[0],kd=window._dk||'All',sd=window._ds||'All';
+      // one row per trade: a block deal that is also more than 0.5% of the company is listed again as a bulk deal (same client, side, quantity and price)
+      const mg=new Map();
+      R.filter(r=>r.d===dd).forEach(r=>{const key=[r.s,r.c||'',r.t,Math.round(r.q||0),(+r.p||0).toFixed(2)].join('|'),m=mg.get(key);if(m)m.ks.add(r.k);else mg.set(key,{...r,ks:new Set([r.k])})});
+      const base=[...mg.values()].filter(r=>!q||r.s.toUpperCase().includes(q)||(r.c||'').toUpperCase().includes(q));
+      const cK={All:base.length,Bulk:base.filter(r=>r.ks.has('Bulk')).length,Block:base.filter(r=>r.ks.has('Block')).length};
+      const byK=base.filter(r=>kd==='All'||r.ks.has(kd));
+      const cS={All:byK.length,Buy:byK.filter(r=>r.t==='B').length,Sell:byK.filter(r=>r.t!=='B').length};
+      const rows=byK.filter(r=>sd==='All'||(sd==='Buy'?r.t==='B':r.t!=='B')).sort((a,b)=>(b.q*b.p||0)-(a.q*a.p||0));
+      const vcr=r=>r.q&&r.p?r.q*r.p/1e7:0,buyV=byK.filter(r=>r.t==='B').reduce((a,r)=>a+vcr(r),0),sellV=byK.filter(r=>r.t!=='B').reduce((a,r)=>a+vcr(r),0);
+      const segH=(attr,cur,cnt)=>`<div class="seg">${['All','Bulk','Block','Buy','Sell'].filter(k=>k in cnt).map(k=>`<button data-${attr}="${k}" class="${cur===k?'on':''}">${k} · ${cnt[k]}</button>`).join('')}</div>`;
+      h=`<div class="card"><h3>Bulk and block deals</h3><div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><select id="dd">${dates.map(x=>`<option value="${x}"${x===dd?' selected':''}>${dfmt(x)}</option>`).join('')}</select><input id="dq" placeholder="Search stock or client" value="${esc(q)}" style="min-width:220px"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">${segH('dk',kd,cK)}${segH('ds',sd,cS)}<span class="mut" style="font-size:13px">Bought <b class="pos">${cr(buyV)}</b> · Sold <b class="neg">${cr(sellV)}</b> <span style="font-size:12px">(each trade counted once)</span></span></div>
+      <div class="scroll"><table class="peer"><thead><tr><th>Stock</th><th>Type</th><th>Client</th><th>Side</th><th class="num">Quantity</th><th class="num">Price</th><th class="num">Value</th></tr></thead><tbody>${rows.slice(0,300).map(r=>`<tr><td>${stk(r.s)}</td><td>${r.ks.size>1?'Bulk + Block':esc(r.k)}</td><td>${esc(r.c||'')}</td><td class="${r.t==='B'?'pos':'neg'}">${r.t==='B'?'Buy':'Sell'}</td><td class="num">${T.fmt(r.q,0)}</td><td class="num">${T.fmt(r.p,2)}</td><td class="num">${cr(r.q&&r.p?r.q*r.p/1e7:null).replace('₹','₹')}</td></tr>`).join('')||'<tr><td colspan="7" class="mut">No deals match.</td></tr>'}</tbody></table></div>
+      <p class="mut" style="font-size:12px;margin:8px 0 0">Bulk deals: trades of more than 0.5% of a company's shares. Block deals: single large trades in the special window. A block deal that is also more than 0.5% of a company is reported by the exchange under both lists; it is shown here once as “Bulk + Block”, so totals are not doubled. Last 30 trading days are kept.</p>${src(Dl.at)}</div>`}
   }else if(tab==='insider'){
     const I=await J('insider'),R=I&&I.rows||[];
     if(!R.length)h=empty();
@@ -1683,7 +1693,7 @@ async function marketData(only){
   }
   view.innerHTML=th+h;
   const on=(id,fn)=>{const e=document.getElementById(id);if(e)e.onchange=e.oninput=fn};
-  on('dd',e=>{window._dd=e.target.value;marketData()});on('dk',e=>{window._dk=e.target.value;marketData()});
+  on('dd',e=>{window._dd=e.target.value;marketData()});view.querySelectorAll('[data-dk]').forEach(b=>b.onclick=()=>{window._dk=b.dataset.dk;marketData()});view.querySelectorAll('[data-ds]').forEach(b=>b.onclick=()=>{window._ds=b.dataset.ds;marketData()});
   const keep=(id,key)=>{const e=document.getElementById(id);if(!e)return;let t;e.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{try{sessionStorage.setItem(key,e.value)}catch(x){}const p=e.selectionStart;marketData().then(()=>{const n=document.getElementById(id);if(n){n.focus();n.setSelectionRange(p,p)}})},300)}};
   keep('dq','dq');keep('iq','iq');keep('fq','fq');
   view.querySelectorAll('[data-ipg]').forEach(b=>b.onclick=()=>{window._ipg=b.dataset.ipg;marketData('ipo')});
