@@ -8,7 +8,7 @@ William O'Neil, "How to Make Money in Stocks".  Inputs and how each letter is me
  L  leader: relative-strength rating 1 to 99, an IBD-style weighted 12-month price performance ranked against liquid stocks only (rsr)
  I  institutions: FII + DII holding % (inst) and its change over the last quarter in points (instd)
  M  market direction: Nifty 500 against its 50 and 200-day averages, and heavy-volume down days in the last 25 sessions (O'Neil's distribution days)
-Prices: a one-day fall that matches a clean split or bonus ratio (1/2, 1/3, 1/4, 1/5, 1/10, 1/20, 2/3, 3/4, 2/5) is treated as an unadjusted split and earlier prices and volumes are adjusted.
+Prices: a one-day fall that matches a clean split or bonus ratio (1/2, 1/3, 1/4, 1/5, 1/10, 1/20), within 3%, on a day with at least 1.5 times the usual volume is treated as an unadjusted split and earlier prices and volumes are adjusted.
 Reads data/prices/*.csv, data/nsefin_h/*.json, data/nsefin/*.json, data/statements/*.json (fallback), data/shareholding/*.json."""
 import os, json, csv, glob, datetime as dt, statistics
 
@@ -27,15 +27,18 @@ def load(p):
     except Exception: return None
 
 # ---------- prices ----------
-SPLITS = [(1/2, .06), (1/3, .06), (1/4, .06), (1/5, .06), (1/10, .06), (1/20, .06), (2/3, .03), (3/4, .03), (2/5, .03)]
-def split_adjust(rows):
+SPLITS = [(1/2, .03), (1/3, .03), (1/4, .03), (1/5, .03), (1/10, .03), (1/20, .03)]      # only whole-number splits: ratios such as 2/3 or 3/4 are also what a real crash looks like (Adani Enterprises, Feb 2023)
+SPLIT_LOG = []
+def split_adjust(rows, sym=""):
     """rows: [(date, close, high, volume)]; undo unadjusted splits and bonus issues; returns (rows, number of events)"""
     ev = []
     for i in range(1, len(rows)):
         q = rows[i][1] / rows[i - 1][1]
         if q < .85:
+            va = sum(r[3] for r in rows[max(0, i - 20):i]) / max(1, len(rows[max(0, i - 20):i]))
+            if not (va > 0 and rows[i][3] >= 1.5 * va): continue        # an unadjusted split also multiplies the share volume
             for t, tol in SPLITS:
-                if abs(q / t - 1) <= tol: ev.append((i, t if abs(q / t - 1) > 1e-9 else q)); break
+                if abs(q / t - 1) <= tol: ev.append((i, t if abs(q / t - 1) > 1e-9 else q)); SPLIT_LOG.append((sym, rows[i][0], round(q, 3), round(t, 3))); break
     if not ev: return rows, 0
     out = []
     for j, (d, c, h, v) in enumerate(rows):
@@ -56,7 +59,7 @@ for f in glob.glob("data/prices/*.csv"):
             if c and c > 0: rows.append((r["Date"][:10], c, h or c, v or 0))
     except Exception: continue
     if len(rows) >= 60:
-        rows, k = split_adjust(rows); nsplit += k; P[s] = rows
+        rows, k = split_adjust(rows, s); nsplit += k; P[s] = rows
 last_day = max((v[-1][0] for v in P.values()), default="")
 cut = (dt.date.fromisoformat(last_day) - dt.timedelta(days=10)).isoformat() if last_day else ""
 
@@ -108,9 +111,14 @@ def ago(ds, d, yrs=1):
     return None
 
 SPL = (2, 3, 4, 5, 10, 20)
+PB = [False]     # set when profit growth had to stand in for EPS growth (banks and a few filings carry no EPS)
 def eps_ratio(en, eo, pn, po):
-    """EPS now / EPS then, after removing a split or bonus: if EPS grew by much less than profit by a clean 1/k factor, the share count rose k-fold"""
-    if None in (en, eo) or eo <= 0 or en <= 0: return None, False
+    """EPS now / EPS then, after removing a split or bonus: if EPS grew by much less than profit by a clean 1/k factor, the share count rose k-fold.
+    When a filing has no EPS at all, profit growth is used instead and PB is set."""
+    if en is None or eo is None:
+        if pn is not None and po is not None and pn > 0 and po > 0: PB[0] = True; return pn / po, False
+        return None, False
+    if eo <= 0 or en <= 0: return None, False
     r = en / eo
     if pn and po and pn > 0 and po > 0:
         f = r / (pn / po)
@@ -127,17 +135,14 @@ def ttm(q, i, key):
     v = [num(x.get(key)) for x in seg]
     return None if None in v else sum(v)
 
-WHY = {}
+WHY, WHYA = {}, {}
 for s in OUT:
-    q = quarters(s); src = "nse"
-    if len(q) < 5:
-        y = yfq(s)
-        if len(y) > len(q): q, src = y, "yahoo"
-    q = sorted(q, key=lambda x: x["d"])
+    q = sorted(quarters(s), key=lambda x: x["d"]); src = "nse"      # NSE filings only: no second-hand fallback, so every growth figure is the company's own filed number
     if len(q) < 2: WHY[s] = "no quarterly results in our files"; continue
     L = q[-1]
     if (dt.date.fromisoformat(last_day or L["d"]) - dt.date.fromisoformat(L["d"])).days > 200: WHY[s] = f"latest quarter {L['d']} is stale"; continue
     OUT[s]["qd"] = L["d"]; OUT[s]["qs"] = src
+    PB[0] = False
     b = ago(q, L["d"]); why = None
     if not b: why = "no year-ago quarter in our files"
     else:
@@ -152,29 +157,51 @@ for s in OUT:
         r1, _ = eps_ratio(num(L1.get("eps")), num(b1.get("eps")), num(L1.get("pat")), num(b1.get("pat")))
         if r1 is not None: OUT[s]["cq1"] = round((r1 - 1) * 100, 1)
     if why: WHY[s] = why
+    if PB[0]: OUT[s]["pb"] = 1
     # annual: trailing four quarters now, 1, 2 and 3 years ago -> three single-year growths (O'Neil asks for 25% or more in each)
-    n = len(q)
-    if n >= 16:
+    n = len(q); AW = None
+    if n < 16: AW = f"only {n} quarters in our files (a 3-year test needs 16)"
+    else:
         T = [ttm(q, n - 1 - 4 * k, "eps") for k in range(4)]
         PT = [ttm(q, n - 1 - 4 * k, "pat") for k in range(4)]
-        if None not in T:
+        use = None
+        if None not in T: use = (T, PT)
+        elif None not in PT: use = (PT, PT); OUT[s]["pb"] = 1           # no EPS in the filings: profit growth stands in
+        if use:
             gs, ok = [], True
             for k in range(3):
-                r, adj = eps_ratio(T[k], T[k + 1], PT[k], PT[k + 1])
+                r, adj = eps_ratio(use[0][k], use[0][k + 1], use[1][k], use[1][k + 1])
                 if r is None: ok = False; break
                 gs.append((r - 1) * 100)
                 if adj: OUT[s]["sp"] = 1
             if ok:
                 OUT[s]["aem"] = round(min(gs), 1)
                 OUT[s]["ae3"] = round((((1 + gs[0] / 100) * (1 + gs[1] / 100) * (1 + gs[2] / 100)) ** (1 / 3) - 1) * 100, 1)
-    if "ae3" not in OUT[s]:
-        j = load(f"data/statements/{s}.json"); ai = (j or {}).get("annual_income") or {}
-        rows = {r[0]: r[1] for r in ai.get("rows", [])}; e = rows.get("Diluted EPS") or rows.get("Basic EPS")
-        if e and len(e) >= 4:
-            ev = [num(x) for x in e[-4:]]
-            if None not in ev and min(ev) > 0:
-                gs = [(ev[i + 1] / ev[i] - 1) * 100 for i in range(3)]
-                OUT[s]["aem"] = round(min(gs), 1); OUT[s]["ae3"] = round(((ev[3] / ev[0]) ** (1 / 3) - 1) * 100, 1); OUT[s]["as"] = "yahoo"
+            else: AW = "EPS or profit was zero or negative in one of the last 4 years (growth is undefined)"
+        else:
+            # a quarter is missing from the sequence. An estimate across the gap was tested and is too far from the true figure, so the stock is left out and listed in the report
+            AW = "a quarter is missing in the last 4 years, so the annual growth cannot be built exactly"
+    if "ae3" not in OUT[s]: AW = AW or "no annual data"
+    if "ae3" not in OUT[s]: WHYA[s] = AW or "no annual data"
+
+# ---------- ROE confirmed by two independent calculations ----------
+PE = {x["s"]: x for x in (load("data/peers.json") or {}).get("stocks", [])}
+for s in OUT:
+    OUT[s]["lq"] = 1 if s in liquid else 0
+    a = (PE.get(s) or {}).get("roe")                                  # 1: the site's ROE field (Yahoo fundamentals)
+    q = sorted(quarters(s), key=lambda x: x["d"])
+    f = load(f"data/nsefin/{s}.json") or load(f"data/nsefin_h/{s}.json") or {}
+    mult = {"lakh": 1e5, "crore": 1e7, "million": 1e6}.get(f.get("unit"), None)
+    if a is None or mult is None or len(q) < 4: continue
+    pt = ttm(q, len(q) - 1, "pat")                                    # 2: NSE filed profit for the last 4 quarters over the latest year-end equity
+    ab = (load(f"data/statements/{s}.json") or {}).get("annual_balance") or {}
+    rows = {r[0]: r[1] for r in ab.get("rows", [])}; eq = rows.get("Stockholders Equity") or rows.get("Common Stock Equity"); ds = ab.get("dates") or []
+    if pt is None or not eq: continue
+    k = max((i for i, v in enumerate(eq) if num(v) and num(v) > 0), default=None)
+    if k is None or (dt.date.fromisoformat(q[-1]["d"]) - dt.date.fromisoformat(ds[k][:10])).days > 460: continue
+    b = pt * mult / num(eq[k]) * 100
+    OUT[s]["roe2"] = round(b, 1)
+    OUT[s]["roec"] = round(min(a, b), 1)                              # the lower of the two: passes only when both agree
 
 # ---------- institutions ----------
 for f in glob.glob("data/shareholding/*.json"):
@@ -208,6 +235,12 @@ import collections
 cnt = collections.Counter(WHY.values())
 with open("data/canslim_missing.txt", "w") as fh:
     fh.write(f"{len(OUT)} stocks. Price splits adjusted: {nsplit}. Liquid stocks used for the RS rating pool: {len(liquid)}.\n")
+    fh.write("\n== Quarter EPS growth (C) is missing\n")
     for r, n in cnt.most_common(): fh.write(f"\n{n} stocks: {r}\n  " + ", ".join(sorted(x for x, y in WHY.items() if y == r)[:60]) + "\n")
+    fh.write("\n== 3-year EPS growth (A) is missing\n")
+    for r, n in collections.Counter(WHYA.values()).most_common(): fh.write(f"\n{n} stocks: {r}\n  " + ", ".join(sorted(x for x, y in WHYA.items() if y == r)[:60]) + "\n")
+    fh.write(f"\n== Split or bonus adjustments made to prices ({len(SPLIT_LOG)}): symbol, date, one-day price ratio, ratio treated as\n" + "\n".join(f"  {a} {b} {c} -> {d}" for a, b, c, d in sorted(SPLIT_LOG)) + "\n")
+    fh.write(f"\nROE confirmed by two sources for {k('roec')} stocks.\n")
+    fh.write(f"\nProfit growth used instead of EPS (no EPS in the filings): {k('pb')} stocks.. Split or bonus removed: {k('sp')} stocks.\n")
 print(f"canslim: {len(OUT)} stocks; quarter EPS {k('cq')}, sales {k('cs')}, 3-year EPS {k('ae3')} (single years {k('aem')}), RS rating {k('rsr')}, volume {k('vs')}/{k('ud')}, institutions {k('inst')}; splits adjusted {nsplit}; market: {M and M['state']}")
-print("why quarter EPS growth is missing:", dict(cnt))
+print("why quarter EPS growth is missing:", dict(cnt)); print("why 3-year growth is missing:", dict(collections.Counter(WHYA.values())))
