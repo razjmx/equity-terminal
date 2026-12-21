@@ -3546,6 +3546,8 @@ function stmtTable(tb,kind,per){
   return `<div class="card scroll" style="padding:0"><div class="stbox">${t}</table></div></div>`;
 }
 // named holders (data/holders/SYM.json, built from the NSE shareholding filings) grouped under the same headings as the shareholding table
+async function loadHolders(s){const p=`data/holders/${s}.json`;let h=null;try{h=await get(p,'json')}catch(e){}if(!h){delete cache[p];try{h=await get(p,'json')}catch(e){}}   /* a file that was briefly missing during a site update must not stay empty for the whole visit */
+  if(!h||!h.q)delete cache[p];return h&&h.q?h:null}
 const isQE=d=>/-(03-31|06-30|09-30|12-31)$/.test(d||'');
 const qeOnly=a=>{const f=(a||[]).filter(x=>isQE(x.date));return f.length>=2?f:(a||[])};
 const HNORM=n=>String(n||'').toUpperCase().replace(/\bLIMITED\b/g,'LTD').replace(/\bPRIVATE\b/g,'PVT').replace(/[^A-Z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
@@ -3762,7 +3764,7 @@ async function annualAugment(s,y){
 async function finTabs(s){
   const st=await get(`data/statements/${s}.json`,'json');
   let sh=null;try{sh=await get(`data/shareholding/${s}.json`,'json')}catch(e){}
-  try{window._HLD=await get(`data/holders/${s}.json`,'json')}catch(e){window._HLD=null}
+  window._HLD=await loadHolders(s);
   const subs=[['pl','Profit & Loss'],['bs','Balance Sheet'],['cf','Cash Flow'],['sh','Shareholding'],['ra','Ratios & quality']];
   const draw=async()=>{
     const tabs=$('#fsub'),body=$('#fbody');if(!tabs||!body)return;
@@ -3930,7 +3932,7 @@ async function shareholdingTab(s){
   const box=$('#shbody');if(!box)return;
   let st=null,sh=null;try{st=await get(`data/statements/${s}.json`,'json')}catch(e){}
   try{sh=await get(`data/shareholding/${s}.json`,'json')}catch(e){}
-  try{window._HLD=await get(`data/holders/${s}.json`,'json')}catch(e){window._HLD=null}
+  window._HLD=await loadHolders(s);
   let tiles='';
   if(sh&&sh.quarters&&sh.quarters.length){
     const q=qeOnly(sh.quarters),L=q[q.length-1],P1=q.length>1?q[q.length-2]:null,P4=q.length>4?q[q.length-5]:null;
