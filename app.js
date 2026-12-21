@@ -400,17 +400,16 @@ function toolbarHtml(){
   const ab=(a,tt,d)=>`<button data-act="${a}" title="${tt}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg></button>`;
   return `<button class="gm on" data-tool="cur" title="Cursor: select, drag to pan, scroll to zoom">${tsvg('cur')}</button>`
    +TOOLGROUPS.map(g=>`<div class="tgrp" data-g="${g.k}"><button class="gm" data-tool="${g.def}" title="">${tsvg(g.def)}</button><span class="garr" title="More tools">›</span><div class="flyout" hidden>${g.sec.map(sc=>`<div class="fh">${sc[0]}</div>${sc[1].map(it=>`<button data-tool="${it[0]}">${tsvg(it[0])}<span>${it[1]}</span></button>`).join('')}`).join('')}</div></div>`).join('')
-   +`<span class="dsep"></span><input type="color" id="dcol" value="#2962ff" title="Colour for new drawings, or for the selected one"><button id="dwid" title="Line width for new drawings, or for the selected one">2px</button>`
+   +`<span class="dsep"></span>`
    +`<button id="dmag" title="Magnet: snap points to the open, high, low or close of the nearest candle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v8a6 6 0 0012 0V3M6 7h4M14 7h4"/></svg></button>`
    +`<button id="dhide" title="Hide or show all drawings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>`
    +`<span class="dsep"></span>`
-   +ab('del','Delete the selected drawing (Delete key)','<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>')
    +ab('undo','Remove the last drawing','<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>')
    +ab('clear','Remove every drawing on this stock (click twice)','<path d="M5 5l14 14M19 5L5 19"/>')
    +ab('reset','Back to the chosen period and automatic price scale','<path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/>');
 }
 function wireDrawTools(box){
-  window._ptool='cur';if(!window._pw)window._pw=2;window._pmag=false;window._phide=false;
+  window._ptool='cur';window._pw=undefined;window._pcol=undefined;window._pmag=false;window._phide=false;
   const bar=box.querySelector('#dtools'),all=()=>box.querySelector('#pc');
   const closeFly=()=>bar.querySelectorAll('.flyout').forEach(f=>f.hidden=true);
   const setTool=t=>{window._ptool=t;const cv=all();if(cv){cv.style.cursor=t==='cur'?'':'crosshair';if(cv._zs){cv._zs.pts=[];cv._zs.cur=null}}
@@ -422,9 +421,6 @@ function wireDrawTools(box){
   bar.querySelectorAll('.garr').forEach(a=>a.onclick=e=>{e.stopPropagation();const f=a.parentNode.querySelector('.flyout'),was=f.hidden;closeFly();f.hidden=!was});
   bar.querySelectorAll('.flyout button').forEach(b=>b.onclick=e=>{e.stopPropagation();closeFly();setTool(b.dataset.tool)});
   const oc=e=>{if(!box.isConnected){document.removeEventListener('click',oc);return}if(!bar.contains(e.target))closeFly()};document.addEventListener('click',oc);
-  const col=box.querySelector('#dcol');window._pcol=col.value;
-  col.oninput=()=>{window._pcol=col.value;const cv=all(),S=cv&&cv._zs;if(S&&S.sel){S.sel.c=col.value;cv._zsave();cv._rr()}};
-  const wd=box.querySelector('#dwid');wd.onclick=()=>{const W=[1,2,3,4];window._pw=W[(W.indexOf(window._pw)+1)%4];wd.textContent=window._pw+'px';const cv=all(),S=cv&&cv._zs;if(S&&S.sel){S.sel.w=window._pw;cv._zsave();cv._rr()}};wd.textContent=window._pw+'px';
   const mg=box.querySelector('#dmag');mg.onclick=()=>{window._pmag=!window._pmag;mg.classList.toggle('on',window._pmag)};
   const hd=box.querySelector('#dhide');hd.onclick=()=>{window._phide=!window._phide;hd.classList.toggle('on',window._phide);const cv=all();cv&&cv._rr&&cv._rr()};
   let clr=0;
