@@ -1268,3 +1268,6 @@ table.sht tr.shh td{font-size:12.5px;background:rgba(0,0,0,.02)}
 
 /* price chart drawing toolbar */
 .dtools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}.dtools button{background:var(--p,#fff);border:1px solid var(--b);border-radius:8px;padding:4px 9px;font-size:12px;color:var(--t);cursor:pointer}.dtools button:hover{border-color:var(--g)}.dtools button.on{background:var(--g);border-color:var(--g);color:#fff}.dtools .dsep{width:1px;height:18px;background:var(--b);margin:0 2px}
+
+.tvwrap{display:flex;gap:8px;align-items:stretch}.dtools.vert{flex-direction:column;flex-wrap:nowrap;margin:0;width:38px;align-items:stretch}.dtools.vert button{padding:7px 0;display:flex;justify-content:center}.dtools.vert .dsep{width:auto;height:1px;margin:3px 4px}
+@media(max-width:700px){.tvwrap{flex-direction:column}.dtools.vert{flex-direction:row;flex-wrap:wrap;width:auto}.dtools.vert button{padding:6px 9px}.dtools.vert .dsep{width:1px;height:18px;margin:0 3px}}
