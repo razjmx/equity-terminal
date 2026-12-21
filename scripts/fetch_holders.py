@@ -7,7 +7,7 @@ try:
     from curl_cffi import requests; IMP = {"impersonate": "chrome124"}
 except Exception:
     import requests; IMP = {}
-NQ = int(os.environ.get("NQ", "5")); LIMIT = int(os.environ.get("LIMIT", "0"))
+NQ = int(os.environ.get("NQ", "6")); LIMIT = int(os.environ.get("LIMIT", "0"))
 OUT = "data/holders"; os.makedirs(OUT, exist_ok=True); os.makedirs("data/probe", exist_ok=True)
 PCT = "ShareholdingAsAPercentageOfTotalNumberOfShares"
 T = lambda e: e.tag.split("}")[-1]
@@ -70,8 +70,12 @@ if not syms:
     if LIMIT: syms = syms[:LIMIT]
 s = session(); log = []; ok = skipped = bad = 0; today = dt.date.today().isoformat()
 for i, sym in enumerate(syms):
-    try: qs = json.load(open(f"data/shareholding/{sym}.json"))["quarters"][-NQ:]
+    try: allq = json.load(open(f"data/shareholding/{sym}.json"))["quarters"]
     except Exception: continue
+    qe = [q for q in allq if re.search(r"-(03-31|06-30|09-30|12-31)$", q["date"])]
+    qs = qe[-NQ:]
+    if qe: qs += [q for q in allq if q["date"] > qe[-1]["date"]]      # newer filings after the last quarter-end, so nothing recent is missed
+    else: qs = allq[-NQ:]
     try: old = {q["d"]: q for q in json.load(open(f"{OUT}/{sym}.json")).get("q", [])}
     except Exception: old = {}
     arr = []
@@ -105,6 +109,8 @@ def build_summary():
         try: qs = json.load(open(f"{OUT}/{f}"))["q"]
         except Exception: continue
         qs = [x for x in qs if any(h[3] is not None for h in x.get("h") or [])]
+        qe = [x for x in qs if re.search(r"-(03-31|06-30|09-30|12-31)$", x["d"])]
+        if len(qe) >= 2: qs = qe            # compare quarter-end with quarter-end, the same basis for every stock
         if not qs: continue
         L = qs[-1]; P = qs[-2] if len(qs) > 1 else None; sym = f[:-5]
         cur, prev = {}, {}
