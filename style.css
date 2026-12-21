@@ -1288,3 +1288,10 @@ table.sht tr.shh td{font-size:12.5px;background:rgba(0,0,0,.02)}
 .dtools .flyout button{display:flex;gap:14px;align-items:center;justify-content:flex-start;width:100%;padding:8px 10px;border:0;border-radius:6px;background:none;color:var(--t);font-size:14px;text-align:left;cursor:pointer}.dtools .flyout button:hover{background:var(--bg)}.dtools .flyout button.on{background:var(--brand2);color:var(--t)}
 .dtools.vert #dwid{font-size:11px;padding:5px 0}
 @media(max-width:700px){.dtools .flyout{left:0;top:42px}}
+
+.tvwrap{position:relative}
+.dtools.vert .garr{right:-8px;width:15px;background:var(--p);border:1px solid var(--b);border-radius:0 7px 7px 0;color:var(--t);opacity:1;font-size:14px;font-weight:700;z-index:2}.dtools.vert .tgrp:hover .garr{background:var(--brand2)}
+.dfloat{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:2px;padding:5px 8px;background:var(--p);border:1px solid var(--b);border-radius:10px;box-shadow:0 6px 22px rgba(0,0,0,.2)}.dfloat[hidden]{display:none}
+.dfloat .dgrip{color:var(--m);letter-spacing:-3px;padding:0 8px 0 2px;cursor:default;user-select:none}
+.dfloat .fb{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:36px;padding:0 6px;border:0;border-radius:7px;background:none;color:var(--t);font-size:14px;cursor:pointer}.dfloat .fb:hover{background:var(--bg)}.dfloat .fb.on{background:var(--brand2);color:var(--brand)}.dfloat .fb[hidden]{display:none}
+.dfloat .fb i{position:absolute;left:8px;right:8px;bottom:4px;height:3px;border-radius:2px}.dfloat .fb input[type=color]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;padding:0;border:0}
