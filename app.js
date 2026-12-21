@@ -282,7 +282,8 @@ function priceChart(cv,rows,opt){
       ctx.setLineDash([])});
     ctx.restore()}
   cv._rr=()=>priceChart(cv,S.rows,S.opt);
-  (opt.tv?tvCore:priceChartCore)(cv,rows.slice(a0,b0),opt2);      // only the visible bars are drawn, so zoom and pan move the price, volume and averages together with the EPS line
+  (opt.tv?tvCore:priceChartCore)(cv,rows.slice(a0,b0),opt2);
+  if(opt.onView)opt.onView(S.a,S.b,N);      // only the visible bars are drawn, so zoom and pan move the price, volume and averages together with the EPS line
   const toData=e=>{const m=cv._map,r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let i=Math.floor(S.a)+((x-m.L)/(m.w-m.L-m.R))*m.n-.5;if(i>=0&&i<=N-1)i=Math.round(i);return{x:i2d(i),y:m.inv?m.inv(y):m.lo+(m.hi-m.lo)*(1-(y-m.Tp)/m.PH),px:x,py:y}};
   const hit=(d,px,py,m)=>{const g=geo(d,m),near=(ax,ay,bx,by)=>{const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1;let t=((px-ax)*dx+(py-ay)*dy)/l;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(ax+t*dx),py-(ay+t*dy))};
     if(d.t==='hl')return Math.abs(py-g.p1.y)<6;if(d.t==='vl')return Math.abs(px-g.p1.x)<6;if(!g.p2)return false;
@@ -344,7 +345,6 @@ function chartProHtml(){
    <div class="cbar">
     <select id="cty" title="Chart type"><option value="candle">Candles</option><option value="hollow">Hollow candles</option><option value="bars">Bars (OHLC)</option><option value="ha">Heikin Ashi</option><option value="line">Line</option><option value="area">Area</option></select>
     <span class="range" id="ctf" title="Bar size. Daily data only; intraday is not available">${['D','W','M'].map(x=>`<button data-tf="${x}">${x}</button>`).join('')}</span>
-    <span class="range" id="crng">${['1M','3M','6M','1Y','2Y','5Y','10Y','All'].map(x=>`<button data-r="${x}">${x}</button>`).join('')}</span>
     <span class="cpop"><button id="cind" class="pb">Indicators ▾</button><div class="cpopm" id="cindm" hidden></div></span>
     <span class="range" id="cov" title="Add a fundamental line to the chart"><button data-o="eps" disabled>EPS</button><button data-o="pe" disabled>P/E</button></span>
     <span class="range"><button id="clog" title="Logarithmic price scale">Log</button><button id="cfit" title="Back to the full range and automatic price scale">Auto</button></span>
@@ -366,6 +366,7 @@ function chartProHtml(){
     ${ab('clear','Remove every drawing on this stock (click twice)','<path d="M5 5l14 14M19 5L5 19"/>')}
     ${ab('reset','Back to the full range and automatic price scale','<path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/>')}
    </div><canvas id="pc" style="height:560px;touch-action:pan-y;flex:1;min-width:0"></canvas></div>
+   <div class="cbot"><span class="range" id="crng" title="Jump to a period. Scrolling or zooming afterwards changes the view freely">${['1M','3M','6M','1Y','2Y','5Y','10Y','All'].map(x=>`<button data-r="${x}">${x}</button>`).join('')}</span></div>
    <div class="k" id="clk" style="margin-top:6px"></div>
    <div class="k">scroll to zoom · drag to pan · drag the price axis or the date axis to stretch · double-click to reset · Esc cancels a drawing · drawings and settings are saved in this browser · daily closing data (no intraday)</div></div>`;
 }
@@ -414,15 +415,17 @@ function chartPro(s,prices){
     if(EPS&&P.eps){const ea=r=>{let v=null;for(const p of EPS){if(p[0]<=r.d)v=p[1];else break}return v};ovls.push({label:'EPS (TTM)',color:'#e08a1e',bars:true,y:rows.map(ea)})}
     const fs=!!document.fullscreenElement;
     cv.style.height=(fs?Math.max(420,innerHeight-190):Math.max(500,Math.min(820,innerHeight-300)))+(subs.length*(fs?0:120))+'px';
-    priceChart(cv,rows,{mode:P.type==='ha'?'candle':P.type,volume:P.ind.includes('vol'),smas,bands,subs,ovls,animate:false,interactive:true,tv:true,log:P.log,bpm:P.tf==='D'?0:P.tf==='W'?4.35:1,name:s+' · '+P.tf,sym:s});
+    const view=(a,b,N)=>{   // the highlighted range button and the numbers above the chart follow whatever is on screen, like TradingView
+      const ia=Math.max(0,Math.round(a)),ib=Math.min(N-1,Math.ceil(b)-1),home=Math.abs(a-k)<1.5&&b>=N-.5;
+      box.querySelectorAll('#crng button').forEach(x=>x.classList.toggle('on',home&&x.dataset.r===P.range));
+      try{const a0=A[Math.max(0,ia-1)],a1=A[ib],ch=a1.c/a0.c-1,sl=base.slice(ia,ib+1),hi=Math.max(...sl.map(r=>r.h??r.c)),lo=Math.min(...sl.map(r=>r.l??r.c)),yrs=(new Date(a1.d)-new Date(a0.d))/31557600000,dt=d=>new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'});
+        const cg=yrs>1.05?` &nbsp;·&nbsp; CAGR <b class="${cls(ch)}">${T.pct(((a1.c/a0.c)**(1/yrs)-1)*100)}</b>`:'';
+        $c('#cret').innerHTML=`<span class="rb ${cls(ch)}">${T.pct(ch*100)}</span> <span class="mut">${esc(dt(A[ia].d))} – ${esc(dt(a1.d))}</span>${cg} &nbsp;·&nbsp; <span class="mut">High</span> ₹${T.fmt(hi,1)} &nbsp; <span class="mut">Low</span> ₹${T.fmt(lo,1)} &nbsp; <span class="mut">${ib-ia+1} ${{D:'daily',W:'weekly',M:'monthly'}[P.tf]} bars</span>`}catch(e){}};
+    priceChart(cv,rows,{onView:view,mode:P.type==='ha'?'candle':P.type,volume:P.ind.includes('vol'),smas,bands,subs,ovls,animate:false,interactive:true,tv:true,log:P.log,bpm:P.tf==='D'?0:P.tf==='W'?4.35:1,name:s+' · '+P.tf,sym:s});
     box.querySelectorAll('#ctf button').forEach(b=>b.classList.toggle('on',b.dataset.tf===P.tf));
-    box.querySelectorAll('#crng button').forEach(b=>b.classList.toggle('on',b.dataset.r===P.range));
     box.querySelectorAll('#cov button').forEach(b=>b.classList.toggle('on',!!P[b.dataset.o]));
     $c('#clog').classList.toggle('on',!!P.log);$c('#cty').value=P.type;
     const ni=P.ind.length;$c('#cind').textContent='Indicators'+(ni?' ('+ni+')':'')+' ▾';
-    try{const a0=A[Math.max(0,k-1)]||A[0],a1=A[A.length-1],first=A[k],ch=a1.c/a0.c-1,hi=Math.max(...base.slice(k).map(r=>r.h??r.c)),lo=Math.min(...base.slice(k).map(r=>r.l??r.c)),yrs=(new Date(a1.d)-new Date(a0.d))/31557600000;
-      const cg=P.range!=='1M'&&P.range!=='3M'&&P.range!=='6M'&&yrs>1.05?` &nbsp;·&nbsp; CAGR <b class="${cls(ch)}">${T.pct(((a1.c/a0.c)**(1/yrs)-1)*100)}</b>`:'';
-      $c('#cret').innerHTML=`<span class="rb ${cls(ch)}">${T.pct(ch*100)}</span> <span class="mut">${P.range==='All'?'since '+esc(first.d):P.range+' return'}</span>${cg} &nbsp;·&nbsp; <span class="mut">High</span> ₹${T.fmt(hi,1)} &nbsp; <span class="mut">Low</span> ₹${T.fmt(lo,1)} &nbsp; <span class="mut">${rows.length-k} of ${rows.length} ${{D:'daily',W:'weekly',M:'monthly'}[P.tf]} bars</span>`}catch(e){}
     const lk=$c('#clk');const t=[];if(ovls.length)ovls.forEach(o=>t.push(o.bars?'<span style="color:#e08a1e">▮</span> EPS, trailing 12 months (step line, outer left axis)':'<span style="color:#6b5bd6">▬</span> P/E on trailing EPS'+(o.median!=null?' &nbsp; <span class="mut">median '+T.fmt(o.median,1)+'x</span>':'')));lk.innerHTML=t.join(' &nbsp; ');
   };
   // handlers
