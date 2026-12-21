@@ -63,7 +63,7 @@ def parse(content, prom_pct):
         else: k = 100 if max(got) <= 1.0 and sum(got) <= 1.05 else 1
     for r in rows:
         if r[3] is not None: r[3] = round(r[3] * k, 3)
-    return [r for r in rows if r[3] is None or r[3] >= 0.9 or r[1] == "P"], k
+    return [r for r in rows if r[3] is not None and r[3] >= 0.9], k, len(rows), len(got)      # named holders with about 1% or more; group companies at 0.00% and unparsed rows are dropped
 syms = sys.argv[1:]
 if not syms:
     syms = sorted(f[:-5] for f in os.listdir("data/shareholding") if f.endswith(".json"))
@@ -76,24 +76,26 @@ for i, sym in enumerate(syms):
     qs = qe[-NQ:]
     if qe: qs += [q for q in allq if q["date"] > qe[-1]["date"]]      # newer filings after the last quarter-end, so nothing recent is missed
     else: qs = allq[-NQ:]
-    try: old = {q["d"]: q for q in json.load(open(f"{OUT}/{sym}.json")).get("q", [])}
+    try:
+        oj = json.load(open(f"{OUT}/{sym}.json")); old = {q["d"]: q for q in oj.get("q", [])} if oj.get("v") == 2 else {}      # files from the first version carried group-company noise, so they are rebuilt
     except Exception: old = {}
     arr = []
     for q in qs:
-        if q["date"] in old and any(x[3] is not None for x in old[q["date"]].get("h") or []): arr.append(old[q["date"]]); continue
+        if q["date"] in old: arr.append(old[q["date"]]); continue
         if not q.get("xbrl"): continue
         try:
             r = s.get(q["xbrl"], timeout=60, headers={"Accept": "*/*"})
             if r.status_code in (401, 403): s = session(); r = s.get(q["xbrl"], timeout=60, headers={"Accept": "*/*"})
             if r.status_code != 200: log.append(f"{sym} {q['date']}: HTTP {r.status_code}"); bad += 1; continue
-            h, k = parse(r.content, q.get("promoter"))
+            h, k, nn, ng = parse(r.content, q.get("promoter"))
+            if nn and not ng: log.append(f"{sym} {q['date']}: {nn} names found but no numbers read")
             arr.append({"d": q["date"], "h": h})
             if len(log) < 6 and sym in ("VOEPL", "HDFCBANK"): log.append(f"{sym} {q['date']}: {len(h)} holders, scale x{k}, first: {h[:3]}")
         except Exception as e:
             log.append(f"{sym} {q['date']}: {e!r}"); bad += 1
         time.sleep(0.4)
     if arr:
-        json.dump({"fetched": today, "q": arr}, open(f"{OUT}/{sym}.json", "w"), separators=(",", ":"), ensure_ascii=False); ok += 1
+        json.dump({"v": 2, "fetched": today, "q": arr}, open(f"{OUT}/{sym}.json", "w"), separators=(",", ":"), ensure_ascii=False); ok += 1
     if (i + 1) % 25 == 0:
         open("data/probe/holders_log.txt", "w").write(f"in progress: {i+1}/{len(syms)} saved {ok} problems {bad}\n" + "\n".join(log[:200]))
 open("data/probe/holders_log.txt", "w").write(f"done: {len(syms)} stocks, saved {ok}, problems {bad}\n" + "\n".join(log[:200]))
