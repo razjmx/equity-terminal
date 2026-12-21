@@ -75,6 +75,9 @@ def download(tickers, period):
     return out
 
 
+from price_repair import repair   # split / bonus gaps, stale and weekend rows (see price_repair.py)
+
+
 def merge_update(sym, df):
     """Keep old rows before the cutoff, take fresh rows from the cutoff on."""
     old = pd.read_csv(path(sym), parse_dates=["Date"]).set_index("Date")
@@ -82,7 +85,7 @@ def merge_update(sym, df):
     merged = pd.concat([old[old.index < cutoff], df[df.index >= cutoff]])
     merged = merged[~merged.index.duplicated(keep="last")].sort_index()
     merged.index.name = "Date"
-    merged.to_csv(path(sym))
+    repair(sym, merged).to_csv(path(sym))
 
 
 try:
@@ -114,7 +117,7 @@ for group, period, is_full in ((full_long, PERIOD_LONG, True), (full_short, PERI
             if df is None:
                 continue
             if is_full:
-                df.to_csv(path(sym))
+                repair(sym, df).to_csv(path(sym))
             else:
                 merge_update(sym, df)
         print(f"{min(i + CHUNK, len(group))}/{len(group)} done", flush=True)
