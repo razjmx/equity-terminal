@@ -12,17 +12,18 @@
   "investments added: Rs 2 cr of non-operating investments (14% of market cap)",
   "growth clamped: 2-year 45.3% to 30%",
   "growth gap: 2-year growth differs from 3-year CAGR (20.9%) by over 10 points",
-  "wacc clamped: 7.2% to 9.0%",
+  "beta: defaulted to 1.0 (short price history)",
+  "wacc clamped: 7.6% to 9.0%",
   "low return: ROIC 6.1% below WACC 9.0%",
   "not meaningful: negative equity value"
  ],
  "assumptions": {
   "rf_pct": 7.2,
   "erp_pct": 6.0,
-  "beta_raw": -0.0,
-  "beta_used": 0.5,
-  "beta_weeks": 76,
-  "cost_of_equity_pct": 10.2,
+  "beta_raw": null,
+  "beta_used": 1.0,
+  "beta_weeks": 1,
+  "cost_of_equity_pct": 13.2,
   "wacc_pct": 9.0,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
@@ -36,8 +37,8 @@
   "sales_to_capital": 4.0,
   "roic_now_pct": 6.1,
   "mid_year": true,
-  "roll_forward_years": 0.72,
-  "roll_factor": 1.072
+  "roll_forward_years": 0.74,
+  "roll_factor": 1.096
  },
  "projection_cr": [
   {
@@ -160,32 +161,32 @@
     null
    ],
    [
-    -2028.4,
+    -2072.8,
     null,
     null,
     null,
     null
    ],
    [
-    -2394.8,
-    -2422.1,
-    -2449.6,
+    -2447.2,
+    -2475.2,
+    -2503.2,
     null,
     null
    ],
    [
-    -2650.2,
-    -2681.2,
-    -2712.4,
-    -2743.8,
-    -2775.4
+    -2708.2,
+    -2739.9,
+    -2771.8,
+    -2803.9,
+    -2836.2
    ],
    [
-    -2828.1,
-    -2861.2,
-    -2894.6,
-    -2928.2,
-    -2962.2
+    -2890.0,
+    -2923.8,
+    -2957.9,
+    -2992.3,
+    -3027.0
    ]
   ]
  },
@@ -212,7 +213,7 @@
   "invest": 2.0171,
   "minority": 0.0,
   "shares_cr": 0.09999999999999999,
-  "roll": 1.0722061532157834,
+  "roll": 1.095680869498444,
   "mid_year": true
  }
 }
