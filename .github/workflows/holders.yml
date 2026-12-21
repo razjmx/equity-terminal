@@ -3,8 +3,8 @@ on:
   workflow_dispatch:
     inputs:
       symbols:
-        description: "Symbols, space separated. Leave blank for every stock"
-        default: "VOEPL HDFCBANK"
+        description: "Leave EMPTY for every stock, or type symbols separated by spaces to test"
+        default: ""
   schedule:
     - cron: "30 3 * * 0"   # Sunday, after the shareholding run
 
