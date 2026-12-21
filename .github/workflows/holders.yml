@@ -28,7 +28,7 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add data/holders data/probe/holders_log.txt
+          git add data/holders data/holders_summary.json data/probe/holders_log.txt
           git commit -m "Named holders" || echo "No changes"
           for i in 1 2 3 4 5; do
             git pull --rebase && git push && break
