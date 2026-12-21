@@ -3546,6 +3546,8 @@ function stmtTable(tb,kind,per){
   return `<div class="card scroll" style="padding:0"><div class="stbox">${t}</table></div></div>`;
 }
 // named holders (data/holders/SYM.json, built from the NSE shareholding filings) grouped under the same headings as the shareholding table
+const isQE=d=>/-(03-31|06-30|09-30|12-31)$/.test(d||'');
+const qeOnly=a=>{const f=(a||[]).filter(x=>isQE(x.date));return f.length>=2?f:(a||[])};
 const HNORM=n=>String(n||'').toUpperCase().replace(/\bLIMITED\b/g,'LTD').replace(/\bPRIVATE\b/g,'PVT').replace(/[^A-Z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
 function holderGroups(H){
   if(!H||!H.q||!H.q.length)return {};
@@ -3576,21 +3578,22 @@ function holderRows(list,q,gk){
 function bindHolders(box){
   if(!box)return;
   box.querySelectorAll('tr.shx').forEach(r=>r.onclick=()=>{const k=r.dataset.g;window._HOPEN[k]=!window._HOPEN[k];redrawSh(box)});
+  const ey=box.querySelector('#sheye');if(ey)ey.onclick=()=>{window._SHALL=!window._SHALL;redrawSh()};
   box.querySelectorAll('.shall').forEach(a=>a.onclick=e=>{e.stopPropagation();(window._HALL||(window._HALL={}))[a.dataset.g]=true;redrawSh(box)});
 }
 function redrawSh(){if(window._shRedraw)window._shRedraw()}
 function shareholdingHtml(st,sh){
   let h='';
   if(sh&&sh.quarters&&sh.quarters.length){
-    const q=sh.quarters,rows=[['promoter','Promoters','#2f6fdb'],['fii','FII / FPI','#2e9e6b'],['dii','DII','#e9a23b'],['public','Public (retail & others)','#9aa3b0']].filter(([k])=>q.some(x=>x[k]!=null));
-    const lab=x=>esc(x.label||x.date);
+    const ALLF=!!window._SHALL,q=ALLF?sh.quarters:qeOnly(sh.quarters),hasX=sh.quarters.some(x=>!isQE(x.date))&&sh.quarters.filter(x=>isQE(x.date)).length>=2,rows=[['promoter','Promoters','#2f6fdb'],['fii','FII / FPI','#2e9e6b'],['dii','DII','#e9a23b'],['public','Public (retail & others)','#9aa3b0']].filter(([k])=>q.some(x=>x[k]!=null));
+    const lab=x=>{if(isQE(x.date)||!ALLF)return esc(x.label||x.date);const d=new Date(x.date+'T00:00:00');return `<i title="Filing made between quarter-ends, usually after a change in share capital">${isNaN(d)?esc(x.date):d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'})}</i>`};
     const HG=holderGroups(window._HLD),HOPEN=window._HOPEN||(window._HOPEN={});
     const bars=q.map(x=>`<div class="shc"><div class="shs">${rows.map(([k,n,c])=>x[k]!=null?`<div style="height:${Math.max(0,x[k])*1.6}px;background:${c}" title="${n} ${T.fmt(x[k],2)}%"><i>${x[k]>=6?T.fmt(x[k],1):''}</i></div>`:'').join('')}</div><span>${lab(x)}</span></div>`).join('');
-    h+=`<div class="card shcard"><h3>Shareholding pattern<span class="mut" style="font-weight:400;font-size:12px">% of total shares · source: NSE filings</span></h3>
+    h+=`<div class="card shcard"><h3>Shareholding pattern<span class="mut" style="font-weight:400;font-size:12px">% of total shares · quarter-end filings · source: NSE</span>${hasX?`<button class="eyeb${ALLF?' on':''}" id="sheye" type="button" title="${ALLF?'Hide':'Show'} the extra filings made between quarter-ends" aria-label="Show or hide interim filings">${ALLF?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19c-7 0-11-7-11-7a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10.7 10.7 0 0 1 12 4c7 0 11 7 11 7a19.9 19.9 0 0 1-3.2 4.2M1 1l22 22"/></svg>'}</button>`:''}</h3>
      <div class="shleg">${rows.map(([k,n,c])=>`<span><b style="background:${c}"></b>${n}</span>`).join('')}</div><div class="shbars">${bars}</div>
      <div class="scroll" style="max-height:none;margin-top:14px"><table class="stmt sht"><tr><th class="l">Holding, %</th>${q.map(x=>`<th>${lab(x)}</th>`).join('')}</tr>
       ${rows.map(([k,n])=>`<tr class="kr${HG[k]&&HG[k].length?' shx':''}" ${HG[k]&&HG[k].length?`data-g="${k}" title="Click to see the named holders"`:''}><td class="l">${HG[k]&&HG[k].length?`<span class="shar">${HOPEN[k]?'▾':'▸'}</span> `:''}${n}${HG[k]&&HG[k].length?` <span class="mut" style="font-weight:400;font-size:11px">${HG[k].length} named</span>`:''}</td>${q.map(x=>`<td>${x[k]==null?'–':T.fmt(x[k],2)}</td>`).join('')}</tr>${HOPEN[k]&&HG[k]?holderRows(HG[k],q,k):''}`).join('')}
-      <tr><td class="l" colspan="${q.length+1}" style="font-weight:600;color:var(--m);padding-top:14px;position:static">Change vs previous quarter, percentage points</td></tr>
+      <tr><td class="l" colspan="${q.length+1}" style="font-weight:600;color:var(--m);padding-top:14px;position:static">Change vs previous ${ALLF?'filing':'quarter'}, percentage points</td></tr>
       ${rows.map(([k,n])=>`<tr><td class="l">${n}</td>${q.map((x,i)=>{const v=x[k],pv=i?q[i-1][k]:null;const d=v!=null&&pv!=null?v-pv:null;return `<td class="${d==null?'':d>0.004?'pos':d<-0.004?'neg':''}">${d==null?'–':(d>0?'+':'')+T.fmt(d,2)}</td>`}).join('')}</tr>`).join('')}</table></div></div>`;
     return h;
   }
@@ -3930,7 +3933,7 @@ async function shareholdingTab(s){
   try{window._HLD=await get(`data/holders/${s}.json`,'json')}catch(e){window._HLD=null}
   let tiles='';
   if(sh&&sh.quarters&&sh.quarters.length){
-    const q=sh.quarters,L=q[q.length-1],P1=q.length>1?q[q.length-2]:null,P4=q.length>4?q[q.length-5]:null;
+    const q=qeOnly(sh.quarters),L=q[q.length-1],P1=q.length>1?q[q.length-2]:null,P4=q.length>4?q[q.length-5]:null;
     const G=[['promoter','Promoters'],['fii','FII / FPI'],['dii','DII'],['public','Public']].filter(([k])=>L[k]!=null);
     const dl=(v,p)=>v!=null&&p!=null?v-p:null,fd=d=>d==null?'–':`<span class="${d>0.004?'pos':d<-0.004?'neg':''}">${d>0?'+':''}${T.fmt(d,2)} pp</span>`;
     tiles=`<div class="card"><h3>Latest holding<span class="mut" style="font-weight:400;font-size:12px">${esc(L.label||L.date)} · change against the previous quarter and a year earlier</span></h3>
