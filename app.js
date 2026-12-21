@@ -212,7 +212,7 @@ async function boot(){
 const LOCKED_TABS=['valuation','orderflow','quant'];
 const isLocked=()=>!!(window.TL_AUTH&&window.TL_AUTH.gate&&!window.TL_AUTH.in());
 function lockPage(name){
-  view.innerHTML=`<div class="card lockc"><div class="lockic">&#128274;</div><h2>${esc(name)}</h2><p>Quant models, Order Flow and the valuation models are for signed-in users.<br>Market overview, company search, the screener and basic stock pages are open to everyone.</p><button class="primary" id="lk-in">Sign in</button></div>`;
+  view.innerHTML=`<div class="card lockc"><div class="lockic">&#128274;</div><h2>${esc(name)}</h2><p>Order Flow and the valuation models are for signed-in users.<br>Market overview, company search, the screener and basic stock pages are open to everyone.</p><button class="primary" id="lk-in">Sign in</button></div>`;
   const b=document.getElementById('lk-in');if(b)b.onclick=()=>{const a=document.getElementById('acct');if(a)a.click()};
 }
 window.addEventListener('tl-auth',()=>{route.last=null;route()});
@@ -242,7 +242,6 @@ function route(){
   if(route.last!==h){window.scrollTo(0,0);route.last=h}
   if(isLocked()){
     if(p[1]==='orderflow')return lockPage('Order Flow');
-    if(p[1]==='quant')return lockPage('Quant Lab');
     if(p[1]==='financials')return lockPage('Financial models');
     if(p[1]==='stock'&&p[2]&&LOCKED_TABS.includes(p[3]))return lockPage({valuation:'Valuation models',orderflow:'Order Flow',quant:'Quant models'}[p[3]]+' · '+decodeURIComponent(p[2]));
   }
@@ -269,7 +268,7 @@ function route(){
   if(p[1]==='tracker')return trackerPage(p[2]||'dashboard');
   if(p[1]==='rs')return relStrength();
   if(p[1]==='orderflow')return orderFlowPage();
-  if(p[1]==='quant')return quantLab();
+  if(p[1]==='quant'){location.replace('#/market');return}   // Quant Lab page is hidden; its code and data stay
   if(p[1]==='portfolio')return portfolioPage(p[2]);
   return market();
 }
@@ -2384,7 +2383,6 @@ function aboutPage(){
      <li><b>Market Overview:</b> indices, top gainers and losers, an NSE-style index heatmap (Broad, Sectoral, Thematic and Strategy indices, 1D to 1Y, click an index to see its stocks) and a stocks-by-industry heatmap.</li>
      <li><b>Company Research:</b> overview, financials, valuation (DCF, P/B, multiples, DDM, residual income, asset based, NAV and a summary) and peers.</li>
      <li><b>Order Flow:</b> delivery percentage and price-volume pressure for each stock, with a back-test and a check of our data against NSE's daily file.</li>
-     <li><b>Quant Lab:</b> factor rankings and back-tests, market structure (PCA), single-stock mean reversion, pairs (stat-arb), Kelly position sizing and a portfolio builder with a factor risk model.</li>
      <li><b>On every stock, Quant tab:</b> volatility and VaR (GARCH), trend, factors, execution cost (VWAP / TWAP and impact cost), an option pricer (binomial tree, Black-Scholes) and a simulation tab (price paths and Monte Carlo pricing).</li>
      <li><b>Screener:</b> filter the stock list. <b>Data health:</b> whether each data file is fresh, whether the automatic updates ran and whether the models pass their own checks. A small <b>i</b> button beside each model explains what it is and how to read it.</li>
     </ul></div>
