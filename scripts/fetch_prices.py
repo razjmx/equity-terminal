@@ -7,7 +7,7 @@ import yfinance as yf
 
 MODE = os.environ.get("MODE", "update")  # "full" or "update"
 PERIOD_FULL = "5y"
-PERIOD_LONG = os.environ.get("LONG_PERIOD", "10y")   # Nifty 500 stocks and the two indices get this much history when LONG=1; everything else keeps 5 years
+PERIOD_LONG = os.environ.get("LONG_PERIOD", "2010-01-01")   # Nifty 500 stocks and the two indices get this much history when LONG=1; everything else keeps 5 years
 LONG = os.environ.get("LONG", "1") == "1"
 PERIOD_UPDATE = "3mo"
 CHUNK = 25
@@ -46,10 +46,15 @@ def clean(df):
     return df[~df.index.duplicated(keep="last")].sort_index()
 
 
+def _span(period):
+    """'5y' style periods use period=; a date like 2010-01-01 means 'from that day'."""
+    return {"start": period} if period[:2] in ("19", "20") and "-" in period else {"period": period}
+
+
 def download(tickers, period):
     out = {}
     try:
-        data = yf.download(tickers, period=period, auto_adjust=False,
+        data = yf.download(tickers, auto_adjust=False, **_span(period),
                            group_by="ticker", threads=True, progress=False)
         for t in tickers:
             sub = data[t] if isinstance(data.columns, pd.MultiIndex) else data
@@ -61,7 +66,7 @@ def download(tickers, period):
     for t in tickers:                      # retry any missing one by one
         if t not in out:
             try:
-                h = clean(yf.Ticker(t).history(period=period, auto_adjust=False))
+                h = clean(yf.Ticker(t).history(auto_adjust=False, **_span(period)))
                 if h is not None:
                     out[t] = h
             except Exception:
