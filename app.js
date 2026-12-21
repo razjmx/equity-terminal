@@ -195,7 +195,7 @@ function tvCore(cv,rows,opt){
       ctx.strokeStyle=brand;ctx.lineWidth=2;ctx.lineJoin='round';ctx.beginPath();rows.forEach((r,i)=>i?ctx.lineTo(X(i),Y(r.c)):ctx.moveTo(X(i),Y(r.c)));ctx.stroke()}
     (opt.smas||[]).forEach(sm=>{ctx.strokeStyle=sm.color;ctx.lineWidth=1.4;ctx.beginPath();let st=false;sm.y.forEach((v,i)=>{if(v==null)return;st?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v));st=true});ctx.stroke()});
     OVS.forEach((OV,oj)=>{let lo2=Infinity,hi2=-Infinity;OV.y.forEach(v=>{if(v!=null){lo2=Math.min(lo2,v);hi2=Math.max(hi2,v)}});if(!isFinite(lo2)){lo2=0;hi2=1}if(lo2===hi2){lo2-=1;hi2+=1}
-      if(OV.bars){const g=hi2-lo2;lo2=Math.max(0,lo2-Math.max(g*.6,hi2*.08));hi2+=Math.max(g*.12,hi2*.02)}else{const p2=(hi2-lo2)*.12;lo2-=p2;hi2+=p2}OV.lo2=lo2;OV.hi2=hi2;
+      if(OV.bars){const g=hi2-lo2;lo2=Math.max(0,lo2-Math.max(g*.6,hi2*.08));hi2+=Math.max(g*.12,hi2*.02)}else{const p2=(hi2-lo2)*.12;lo2-=p2;hi2+=p2}if(OV.fixed){lo2=OV.fixed[0];hi2=OV.fixed[1]}OV.lo2=lo2;OV.hi2=hi2;
       const Y2=v=>Tp+PH*(1-(v-lo2)/(hi2-lo2));
       if(OV.bars){const bt=Tp+PH,runs=[];let i=0;while(i<n){const v=OV.y[i];if(v==null){i++;continue}let j=i;while(j+1<n&&OV.y[j+1]===v)j++;runs.push([i,j,v]);i=j+1}
         if(runs.length){ctx.save();ctx.beginPath();runs.forEach((r,k)=>{const x0=X(r[0]),x1=X(r[1]),y=Y2(r[2]);if(!k)ctx.moveTo(x0,bt);ctx.lineTo(x0,y);ctx.lineTo(x1,y)});ctx.lineTo(X(runs[runs.length-1][1]),bt);ctx.closePath();ctx.fillStyle=OV.color;ctx.globalAlpha=.10;ctx.fill();ctx.restore();
@@ -506,6 +506,9 @@ function chartPro(s,prices){
     const ovls=[];
     if(EPS&&P.pe){const ea=r=>{let v=null;for(const p of EPS){if(p[0]<=r.d)v=p[1];else break}return v},py=rows.map(r=>{const e=ea(r);return e>0?r.c/e:null}),sr=py.filter(v=>v!=null).sort((a,b)=>a-b);ovls.push({label:'P/E',color:'#6b5bd6',y:py,median:sr.length?sr[sr.length>>1]:null})}
     if(EPS&&P.eps){const ea=r=>{let v=null;for(const p of EPS){if(p[0]<=r.d)v=p[1];else break}return v};ovls.push({label:'EPS (TTM)',color:'#e08a1e',bars:true,y:rows.map(ea)})}
+    ovls.forEach(o=>{   // scale each fundamental line on the whole history, so zooming or scrolling never changes how tall it looks
+      let a=Infinity,b=-Infinity;o.y.forEach(v=>{if(v!=null){a=Math.min(a,v);b=Math.max(b,v)}});if(!isFinite(a)){a=0;b=1}if(a===b){a-=1;b+=1}
+      if(o.bars){const g=b-a;a=Math.max(0,a-Math.max(g*.6,b*.08));b+=Math.max(g*.12,b*.02)}else{const p=(b-a)*.12;a-=p;b+=p}o.fixed=[a,b]});
     const fs=!!document.fullscreenElement;
     cv.style.height=(fs?Math.max(420,innerHeight-190):Math.max(560,innerHeight-250))+(subs.length*(fs?0:120))+'px';
     const view=(a,b,N)=>{   // the highlighted range button and the numbers above the chart follow whatever is on screen, like TradingView
