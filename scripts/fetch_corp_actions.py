@@ -42,19 +42,19 @@ def d8(s):
 
 NUM = r"([\d]+(?:\.\d+)?)"
 def parse(subject):
-    """-> (type, factor) or None. Only changes in the number of shares count: splits, bonus issues, consolidations."""
+    """-> (type, factor) or None. Only changes in the number of shares count: splits, bonus issues, consolidations.
+    One record can hold both ("Bonus 1:1/Face Value Split From Rs 10 To Rs 2"): the factors multiply (2 x 5 = 10)."""
     t = re.sub(r"\s+", " ", subject or "").strip()
-    low = t.lower()
+    low = t.lower(); f = 1.0; kinds = []
     if "bonus" in low and "debenture" not in low:
         m = re.search(r"bonus[^0-9]*" + NUM + r"\s*:\s*" + NUM, low)        # Bonus a:b = a new shares for every b held
-        if m and float(m.group(2)) > 0: return "bonus", (float(m.group(1)) + float(m.group(2))) / float(m.group(2))
-        return None
+        if m and float(m.group(2)) > 0: f *= (float(m.group(1)) + float(m.group(2))) / float(m.group(2)); kinds.append("bonus")
     if re.search(r"split|sub-?division|consolidation", low):
         m = re.search(r"from\s*(?:rs\.?|re\.?|inr)?\s*" + NUM + r".{0,20}?to\s*(?:rs\.?|re\.?|inr)?\s*" + NUM, low)
-        if m and float(m.group(2)) > 0:
-            f = float(m.group(1)) / float(m.group(2))           # face value 10 -> 2 gives 5 shares for one
-            if abs(f - 1) > 1e-6: return ("consolidation" if f < 1 else "split"), f
-    return None
+        if m and float(m.group(2)) > 0 and abs(float(m.group(1)) / float(m.group(2)) - 1) > 1e-6:
+            f *= float(m.group(1)) / float(m.group(2)); kinds.append("consolidation" if float(m.group(1)) < float(m.group(2)) else "split")   # face value 10 -> 2 gives 5 shares for one
+    if not kinds or abs(f - 1) < 1e-6: return None
+    return "+".join(kinds), f
 
 def fetch(sym, today):
     from urllib.parse import quote
@@ -99,7 +99,7 @@ def main():
             p = parse(subj); ex = d8(x.get("exDate") or x.get("exdate") or "")
             if len(SAMPLES) < 12 and re.search(r"bonus|split|sub-?division|consolidation", subj, re.I):
                 with LOCK: SAMPLES.append(f"  {s}: subject={subj!r} exDate={x.get('exDate')!r} -> {p} {ex}")
-            if p and ex: acts.append({"d": ex.isoformat(), "f": round(p[1], 6), "t": p[0], "s": subj[:110]})
+            if p and ex: acts.append({"d": ex.isoformat(), "f": round(p[1], 6), "t": p[0], "s": subj.strip()[:200]})
         acts.sort(key=lambda a: a["d"])
         with LOCK:
             DB[s] = {"at": today.isoformat(), "a": acts}; ST["ok"] += 1
