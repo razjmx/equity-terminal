@@ -639,7 +639,7 @@ async function ovSummary(s,c){
   if(!$('#ovsum'))return;
   const num=v=>v!=null&&isFinite(v),f=(v,d=1)=>num(v)?T.fmt(v,d):'–';
   const kv=(k,v,cl='')=>`<div><div class="k">${k}</div><div class="v ${cl}" style="font-size:16px">${v}</div></div>`;
-  const grp=(title,link,tag,inner)=>`<div class="card ovg"><h3>${title}${tag?` <span class="tag">${tag}</span>`:''}${link?`<a class="link" href="#/stock/${esc(s)}/${link}">Details</a>`:''}</h3>${inner}</div>`;
+  const grp=(title,link,tag,inner)=>link==='quant'?'':`<div class="card ovg"><h3>${title}${tag?` <span class="tag">${tag}</span>`:''}${link?`<a class="link" href="#/stock/${esc(s)}/${link}">Details</a>`:''}</h3>${inner}</div>`;
   const cards=[];
   const V=(c.met&&c.met.valuation)||{},R=(c.met&&c.met.ratios)||{},G=(c.met&&c.met.growth)||{},M=c.met||{};
   // ---- valuation models
@@ -666,7 +666,7 @@ async function ovSummary(s,c){
     cards.push(grp('Versus peers','peers',esc(String(me.ind||me.sub||me.sec||'')).slice(0,34),`<div class="grid">${kv('P/E rank (cheapest = 1)',rk('pe',false))}${kv('P/B rank (cheapest = 1)',rk('pb',false))}${kv('ROE rank (best = 1)',rk('roe',true))}${kv('ROCE rank (best = 1)',rk('roce',true))}${kv('Revenue growth rank',rk('rg',true))}${kv('Peer group size',grpS.length)}</div>`));
   }
   if(locked){
-    cards.push(`<div class="card lockc mini"><div class="lockic">&#128274;</div><h3>Quant models and order flow</h3><p class="mut">Risk, trend, factor, market-structure, mean-reversion, Kelly and order-flow summaries are for signed-in users.</p></div>`);
+    cards.push(`<div class="card lockc mini"><div class="lockic">&#128274;</div><h3>Order flow</h3><p class="mut">Order-flow summaries are for signed-in users.</p></div>`);
   }else{
     // ---- risk (volatility, VaR)
     const v=Qd&&Qd.vol;
@@ -4467,6 +4467,7 @@ let FIN_RATIO='',FS={sub:'pl',per:'annual',keyonly:false,unit:'cr'};
 const EXTONLY=[];   // tabs that were limited to the top 750; now every stock has them (a stock with no data yet shows the tab's own empty message)
 async function stock(s,tab){
   tab=tab||'overview';
+  if(tab==='quant')tab='overview';   // the per-stock Quant tab is hidden; its data files stay
   view.innerHTML=SKEL;
   const [dcf,met,rsk,pcsv,rat,fin,rl]=await Promise.all([get(`data/dcf/${s}.json`,'json'),get(`data/metrics/${s}.json`,'json'),get(`data/risk/${s}.json`,'json'),get(`data/prices/${s}.csv`),get(`data/ratios/${s}.json`,'json'),get(`data/fin/${s}.json`,'json'),get(`data/realty/${s}.json`,'json')]);
   const u=D.uni.find(x=>x.symbol===s)||{};
@@ -4501,7 +4502,7 @@ async function stock(s,tab){
   const ini=((words[0]||s)[0]+((words[1]||'')[0]||(words[0]||s)[1]||'')).toUpperCase();
   const stat=(k,val)=>`<div class="stat"><div class="k">${k}</div><div class="sv">${val}</div></div>`;
   const dl='';
-  const TABS=[['overview','Overview'],['financials','Financials'],['valuation','Valuation'],['peers','Peers'],['orderflow','Order Flow'],['quant','Quant'],['news','News'],['compare','Compare'],['shareholding','Shareholding']];
+  const TABS=[['overview','Overview'],['financials','Financials'],['valuation','Valuation'],['peers','Peers'],['orderflow','Order Flow'],['news','News'],['compare','Compare'],['shareholding','Shareholding']];
   const tabsH=`<div class="tabs">${TABS.map(t=>EXTONLY.includes(t[0])&&u.index==='ext'?`<span title="Available for the top 750 stocks only">${t[1]}</span>`:`<a href="#/stock/${esc(s)}/${t[0]}" class="${tab===t[0]?'on':''}${LOCKED_TABS.includes(t[0])?' lk':''}">${t[1]}</a>`).join('')}${['Research Notes'].map(x=>`<span title="Coming later">${x}</span>`).join('')}<b class="mini">${esc(s)} <em>₹${T.fmt(price,2)}</em>${chg!=null?` <i class="${cls(chg)}">${chg>=0?'+':''}${T.fmt(chg,2)}%</i>`:''}</b></div>`;
   let h=tabsH+`<div class="crumb"><a href="#/research">Research</a> › ${esc(s)}</div>
    <div class="card"><div class="sh"><div class="logo">${esc(ini)}</div>
