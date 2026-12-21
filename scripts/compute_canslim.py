@@ -136,47 +136,56 @@ def ttm(q, i, key):
     return None if None in v else sum(v)
 
 ACT = load("data/corp_actions.json") or {}
-CLEAN = (1.5, 2, 2.5, 3, 4, 5, 10, 20)
+CLEAN = (2, 3, 4, 5, 10, 20)       # whole-number jumps that look like a split or bonus. 1.5x or 2.5x without a record is far more often a real share issue.
 
 def implied(x):
     e, p = num(x.get("eps")), num(x.get("pat"))
     return p / e if e and p and e > 0 and p > 0 else None        # shares in lakh, when profit is in lakh and EPS in rupees
 
 def restate(sym, q):
-    """Put every quarter's EPS on the latest share count. For each split or bonus in NSE's record (latest first), a quarter before the ex-date is divided by the
-    factor only when its own implied share count shows it was still on the old count (a filing made after the ex-date may already be restated).
-    Returns (quarters, number of quarters restated, reason or None). A reason means the EPS basis cannot be trusted, so the stock is left out of the EPS tests."""
+    """Put every quarter's EPS on the latest share count, using NSE's record of splits and bonus issues.
+    1. A filing whose profit/EPS share count is out of line with both neighbouring quarters, which then agree with each other, is a one-quarter data fault:
+       its EPS is set aside (profit growth is used for it instead and the stock is marked).
+    2. Actions on the same day multiply (a split and a bonus together). For each action, latest first, the quarter where the filed share count actually
+       jumps by that factor (within 12%), nearest the ex-date, is found; every quarter before it is divided by the factor. Companies do not always
+       restate at the ex-date, and a filing made late may already be restated, so the jump itself is what is trusted.
+    3. Whatever whole-number jump remains with no matching record cannot be told from a data fault: the stock is left out of the EPS tests.
+    Returns (quarters, quarters restated, reason or None, number of one-quarter faults set aside)."""
     rec = ACT.get(sym)
-    q2 = [dict(x) for x in q]; ap = [1.0] * len(q2); n = len(q2); touched = 0
-    for a in sorted((rec or {}).get("a", []), key=lambda a: a["d"], reverse=True):
-        E = a["d"]; f = a["f"]
-        idx = [i for i in range(n) if q2[i]["d"] >= E]
-        if not idx: continue                                                # no quarter reported after it yet: all quarters are on the same basis
-        first = idx[0]
-        refs = [implied(q2[i]) * ap[i] for i in idx[:2] if implied(q2[i])]
-        if not refs: continue
-        ref = sorted(refs)[len(refs) // 2]
-        for j in range(first):
-            sj = implied(q2[j])
-            if not sj: continue
-            ratio = ref / (sj * ap[j])
-            if abs(ratio / f - 1) <= 0.12: ap[j] *= f; touched += 1       # still on the old share count
+    q2 = [dict(x) for x in q]; n = len(q2); ap = [1.0] * n; touched = 0; blips = 0
+    sh = [implied(x) for x in q2]
+    for i in range(1, n - 1):
+        if sh[i] and sh[i - 1] and sh[i + 1] and abs(sh[i - 1] / sh[i + 1] - 1) <= 0.10 and (sh[i] / sh[i - 1] >= 1.25 or sh[i] / sh[i - 1] <= 0.8):
+            q2[i]["eps"] = None; blips += 1
+    acts = {}
+    for a in (rec or {}).get("a", []): acts[a["d"]] = acts.get(a["d"], 1.0) * a["f"]
+    for E, f in sorted(acts.items(), reverse=True):
+        if abs(f - 1) < 1e-6: continue
+        Ed = dt.date.fromisoformat(E); best = None
+        valid = [(i, implied(q2[i]) * ap[i]) for i in range(n) if implied(q2[i])]
+        for (i1, a1), (i2, a2) in zip(valid, valid[1:]):
+            if abs((a2 / a1) / f - 1) > 0.12: continue
+            days = (dt.date.fromisoformat(q2[i2]["d"]) - Ed).days
+            if -200 <= days <= 450 and (best is None or abs(days) < abs(best[1])): best = (i2, days)
+        if best:
+            for j in range(best[0]):
+                ap[j] *= f; touched += 1
     for j in range(n):
         if ap[j] != 1.0 and num(q2[j].get("eps")) is not None: q2[j]["eps"] = q2[j]["eps"] / ap[j]
-    # whatever jump in share count is still left must be real dilution; a clean split-like factor without an NSE record cannot be told apart from a data fault
-    sh = [(i, implied(x)) for i, x in enumerate(q2) if implied(x)]
-    for (i1, a1), (i2, a2) in zip(sh, sh[1:]):
+    sh2 = [(i, implied(x)) for i, x in enumerate(q2) if implied(x)]
+    for (i1, a1), (i2, a2) in zip(sh2, sh2[1:]):
         r = a2 / a1
         for c in CLEAN:
-            if abs(r / c - 1) <= 0.04 or abs(r * c - 1) <= 0.04:
-                return q2, touched, f"share count changed about {c:g} times at {q2[i2]['d']} with no matching split or bonus in NSE's record" + ("" if rec else " (corporate actions not fetched for this stock)")
-    return q2, touched, None
+            if abs(r / c - 1) <= 0.06 or abs(r * c - 1) <= 0.06:
+                return q2, touched, f"share count changed about {c:g} times at {q2[i2]['d']} with no matching split or bonus in NSE's record" + ("" if rec else " (corporate actions not fetched for this stock)"), blips
+    return q2, touched, None, blips
 
 WHY, WHYA, UNV = {}, {}, {}
 for s in OUT:
     q = sorted(quarters(s), key=lambda x: x["d"]); src = "nse"
-    q, nrs, unv = restate(s, q)
-    if nrs: OUT[s]["sp"] = 1      # NSE filings only: no second-hand fallback, so every growth figure is the company's own filed number
+    q, nrs, unv, nbl = restate(s, q)
+    if nrs: OUT[s]["sp"] = 1
+    if nbl: OUT[s]["bq"] = nbl      # NSE filings only: no second-hand fallback, so every growth figure is the company's own filed number
     if len(q) < 2: WHY[s] = "no quarterly results in our files"; continue
     L = q[-1]
     if (dt.date.fromisoformat(last_day or L["d"]) - dt.date.fromisoformat(L["d"])).days > 200: WHY[s] = f"latest quarter {L['d']} is stale"; continue
@@ -282,6 +291,7 @@ with open("data/canslim_missing.txt", "w") as fh:
     fh.write("\n== 3-year EPS growth (A) is missing\n")
     for r, n in collections.Counter(WHYA.values()).most_common(): fh.write(f"\n{n} stocks: {r}\n  " + ", ".join(sorted(x for x, y in WHYA.items() if y == r)[:60]) + "\n")
     fh.write(f"\n== Split or bonus adjustments made to prices ({len(SPLIT_LOG)}): symbol, date, one-day price ratio, ratio treated as\n" + "\n".join(f"  {a} {b} {c} -> {d}" for a, b, c, d in sorted(SPLIT_LOG)) + "\n")
+    fh.write(f"\nOne-quarter data faults set aside (EPS ignored for that quarter) in {k('bq')} stocks.\n")
     fh.write(f"\nEPS restated to today's share count for {k('sp')} stocks; left out because the share count changed without an NSE record: {len(UNV)} stocks; corporate actions on file for {len(ACT)} stocks.\n")
     fh.write(f"\nROE confirmed by two sources for {k('roec')} stocks.\n")
     fh.write(f"\nProfit growth used instead of EPS (no EPS in the filings): {k('pb')} stocks.. Split or bonus removed: {k('sp')} stocks.\n")
