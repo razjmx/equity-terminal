@@ -50,7 +50,7 @@ def parse(content, prom_pct):
     rows = []
     for key, (name, promoter) in byname.items():
         pct = shares = None
-        for r in members.get(key, []):
+        for r in [key] + members.get(key, []):      # NSE files the numbers under the same id without the D_ prefix
             for tag, v in facts.get(r, []):
                 if tag == PCT and pct is None: pct = num(v)
                 elif shares is None and re.search(r"NumberOfFullyPaidUpEquityShares|NumberOfSharesHeld", tag) and not re.search(r"Dilut|Locked|Pledg|Encumb", tag): shares = num(v)
@@ -76,7 +76,7 @@ for i, sym in enumerate(syms):
     except Exception: old = {}
     arr = []
     for q in qs:
-        if q["date"] in old and old[q["date"]].get("h") is not None: arr.append(old[q["date"]]); continue
+        if q["date"] in old and any(x[3] is not None for x in old[q["date"]].get("h") or []): arr.append(old[q["date"]]); continue
         if not q.get("xbrl"): continue
         try:
             r = s.get(q["xbrl"], timeout=60, headers={"Accept": "*/*"})
