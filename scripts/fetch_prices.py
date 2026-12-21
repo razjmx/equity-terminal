@@ -7,6 +7,8 @@ import yfinance as yf
 
 MODE = os.environ.get("MODE", "update")  # "full" or "update"
 PERIOD_FULL = "5y"
+PERIOD_LONG = os.environ.get("LONG_PERIOD", "10y")   # Nifty 500 stocks and the two indices get this much history when LONG=1; everything else keeps 5 years
+LONG = os.environ.get("LONG", "1") == "1"
 PERIOD_UPDATE = "3mo"
 CHUNK = 25
 COLS = ["Open", "High", "Low", "Close", "Volume"]
@@ -78,6 +80,12 @@ def merge_update(sym, df):
     merged.to_csv(path(sym))
 
 
+try:
+    _u = pd.read_csv("data/universe.csv")
+    LONG_SET = set(_u.loc[_u["index"].astype(str).str.lower() == "nifty500", "symbol"]) | {"NIFTY50", "NIFTY500"}
+except Exception:
+    LONG_SET = {"NIFTY50", "NIFTY500"}
+
 # decide which stocks need a full reload
 full, update = [], []
 for sym, y in items:
@@ -89,7 +97,10 @@ for sym, y in items:
 
 print(f"Mode={MODE} | full reload: {len(full)} | update: {len(update)}", flush=True)
 
-for group, period, is_full in ((full, PERIOD_FULL, True), (update, PERIOD_UPDATE, False)):
+full_long = [x for x in full if LONG and x[0] in LONG_SET]
+full_short = [x for x in full if not (LONG and x[0] in LONG_SET)]
+print(f"long history ({PERIOD_LONG}): {len(full_long)} | 5y: {len(full_short)}", flush=True)
+for group, period, is_full in ((full_long, PERIOD_LONG, True), (full_short, PERIOD_FULL, True), (update, PERIOD_UPDATE, False)):
     for i in range(0, len(group), CHUNK):
         chunk = group[i:i + CHUNK]
         got = download([y for _, y in chunk], period)
