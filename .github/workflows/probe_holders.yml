@@ -1,0 +1,31 @@
+name: Probe named holders (shareholding)
+on:
+  workflow_dispatch:
+    inputs:
+      symbols:
+        description: "Symbols, space separated"
+        default: "VOEPL TCS HDFCBANK"
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests curl_cffi
+      - run: python scripts/probe_holders.py ${{ github.event.inputs.symbols }}
+      - name: Commit result
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add data/probe/holders_probe.txt
+          git commit -m "Holders probe" || echo "No changes"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && break
+            sleep $((i*5))
+          done
