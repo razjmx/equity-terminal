@@ -317,7 +317,7 @@ function priceChart(cv,rows,opt){
       if(!S.pend){S.pend={x:pt.x,y:pt.y};S.cur=null;cv._rr();return}
       cv._zd.push({t,p1:S.pend,p2:{x:pt.x,y:pt.y},c:window._pcol});S.pend=null;S.cur=null;cv._zsave();window._ptoolDone&&window._ptoolDone();cv._rr()});
     cv.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);drag=null;pin=null});
-    cv.addEventListener('dblclick',e=>{const S=cv._zs,m=cv._map;if(!S||!m||(window._ptool||'cur')!=='cur')return;const r=cv.getBoundingClientRect();if(e.clientX-r.left>m.w-m.R){S.yr=null;cv._rr();return}S.a=0;S.b=S.rows.length;S.yr=null;cv._rr()});
+    cv.addEventListener('dblclick',e=>{const S=cv._zs,m=cv._map;if(!S||!m||(window._ptool||'cur')!=='cur')return;const r=cv.getBoundingClientRect();if(e.clientX-r.left>m.w-m.R){S.yr=null;cv._rr();return}S.a=cv._home||0;S.b=S.rows.length;S.yr=null;cv._rr()});
     document.addEventListener('keydown',e=>{if(!cv.isConnected)return;const S=cv._zs;if(!S||/input|textarea|select/i.test((e.target.tagName||'')))return;
       if(e.key==='Escape'){S.pend=null;S.cur=null;S.sel=null;window._ptool='cur';window._ptoolDone&&window._ptoolDone();cv._rr()}
       if((e.key==='Delete'||e.key==='Backspace')&&S.sel){cv._zd=cv._zd.filter(d=>d!==S.sel);S.sel=null;cv._zsave();cv._rr();e.preventDefault()}})}
@@ -331,7 +331,7 @@ function wireDrawTools(box){
   box.querySelectorAll('#dtools [data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
   const col=box.querySelector('#dcol');if(col){window._pcol=col.value;col.oninput=()=>{window._pcol=col.value;const cv=box.querySelector('#pc'),S=cv&&cv._zs;if(S&&S.sel){S.sel.c=col.value;cv._zsave();cv._rr()}}}
   box.querySelectorAll('#dtools [data-act]').forEach(b=>b.onclick=()=>{const cv=box.querySelector('#pc'),S=cv&&cv._zs;if(!cv||!S)return;const a=b.dataset.act;
-    if(a==='reset'){S.a=0;S.b=S.rows.length;S.yr=null;cv._rr()}
+    if(a==='reset'){S.a=cv._home||0;S.b=S.rows.length;S.yr=null;cv._rr()}
     else if(a==='undo'){cv._zd.pop();cv._zsave();S.sel=null;cv._rr()}
     else if(a==='del'){if(S.sel){cv._zd=cv._zd.filter(d=>d!==S.sel);S.sel=null;cv._zsave();cv._rr()}}
     else if(a==='clear'){if(!clr){clr=1;b.classList.add('on');setTimeout(()=>{clr=0;b.classList.remove('on')},3000)}else{cv._zd=[];cv._zsave();S.sel=null;clr=0;b.classList.remove('on');cv._rr()}}});
@@ -393,14 +393,15 @@ function chartPro(s,prices){
   const macd=a=>{const e1=ema(a,12),e2=ema(a,26),ln=a.map((_,i)=>e1[i]!=null&&e2[i]!=null?e1[i]-e2[i]:null),i0=ln.findIndex(v=>v!=null),sg=Array(a.length).fill(null);
     if(i0>=0){const s9=ema(ln.slice(i0),9);s9.forEach((v,j)=>{sg[i0+j]=v})}return{ln,sg,hist:ln.map((v,i)=>v!=null&&sg[i]!=null?v-sg[i]:null)}};
   const haRows=r=>{const o=[];r.forEach((x,i)=>{if(x.o==null||x.h==null||x.l==null){o.push(x);return}const c=(x.o+x.h+x.l+x.c)/4,op=i&&o[i-1].o!=null?(o[i-1].o+o[i-1].c)/2:(x.o+x.c)/2;o.push({d:x.d,o:op,c,h:Math.max(x.h,op,c),l:Math.min(x.l,op,c),v:x.v})});return o};
-  let EPS=null;
+  let EPS=null,lastVt=null;
   const $c=id=>box.querySelector(id);
   const cv=$c('#pc');
   const drawC=()=>{
     const A=resample(D1,P.tf),last=A[A.length-1].d;let k=0;
     if(P.range!=='All'){const c=new Date(last+'T00:00:00Z');c.setUTCMonth(c.getUTCMonth()-(MON[P.range]||12));const cs=c.toISOString().slice(0,10);k=A.findIndex(r=>r.d>=cs);if(k<0)k=0}
     if(A.length-k<20)k=Math.max(0,A.length-20);
-    const closes=A.map(r=>r.c),base=P.type==='ha'?haRows(A):A,rows=base.slice(k),off=k;
+    const closes=A.map(r=>r.c),base=P.type==='ha'?haRows(A):A,rows=base,off=0;cv._home=k;   // the whole history is loaded; the range button only sets the first visible window, so zooming out shows older bars
+    {const key=rows[0].d+'|'+rows[rows.length-1].d+'|'+rows.length,vt=P.tf+'|'+P.range;if(vt!==lastVt||!cv._zs||cv._zs.key!==key){lastVt=vt;cv._zs={key,a:k,b:rows.length,pend:null,cur:null,sel:null}}}
     const smas=[],bands=[],subs=[];
     OV.forEach(([id,lb,col])=>{if(!P.ind.includes(id))return;
       if(id==='bb'){const m=sma(closes,20),sd=closes.map((_,i)=>{if(i<19)return null;let t=0;for(let j=i-19;j<=i;j++)t+=(closes[j]-m[i])**2;return Math.sqrt(t/20)}),up=m.map((v,i)=>v!=null?v+2*sd[i]:null),lw=m.map((v,i)=>v!=null?v-2*sd[i]:null);
@@ -419,18 +420,18 @@ function chartPro(s,prices){
     box.querySelectorAll('#cov button').forEach(b=>b.classList.toggle('on',!!P[b.dataset.o]));
     $c('#clog').classList.toggle('on',!!P.log);$c('#cty').value=P.type;
     const ni=P.ind.length;$c('#cind').textContent='Indicators'+(ni?' ('+ni+')':'')+' ▾';
-    try{const a0=A[Math.max(0,off-1)]||A[0],a1=A[A.length-1],first=rows[0],ch=a1.c/a0.c-1,hi=Math.max(...base.slice(k).map(r=>r.h??r.c)),lo=Math.min(...base.slice(k).map(r=>r.l??r.c)),yrs=(new Date(a1.d)-new Date(a0.d))/31557600000;
+    try{const a0=A[Math.max(0,k-1)]||A[0],a1=A[A.length-1],first=A[k],ch=a1.c/a0.c-1,hi=Math.max(...base.slice(k).map(r=>r.h??r.c)),lo=Math.min(...base.slice(k).map(r=>r.l??r.c)),yrs=(new Date(a1.d)-new Date(a0.d))/31557600000;
       const cg=P.range!=='1M'&&P.range!=='3M'&&P.range!=='6M'&&yrs>1.05?` &nbsp;·&nbsp; CAGR <b class="${cls(ch)}">${T.pct(((a1.c/a0.c)**(1/yrs)-1)*100)}</b>`:'';
-      $c('#cret').innerHTML=`<span class="rb ${cls(ch)}">${T.pct(ch*100)}</span> <span class="mut">${P.range==='All'?'since '+esc(first.d):P.range+' return'}</span>${cg} &nbsp;·&nbsp; <span class="mut">High</span> ₹${T.fmt(hi,1)} &nbsp; <span class="mut">Low</span> ₹${T.fmt(lo,1)} &nbsp; <span class="mut">${rows.length} ${{D:'daily',W:'weekly',M:'monthly'}[P.tf]} bars</span>`}catch(e){}
+      $c('#cret').innerHTML=`<span class="rb ${cls(ch)}">${T.pct(ch*100)}</span> <span class="mut">${P.range==='All'?'since '+esc(first.d):P.range+' return'}</span>${cg} &nbsp;·&nbsp; <span class="mut">High</span> ₹${T.fmt(hi,1)} &nbsp; <span class="mut">Low</span> ₹${T.fmt(lo,1)} &nbsp; <span class="mut">${rows.length-k} of ${rows.length} ${{D:'daily',W:'weekly',M:'monthly'}[P.tf]} bars</span>`}catch(e){}
     const lk=$c('#clk');const t=[];if(ovls.length)ovls.forEach(o=>t.push(o.bars?'<span style="color:#e08a1e">▮</span> EPS, trailing 12 months (step line, outer left axis)':'<span style="color:#6b5bd6">▬</span> P/E on trailing EPS'+(o.median!=null?' &nbsp; <span class="mut">median '+T.fmt(o.median,1)+'x</span>':'')));lk.innerHTML=t.join(' &nbsp; ');
   };
   // handlers
   $c('#cty').onchange=e=>{P.type=e.target.value;save();drawC()};
   box.querySelectorAll('#ctf button').forEach(b=>b.onclick=()=>{P.tf=b.dataset.tf;if(P.tf==='M'&&['1M','3M','6M'].includes(P.range))P.range='5Y';if(P.tf==='W'&&P.range==='1M')P.range='6M';save();drawC()});
-  box.querySelectorAll('#crng button').forEach(b=>b.onclick=()=>{P.range=b.dataset.r;save();cv._zs=null;drawC()});
+  box.querySelectorAll('#crng button').forEach(b=>b.onclick=()=>{P.range=b.dataset.r;save();lastVt=null;drawC()});
   box.querySelectorAll('#cov button').forEach(b=>b.onclick=()=>{if(b.disabled)return;P[b.dataset.o]=!P[b.dataset.o];save();drawC()});
   $c('#clog').onclick=()=>{P.log=!P.log;save();if(cv._zs)cv._zs.yr=null;drawC()};
-  $c('#cfit').onclick=()=>{if(cv._zs){cv._zs.a=0;cv._zs.b=cv._zs.rows.length;cv._zs.yr=null}drawC()};
+  $c('#cfit').onclick=()=>{lastVt=null;if(cv._zs)cv._zs.yr=null;drawC()};
   const m=$c('#cindm');
   m.innerHTML='<div class="pt">On the price chart</div>'+OV.map(o=>`<label class="lgt"><input type="checkbox" data-i="${o[0]}"><span style="color:${o[2]}">▬</span> ${o[1]}</label>`).join('')+'<div class="pt">Below the chart</div>'+PN.map(o=>`<label class="lgt"><input type="checkbox" data-i="${o[0]}"> ${o[1]}</label>`).join('');
   const sync=()=>m.querySelectorAll('input').forEach(i=>i.checked=P.ind.includes(i.dataset.i));sync();
