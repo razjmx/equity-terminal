@@ -1440,7 +1440,7 @@ async function marketData(only){
   let tab=only||(location.hash.split('/')[2]||'deals').toLowerCase();
   if(!only&&(tab==='fii'||tab==='ipo')){location.replace('#/'+(tab==='fii'?'fiidii':'ipo'));return}
   if(tab==='insider')tab='deals';
-  const TABS=[['deals','Bulk & block deals'],['fno','F&O'],['global','Global markets'],['fx','Currency & commodities'],['rates','Bonds & rates'],['reit','REITs / InvITs']];
+  const TABS=[['deals','Bulk & block deals'],['holders','Institutional holdings'],['fno','F&O'],['global','Global markets'],['fx','Currency & commodities'],['rates','Bonds & rates'],['reit','REITs / InvITs']];
   const IT=window._ipt||'open',IPS=only==='ipo'?decodeURIComponent(location.hash.split('/')[2]||''):'',th=IPS?`<a class="link" href="#/ipo" style="display:inline-block;margin:4px 0 14px;font-weight:600">← Back to IPOs</a>`:only==='ipo'?`<div class="seg" style="margin:4px 0 14px;border-radius:999px;padding:3px">${[['open','Open now'],['up','Upcoming'],['past','Recent listings']].map(([k,l])=>`<button type="button" data-ipt="${k}" class="${IT===k?'on':''}" style="border-radius:999px;padding:8px 18px;font-size:14px">${l}</button>`).join('')}</div>`:only?`<h2 style="margin:4px 0 14px">FII / DII activity</h2>`:`<div class="tabs">${TABS.map(t=>`<a href="#/data/${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</a>`).join('')}</div>`;
   view.innerHTML=th+SKEL;
   const J=n=>get(`data/mkt/${n}.json`,'json');
@@ -1647,6 +1647,24 @@ async function marketData(only){
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">${segH('dk',kd,cK)}${segH('ds',sd,cS)}<span class="mut" style="font-size:13px">Bought <b class="pos">${cr(buyV)}</b> · Sold <b class="neg">${cr(sellV)}</b> <span style="font-size:12px">(each trade counted once)</span></span></div>
       <div class="scroll"><table class="peer"><thead><tr><th>Stock</th><th>Type</th><th>Client</th><th>Side</th><th class="num">Quantity</th><th class="num">Price</th><th class="num">Value</th></tr></thead><tbody>${rows.slice(0,300).map(r=>`<tr><td>${stk(r.s)}</td><td>${r.ks.size>1?'Bulk + Block':esc(r.k)}</td><td>${esc(r.c||'')}</td><td class="${r.t==='B'?'pos':'neg'}">${r.t==='B'?'Buy':'Sell'}</td><td class="num">${T.fmt(r.q,0)}</td><td class="num">${T.fmt(r.p,2)}</td><td class="num">${cr(r.q&&r.p?r.q*r.p/1e7:null).replace('₹','₹')}</td></tr>`).join('')||'<tr><td colspan="7" class="mut">No deals match.</td></tr>'}</tbody></table></div>
       <p class="mut" style="font-size:12px;margin:8px 0 0">Bulk deals: trades of more than 0.5% of a company's shares. Block deals: single large trades in the special window. A block deal that is also more than 0.5% of a company is reported by the exchange under both lists; it is shown here once as “Bulk + Block”, so totals are not doubled. Last 30 trading days are kept.</p>${src(Dl.at)}</div>`}
+  }else if(tab==='holders'){
+    const Hs=await get('data/holders_summary.json','json').catch(()=>null),R=Hs&&Hs.rows||[];
+    if(!R.length)h=empty('Named-holder data has not been built yet. Run the <b>Named shareholders (quarterly)</b> workflow in GitHub Actions.');
+    else{
+      const q=(sessionStorage.getItem('hq')||'').toUpperCase(),md=window._hm||'chg',ty=window._ht||'All';
+      const TY={F:'Foreign investor',M:'Mutual fund',I:'Insurer',A:'AIF',O:'Other institution'},grp=c=>c==='F'?'Foreign':c==='M'?'Mutual fund':'Other';
+      const kind=r=>r[3]==null?(r[6]?'New':''):r[4]==null?'Exited':r[4]>r[3]+0.004?'Increased':r[4]<r[3]-0.004?'Reduced':'Same';
+      let base=R.filter(r=>!q||r[0].includes(q)||r[1].toUpperCase().includes(q)).filter(r=>ty==='All'||grp(r[2])===ty);
+      const cnt={chg:0,Increased:0,Reduced:0,New:0,Exited:0,all:base.length};base.forEach(r=>{const k=kind(r);if(cnt[k]!=null){cnt[k]++;cnt.chg++}});
+      let rows=base.filter(r=>md==='all'||(md==='chg'?['Increased','Reduced','New','Exited'].includes(kind(r)):kind(r)===md));
+      const d=r=>r[4]!=null&&r[3]!=null?r[4]-r[3]:r[4]!=null?r[4]:-(r[3]||0);
+      rows=md==='all'?rows.sort((a,b)=>(b[4]||0)-(a[4]||0)):rows.sort((a,b)=>Math.abs(d(b))-Math.abs(d(a)));
+      const seg=(attr,cur,items)=>`<div class="seg">${items.map(([k,l])=>`<button data-${attr}="${k}" class="${cur===k?'on':''}">${l}</button>`).join('')}</div>`;
+      const dl=r=>r[4]!=null&&r[3]!=null?r[4]-r[3]:null;
+      h=`<div class="card"><h3>Institutional holdings <span class="tag">${dfmt(Hs.latest||'')}</span></h3><p class="mut" style="margin:0 0 10px;font-size:13px">Funds and institutions named as holders above 1% in each company's latest NSE shareholding filing, compared with the filing before it. This catches slow buying that never shows up in bulk and block deals. Search a stock or a fund, for example <i>Malabar</i>.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><input id="hq" placeholder="Search stock or fund" value="${esc(q)}" style="min-width:240px">${seg('hm',md,[['chg','All changes · '+cnt.chg],['Increased','Increased · '+cnt.Increased],['Reduced','Reduced · '+cnt.Reduced],['New','New · '+cnt.New],['Exited','Exited · '+cnt.Exited],['all','All holdings · '+cnt.all]])}${seg('ht',ty,[['All','All'],['Foreign','Foreign'],['Mutual fund','Mutual fund'],['Other','Other']])}</div>
+      <div class="scroll"><table class="peer"><thead><tr><th>Stock</th><th>Holder</th><th>Type</th><th class="num">Previous %</th><th class="num">Latest %</th><th class="num">Change (pp)</th><th>Filing</th></tr></thead><tbody>${rows.slice(0,300).map(r=>{const c=dl(r),k=kind(r);return `<tr><td>${stk(r[0])}</td><td>${esc(r[1])}</td><td>${TY[r[2]]||''}</td><td class="num">${r[3]==null?'–':T.fmt(r[3],2)}</td><td class="num">${r[4]==null?'–':T.fmt(r[4],2)}</td><td class="num ${c==null?(k==='New'?'pos':k==='Exited'?'neg':''):cls(c)}">${c!=null?(c>0?'+':'')+T.fmt(c,2):k==='New'?'new':k==='Exited'?'exited':'–'}</td><td>${dfmt(r[5])}</td></tr>`}).join('')||'<tr><td colspan="7" class="mut">Nothing matches.</td></tr>'}</tbody></table></div>
+      <p class="mut" style="font-size:12px;margin:8px 0 0">Showing up to 300 rows, largest change first. Only holders above 1% are named in the filings, so “Exited” means no longer named, not necessarily sold out, and “New” means newly above 1%. “–” in Change means no earlier filing to compare. Source: NSE shareholding filings; “pp” is percentage points of the company's shares.</p></div>`}
   }else if(tab==='insider'){
     const I=await J('insider'),R=I&&I.rows||[];
     if(!R.length)h=empty();
@@ -1692,9 +1710,9 @@ async function marketData(only){
   }
   view.innerHTML=th+h;
   const on=(id,fn)=>{const e=document.getElementById(id);if(e)e.onchange=e.oninput=fn};
-  on('dd',e=>{window._dd=e.target.value;marketData()});view.querySelectorAll('[data-dk]').forEach(b=>b.onclick=()=>{window._dk=b.dataset.dk;marketData()});view.querySelectorAll('[data-ds]').forEach(b=>b.onclick=()=>{window._ds=b.dataset.ds;marketData()});
+  on('dd',e=>{window._dd=e.target.value;marketData()});view.querySelectorAll('[data-dk]').forEach(b=>b.onclick=()=>{window._dk=b.dataset.dk;marketData()});view.querySelectorAll('[data-ds]').forEach(b=>b.onclick=()=>{window._ds=b.dataset.ds;marketData()});view.querySelectorAll('[data-hm]').forEach(b=>b.onclick=()=>{window._hm=b.dataset.hm;marketData()});view.querySelectorAll('[data-ht]').forEach(b=>b.onclick=()=>{window._ht=b.dataset.ht;marketData()});
   const keep=(id,key)=>{const e=document.getElementById(id);if(!e)return;let t;e.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{try{sessionStorage.setItem(key,e.value)}catch(x){}const p=e.selectionStart;marketData().then(()=>{const n=document.getElementById(id);if(n){n.focus();n.setSelectionRange(p,p)}})},300)}};
-  keep('dq','dq');keep('iq','iq');keep('fq','fq');
+  keep('dq','dq');keep('iq','iq');keep('fq','fq');keep('hq','hq');
   view.querySelectorAll('[data-ipg]').forEach(b=>b.onclick=()=>{window._ipg=b.dataset.ipg;marketData('ipo')});
   view.querySelectorAll('[data-ipt]').forEach(b=>b.onclick=()=>{window._ipt=b.dataset.ipt;marketData('ipo')});
   view.querySelectorAll('[data-fiir]').forEach(b=>b.onclick=()=>{window._fiir=b.dataset.fiir;marketData('fii')});
@@ -3527,16 +3545,51 @@ function stmtTable(tb,kind,per){
   });
   return `<div class="card scroll" style="padding:0"><div class="stbox">${t}</table></div></div>`;
 }
+// named holders (data/holders/SYM.json, built from the NSE shareholding filings) grouped under the same headings as the shareholding table
+const HNORM=n=>String(n||'').toUpperCase().replace(/\bLIMITED\b/g,'LTD').replace(/\bPRIVATE\b/g,'PVT').replace(/[^A-Z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+function holderGroups(H){
+  if(!H||!H.q||!H.q.length)return {};
+  const map={P:'promoter',F:'fii',M:'dii',I:'dii',A:'dii',O:'dii',N:'public'},g={};
+  H.q.forEach(q=>(q.h||[]).forEach(r=>{const gk=map[r[1]];if(!gk||r[3]==null)return;const key=r[1]+'|'+HNORM(r[0]);const o=g[gk]||(g[gk]={});const e=o[key]||(o[key]={n:r[0],c:r[1],v:{}});e.v[q.d]=r[3];e.n=r[0]}));
+  const last=H.q[H.q.length-1].d,out={};
+  Object.keys(g).forEach(k=>{out[k]=Object.values(g[k]).sort((a,b)=>((b.v[last]!=null?b.v[last]:-1)-(a.v[last]!=null?a.v[last]:-1))||(Math.max(...Object.values(b.v))-Math.max(...Object.values(a.v))))});
+  return out;
+}
+const HCAT={P:'Promoter',F:'Foreign investor',M:'Mutual fund',I:'Insurer',A:'AIF',O:'Other institution',N:'Individual or company'};
+function holderRows(list,q,gk){
+  const have=new Set((window._HLD&&window._HLD.q||[]).map(x=>x.d)),cols=q.map(x=>x.date);
+  const cap=window._HALL&&window._HALL[gk]?list.length:30;
+  const rows=list.slice(0,cap).map(e=>{
+    const tds=q.map((x,i)=>{
+      if(!have.has(x.date))return '<td class="mut">·</td>';
+      const v=e.v[x.date];
+      // previous quarter we hold named-holder data for
+      let pd=null;for(let j=i-1;j>=0;j--)if(have.has(cols[j])){pd=cols[j];break}
+      const pv=pd?e.v[pd]:undefined;
+      if(v==null)return pd&&pv!=null?'<td class="neg" title="No longer listed above 1%">exit</td>':'<td class="mut">–</td>';
+      let note='';if(pd){if(pv==null)note=' <span class="pos" style="font-size:11px">new</span>';else{const d=v-pv;if(Math.abs(d)>=0.005)note=` <span class="${d>0?'pos':'neg'}" style="font-size:11px">(${d>0?'+':''}${T.fmt(d,2)})</span>`}}
+      return `<td>${T.fmt(v,2)}${note}</td>`}).join('');
+    return `<tr class="shh"><td class="l" style="padding-left:26px;font-weight:500">${esc(e.n)} <span class="mut" style="font-size:11px">${HCAT[e.c]||''}</span></td>${tds}</tr>`}).join('');
+  const more=list.length>cap?`<tr class="shh"><td class="l" colspan="${q.length+1}" style="padding-left:26px"><a href="javascript:void(0)" class="link shall" data-g="${gk}">Show all ${list.length} named holders</a></td></tr>`:'';
+  return rows+more+`<tr class="shh"><td class="l mut" colspan="${q.length+1}" style="padding-left:26px;font-size:11px">Holders with more than 1% as named in each filing. “·” means we have no named-holder data for that date; “exit” means no longer named above 1%, not necessarily sold out. Source: NSE filings.</td></tr>`;
+}
+function bindHolders(box){
+  if(!box)return;
+  box.querySelectorAll('tr.shx').forEach(r=>r.onclick=()=>{const k=r.dataset.g;window._HOPEN[k]=!window._HOPEN[k];redrawSh(box)});
+  box.querySelectorAll('.shall').forEach(a=>a.onclick=e=>{e.stopPropagation();(window._HALL||(window._HALL={}))[a.dataset.g]=true;redrawSh(box)});
+}
+function redrawSh(){if(window._shRedraw)window._shRedraw()}
 function shareholdingHtml(st,sh){
   let h='';
   if(sh&&sh.quarters&&sh.quarters.length){
     const q=sh.quarters,rows=[['promoter','Promoters','#2f6fdb'],['fii','FII / FPI','#2e9e6b'],['dii','DII','#e9a23b'],['public','Public (retail & others)','#9aa3b0']].filter(([k])=>q.some(x=>x[k]!=null));
     const lab=x=>esc(x.label||x.date);
+    const HG=holderGroups(window._HLD),HOPEN=window._HOPEN||(window._HOPEN={});
     const bars=q.map(x=>`<div class="shc"><div class="shs">${rows.map(([k,n,c])=>x[k]!=null?`<div style="height:${Math.max(0,x[k])*1.6}px;background:${c}" title="${n} ${T.fmt(x[k],2)}%"><i>${x[k]>=6?T.fmt(x[k],1):''}</i></div>`:'').join('')}</div><span>${lab(x)}</span></div>`).join('');
     h+=`<div class="card shcard"><h3>Shareholding pattern<span class="mut" style="font-weight:400;font-size:12px">% of total shares · source: NSE filings</span></h3>
      <div class="shleg">${rows.map(([k,n,c])=>`<span><b style="background:${c}"></b>${n}</span>`).join('')}</div><div class="shbars">${bars}</div>
      <div class="scroll" style="max-height:none;margin-top:14px"><table class="stmt sht"><tr><th class="l">Holding, %</th>${q.map(x=>`<th>${lab(x)}</th>`).join('')}</tr>
-      ${rows.map(([k,n])=>`<tr class="kr"><td class="l">${n}</td>${q.map(x=>`<td>${x[k]==null?'–':T.fmt(x[k],2)}</td>`).join('')}</tr>`).join('')}
+      ${rows.map(([k,n])=>`<tr class="kr${HG[k]&&HG[k].length?' shx':''}" ${HG[k]&&HG[k].length?`data-g="${k}" title="Click to see the named holders"`:''}><td class="l">${HG[k]&&HG[k].length?`<span class="shar">${HOPEN[k]?'▾':'▸'}</span> `:''}${n}${HG[k]&&HG[k].length?` <span class="mut" style="font-weight:400;font-size:11px">${HG[k].length} named</span>`:''}</td>${q.map(x=>`<td>${x[k]==null?'–':T.fmt(x[k],2)}</td>`).join('')}</tr>${HOPEN[k]&&HG[k]?holderRows(HG[k],q,k):''}`).join('')}
       <tr><td class="l" colspan="${q.length+1}" style="font-weight:600;color:var(--m);padding-top:14px;position:static">Change vs previous quarter, percentage points</td></tr>
       ${rows.map(([k,n])=>`<tr><td class="l">${n}</td>${q.map((x,i)=>{const v=x[k],pv=i?q[i-1][k]:null;const d=v!=null&&pv!=null?v-pv:null;return `<td class="${d==null?'':d>0.004?'pos':d<-0.004?'neg':''}">${d==null?'–':(d>0?'+':'')+T.fmt(d,2)}</td>`}).join('')}</tr>`).join('')}</table></div></div>`;
     return h;
@@ -3706,13 +3759,14 @@ async function annualAugment(s,y){
 async function finTabs(s){
   const st=await get(`data/statements/${s}.json`,'json');
   let sh=null;try{sh=await get(`data/shareholding/${s}.json`,'json')}catch(e){}
+  try{window._HLD=await get(`data/holders/${s}.json`,'json')}catch(e){window._HLD=null}
   const subs=[['pl','Profit & Loss'],['bs','Balance Sheet'],['cf','Cash Flow'],['sh','Shareholding'],['ra','Ratios & quality']];
   const draw=async()=>{
     const tabs=$('#fsub'),body=$('#fbody');if(!tabs||!body)return;
     tabs.innerHTML=subs.map(x=>`<button data-s="${x[0]}" class="${FS.sub===x[0]?'on':''}">${x[1]}</button>`).join('');
     tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{FS.sub=b.dataset.s;draw()});
     if(FS.sub==='ra'){body.innerHTML=FIN_RATIO;bindRatios();return}
-    if(FS.sub==='sh'){body.innerHTML=shareholdingHtml(st,sh);return}
+    if(FS.sub==='sh'){const paint=()=>{body.innerHTML=shareholdingHtml(st,sh);bindHolders(body)};window._shRedraw=paint;paint();return}
     if(!st){body.innerHTML='<div class="card"><p class="mut">Statements are not downloaded yet. Run the <b>Fetch financial statements</b> workflow in Actions, then refresh.</p></div>';return}
     const kind=FS.sub,pc=FS.per==='quarterly'?'q':'a';
     const map={pl:['annual_income','quarterly_income'],bs:['annual_balance','quarterly_balance'],cf:['annual_cashflow','quarterly_cashflow']}[kind];
@@ -3873,6 +3927,7 @@ async function shareholdingTab(s){
   const box=$('#shbody');if(!box)return;
   let st=null,sh=null;try{st=await get(`data/statements/${s}.json`,'json')}catch(e){}
   try{sh=await get(`data/shareholding/${s}.json`,'json')}catch(e){}
+  try{window._HLD=await get(`data/holders/${s}.json`,'json')}catch(e){window._HLD=null}
   let tiles='';
   if(sh&&sh.quarters&&sh.quarters.length){
     const q=sh.quarters,L=q[q.length-1],P1=q.length>1?q[q.length-2]:null,P4=q.length>4?q[q.length-5]:null;
@@ -3881,7 +3936,7 @@ async function shareholdingTab(s){
     tiles=`<div class="card"><h3>Latest holding<span class="mut" style="font-weight:400;font-size:12px">${esc(L.label||L.date)} · change against the previous quarter and a year earlier</span></h3>
      <div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${G.map(([k,n])=>`<div class="tile"><div class="k">${n}</div><div class="tv">${T.fmt(L[k],2)}%</div><div class="mut" style="font-size:12px;margin-top:4px">Quarter ${fd(dl(L[k],P1&&P1[k]))}<br>Year ${fd(dl(L[k],P4&&P4[k]))}</div></div>`).join('')}</div></div>`;
   }
-  box.innerHTML=tiles+shareholdingHtml(st,sh);
+  const paint=()=>{box.innerHTML=tiles+shareholdingHtml(st,sh);bindHolders(box)};window._shRedraw=paint;paint();
 }
 // ---------- Compare tab ----------
 const CMP={};
