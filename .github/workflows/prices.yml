@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "full = reload 5 years, update = append new days"
+        description: "full = reload history (10 years for Nifty 500, 5 years for the rest), update = append new days"
         default: "full"
         type: choice
         options:
