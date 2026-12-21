@@ -27,7 +27,7 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add data/canslim.json
+          git add data/canslim.json data/canslim_missing.txt
           git commit -m "CAN SLIM data" || echo "No changes"
           for i in 1 2 3 4 5; do
             git pull --rebase && git push && break
