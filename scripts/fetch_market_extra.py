@@ -1,7 +1,7 @@
 """Market data beyond stock prices, from NSE's public feeds. Writes small files into data/mkt/:
   fiidii.json  daily FII/FPI and DII cash-market buy / sell / net (history builds up day by day)
   ipo.json     open IPOs, upcoming IPOs, recent listings
-  deals.json   bulk and block deals (about 30 trading days kept)
+  deals.json   bulk and block deals (about a year of trading days kept)
   insider.json insider trading (SEBI PIT) disclosures, last 30 days
   fno.json     F&O: lot sizes, futures OI and build-up by underlying, put/call ratio, option chain for the main indices
 Each part runs on its own, so one feed failing does not stop the others. Prices and deals are public NSE data."""
@@ -135,7 +135,7 @@ def deals():
     if not new: raise RuntimeError("no data")
     dates = {r["d"] for r in new}
     rows = [r for r in old if r["d"] not in dates] + new
-    keep = sorted({r["d"] for r in rows})[-30:]
+    keep = sorted({r["d"] for r in rows})[-260:]
     rows = [r for r in rows if r["d"] in keep]
     save("deals.json", {"at": NOW, "rows": rows})
 
