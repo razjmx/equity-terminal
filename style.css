@@ -1281,3 +1281,10 @@ table.sht tr.shh td{font-size:12.5px;background:rgba(0,0,0,.02)}
 
 .cbot{display:flex;margin:8px 0 0 46px}.cbot .range{display:inline-flex;gap:4px}.cbot .range button{padding:4px 10px;font-size:12.5px}
 @media(max-width:700px){.cbot{margin-left:0}}
+
+.dtools.vert .tgrp{position:relative;display:flex}.dtools.vert .tgrp .gm{flex:1}.dtools.vert .garr{position:absolute;right:-1px;top:0;bottom:0;width:11px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--m);cursor:pointer;opacity:.55}.dtools.vert .tgrp:hover .garr{opacity:1;color:var(--t)}
+.dtools .flyout{position:absolute;left:46px;top:0;z-index:60;min-width:270px;max-height:72vh;overflow:auto;background:var(--p);border:1px solid var(--b);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:6px}.dtools .flyout[hidden]{display:none}
+.dtools .flyout .fh{font-size:11px;letter-spacing:.06em;color:var(--m);padding:8px 10px 4px}
+.dtools .flyout button{display:flex;gap:14px;align-items:center;justify-content:flex-start;width:100%;padding:8px 10px;border:0;border-radius:6px;background:none;color:var(--t);font-size:14px;text-align:left;cursor:pointer}.dtools .flyout button:hover{background:var(--bg)}.dtools .flyout button.on{background:var(--brand2);color:var(--t)}
+.dtools.vert #dwid{font-size:11px;padding:5px 0}
+@media(max-width:700px){.dtools .flyout{left:0;top:42px}}
