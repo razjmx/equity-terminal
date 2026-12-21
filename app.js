@@ -309,7 +309,7 @@ function priceChart(cv,rows,opt){
     ctx.save();ctx.beginPath();ctx.rect(m.L,m.Tp,m.w-m.L-m.R,m.PH);ctx.clip();ctx.font='12px system-ui,sans-serif';ctx.lineJoin='round';
     list.forEach(d=>{const sel=d===S.sel&&!d.tmp,col=d.c||'#2962ff',Bd=build(d,m);
       Bd.fills.forEach(f=>{ctx.globalAlpha=f.a==null?.12:f.a;ctx.fillStyle=f.col||col;ctx.beginPath();f.poly.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill();ctx.globalAlpha=1});
-      Bd.segs.forEach(g=>{ctx.strokeStyle=g.col||col;ctx.lineWidth=(g.w||d.w||2)+(sel?1:0);ctx.setLineDash(g.dash?[4,4]:(d.tmp?[5,4]:[]));ctx.beginPath();ctx.moveTo(g.s[0],g.s[1]);ctx.lineTo(g.s[2],g.s[3]);ctx.stroke()});ctx.setLineDash([]);
+      Bd.segs.forEach(g=>{ctx.strokeStyle=g.col||col;ctx.lineWidth=(g.w||d.w||2)+(sel?1:0);ctx.setLineDash(g.dash?[4,4]:(d.tmp?[5,4]:(d.ls==='d'?[9,5]:d.ls==='o'?[2,4]:[])));ctx.beginPath();ctx.moveTo(g.s[0],g.s[1]);ctx.lineTo(g.s[2],g.s[3]);ctx.stroke()});ctx.setLineDash([]);
       Bd.texts.forEach(x=>{if(x.tag){const t=x.t,w=ctx.measureText(t).width+10;ctx.fillStyle=col;ctx.fillRect(x.x-w-2,x.y-9,w,18);ctx.fillStyle='#fff';ctx.fillText(t,x.x-w+3,x.y+4)}
         else if(x.box){ctx.globalAlpha=.94;ctx.fillStyle=x.col||col;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x.x0,x.y0,x.w,x.h,5);else ctx.rect(x.x0,x.y0,x.w,x.h);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#fff';x.lines.forEach((l,i)=>ctx.fillText(l,x.x0+7,x.y0+16+i*16-1))}
         else{ctx.fillStyle=x.col||col;ctx.fillText(x.t,x.x,x.y)}});
@@ -317,14 +317,15 @@ function priceChart(cv,rows,opt){
     ctx.restore()}
   cv._rr=()=>priceChart(cv,S.rows,S.opt);
   (opt.tv?tvCore:priceChartCore)(cv,rows.slice(a0,b0),opt2);
-  if(opt.onView)opt.onView(S.a,S.b,N);      // only the visible bars are drawn, so zoom and pan move the price, volume and averages together with the EPS line
+  if(opt.onView)opt.onView(S.a,S.b,N);
+  if(opt.onSel)opt.onSel(S.sel);      // only the visible bars are drawn, so zoom and pan move the price, volume and averages together with the EPS line
   const toData=e=>{const m=cv._map,r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let i=Math.floor(S.a)+((x-m.L)/(m.w-m.L-m.R))*m.n-.5;if(i>=0&&i<=N-1)i=Math.round(i);
     let pv=m.inv?m.inv(y):m.lo+(m.hi-m.lo)*(1-(y-m.Tp)/m.PH);
     if(window._pmag&&i>=0&&i<=N-1){const rw=S.rows[i];let best=null,bd=40;[rw.o,rw.h,rw.l,rw.c].forEach(v=>{if(v==null)return;const dd=Math.abs(m.Y(v)-y);if(dd<bd){bd=dd;best=v}});if(best!=null)pv=best}
     return{x:i2d(i),y:pv,px:x,py:y}};
   const hit=(d,px,py,m)=>{const Bd=build(d,m),near=(g)=>{const[ax,ay,bx,by]=g.s,dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1;let t=((px-ax)*dx+(py-ay)*dy)/l;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(ax+t*dx),py-(ay+t*dy))};
     if(Bd.segs.some(g=>near(g)<7))return true;return Bd.texts.some(x=>x.bb&&px>=x.bb[0]&&px<=x.bb[2]&&py>=x.bb[1]&&py<=x.bb[3])};
-  cv._hit=hit;cv._toData=toData;
+  cv._hit=hit;cv._toData=toData;cv._build=build;
   cv._zoom=(f,frac)=>{const S=cv._zs,wd=S.b-S.a,nw=Math.max(Math.min(20,N),Math.min(N,wd*f)),idx=S.a+frac*wd;let a=idx-frac*nw,b=a+nw;if(a<0){b-=a;a=0}if(b>N){a-=b-N;b=N}S.a=Math.max(0,a);S.b=Math.min(N,b);cv._rr()};
   cv._zsave=save;
   if(!cv._zh){cv._zh=1;const ptr=new Map();let drag=null,pin=null;
@@ -337,15 +338,24 @@ function priceChart(cv,rows,opt){
       {const m=cv._map,r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
        if(m&&px>m.w-m.R&&(window._ptool||'cur')==='cur'){cv._dragging=true;drag={axis:'y',y0:e.clientY,lo:m.lo,hi:m.hi,moved:true};return}
        if(m&&py>m.h-m.B&&(window._ptool||'cur')==='cur'){cv._dragging=true;drag={axis:'x',x0:e.clientX,a:S.a,b:S.b,moved:true};return}}
+      if((window._ptool||'cur')==='cur'&&S.sel&&!S.sel.lock){const m=cv._map,r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+        if(m&&px>=m.L&&px<=m.w-m.R&&py>=m.Tp&&py<=m.Tp+m.PH){const Bd=cv._build(S.sel,m),pi=Bd.pts.findIndex(q=>Math.hypot(q.x-px,q.y-py)<10);
+          if(pi>=0){drag={kind:'pt',idx:pi,moved:true};cv._dragging=true;return}
+          if(cv._hit(S.sel,px,py,m)){const st=cv._toData(e);drag={kind:'move',start:st,cx:e.clientX,cy:e.clientY,orig:['p1','p2','p3'].map(k=>S.sel[k]?{x:S.sel[k].x,y:S.sel[k].y}:null),moved:false};return}}}
       drag={x:e.clientX,a:S.a,b:S.b,moved:false}});
     cv.addEventListener('pointermove',e=>{const S=cv._zs,m=cv._map;if(!S||!m)return;if(ptr.has(e.pointerId))ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
       if(pin&&ptr.size===2){const p=[...ptr.values()],d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(pin.d>0&&d>0){const r=cv.getBoundingClientRect(),cx=(p[0].x+p[1].x)/2-r.left,frac=Math.max(0,Math.min(1,(cx-m.L)/(m.w-m.L-m.R)));S.a=pin.a;S.b=pin.b;cv._zoom(pin.d/d,frac)}return}
+      if(drag&&drag.kind&&e.buttons!==0){const sel=S.sel;if(!sel)return;const pt=cv._toData(e);
+        if(drag.kind==='pt'){sel[['p1','p2','p3'][drag.idx]]={x:pt.x,y:pt.y};drag.changed=1}
+        else{if(!drag.moved&&Math.hypot(e.clientX-drag.cx,e.clientY-drag.cy)<4)return;drag.moved=true;cv._dragging=true;const dx=pt.x-drag.start.x,lg=cv._map.log;
+          ['p1','p2','p3'].forEach((k,i)=>{const o=drag.orig[i];if(o)sel[k]={x:o.x+dx,y:lg?o.y*pt.y/drag.start.y:o.y+(pt.y-drag.start.y)}});drag.changed=1}
+        cv._rr();return}
       if(drag&&drag.axis==='y'&&e.buttons!==0){const f=Math.exp((e.clientY-drag.y0)/160);if(S.opt.log&&drag.lo>0){const A=Math.log(drag.lo),Bb=Math.log(drag.hi),c=(A+Bb)/2,hw=(Bb-A)/2*f;S.yr=[Math.exp(c-hw),Math.exp(c+hw)]}else{const c=(drag.lo+drag.hi)/2,hw=(drag.hi-drag.lo)/2*f;S.yr=[c-hw,c+hw]}cv._rr();return}
       if(drag&&drag.axis==='x'&&e.buttons!==0){const n=S.rows.length,wd0=drag.b-drag.a,nw=Math.max(Math.min(20,n),Math.min(n,wd0*Math.exp(-(e.clientX-drag.x0)/160)));let b=drag.b,a=b-nw;if(a<0){a=0;b=nw}S.a=a;S.b=b;cv._rr();return}
       if(drag&&(window._ptool||'cur')==='cur'&&e.buttons!==0){cv._dragging=drag.moved||Math.abs(e.clientX-drag.x)>3;const dx=e.clientX-drag.x;if(Math.abs(dx)>3)drag.moved=true;if(drag.moved){const n=S.rows.length,wd=drag.b-drag.a;let a=drag.a-dx/(m.w-m.L-m.R)*wd;a=Math.max(0,Math.min(n-wd,a));S.a=a;S.b=a+wd;cv._rr()}return}
       if(DRAW[window._ptool||'cur']){S.cur=cv._toData(e);cv._rr()}});
     cv.addEventListener('pointerup',e=>{const S=cv._zs;ptr.delete(e.pointerId);if(pin){if(ptr.size<2)pin=null;return}
-      cv._dragging=false;if(!S||!drag)return;const d=drag;drag=null;if(d.moved)return;
+      cv._dragging=false;if(!S||!drag)return;const d=drag;drag=null;if(d.changed)cv._zsave();if(d.moved)return;
       const t=window._ptool||'cur',pt=cv._toData(e),m=cv._map;
       if(t==='cur'){let f=null;for(let k=cv._zd.length-1;k>=0;k--)if(cv._hit(cv._zd[k],pt.px,pt.py,m)){f=cv._zd[k];break}S.sel=f;cv._rr();return}
       const sp=DRAW[t];if(!sp)return;
@@ -425,6 +435,17 @@ function wireDrawTools(box){
     else if(a==='clear'){if(!clr){clr=1;b.classList.add('on');setTimeout(()=>{clr=0;b.classList.remove('on')},3000)}else{cv._zd=[];cv._zsave();S.sel=null;clr=0;b.classList.remove('on');cv._rr()}}});
 }
 // Chart tab: full-size chart with chart types, D/W/M bars, indicators, RSI/MACD panes, log scale, drawings, PNG export and full screen
+function floatHtml(){
+  const I=d=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  return `<div class="dfloat" id="dfloat" hidden><span class="dgrip" title="Selected drawing">⋮⋮</span>
+   <label class="fb" title="Line colour">${I('<path d="M4 20l1-4L16 5l3 3L8 19z"/>')}<i id="fcolbar"></i><input type="color" id="fcol"></label>
+   <button class="fb" id="fwid" title="Line width">2px</button>
+   <button class="fb" id="fsty" title="Line style: solid, dashed, dotted">${I('<path d="M3 12h18"/>')}</button>
+   <button class="fb" id="ftxt" title="Edit text" hidden>Aa</button>
+   <button class="fb" id="flock" title="Lock: stops the drawing from being moved">${I('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>')}</button>
+   <button class="fb" id="fclone" title="Clone this drawing">${I('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 012-2h10"/>')}</button>
+   <button class="fb" id="fdel" title="Delete (Delete key)">${I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>')}</button></div>`;
+}
 function chartProHtml(){
   const ic=d=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   return `<div class="card cpro" id="cpro">
@@ -437,7 +458,7 @@ function chartProHtml(){
     <span class="cright"><button class="pb" id="cshot" title="Download the chart as a PNG">${ic('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')}</button><button class="pb" id="cfs" title="Full screen">${ic('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>')}</button></span>
    </div>
    <div class="retline" id="cret"></div>
-   <div class="tvwrap"><div class="dtools vert" id="dtools">${toolbarHtml()}</div><canvas id="pc" style="height:600px;touch-action:pan-y;flex:1;min-width:0"></canvas></div>
+   <div class="tvwrap"><div class="dtools vert" id="dtools">${toolbarHtml()}</div><canvas id="pc" style="height:600px;touch-action:pan-y;flex:1;min-width:0"></canvas>${floatHtml()}</div>
    <div class="cbot"><span class="range" id="crng" title="Jump to a period. Scrolling or zooming afterwards changes the view freely">${['1M','3M','6M','1Y','2Y','5Y','10Y','All'].map(x=>`<button data-r="${x}">${x}</button>`).join('')}</span></div>
    <div class="k" id="clk" style="margin-top:6px"></div>
    <div class="k">scroll to zoom · drag to pan · drag the price axis or the date axis to stretch · double-click to reset · Esc cancels a drawing · drawings and settings are saved in this browser · daily closing data (no intraday)</div></div>`;
@@ -493,7 +514,7 @@ function chartPro(s,prices){
       try{const a0=A[Math.max(0,ia-1)],a1=A[ib],ch=a1.c/a0.c-1,sl=base.slice(ia,ib+1),hi=Math.max(...sl.map(r=>r.h??r.c)),lo=Math.min(...sl.map(r=>r.l??r.c)),yrs=(new Date(a1.d)-new Date(a0.d))/31557600000,dt=d=>new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'});
         const cg=yrs>1.05?` &nbsp;·&nbsp; CAGR <b class="${cls(ch)}">${T.pct(((a1.c/a0.c)**(1/yrs)-1)*100)}</b>`:'';
         $c('#cret').innerHTML=`<span class="rb ${cls(ch)}">${T.pct(ch*100)}</span> <span class="mut">${esc(dt(A[ia].d))} – ${esc(dt(a1.d))}</span>${cg} &nbsp;·&nbsp; <span class="mut">High</span> ₹${T.fmt(hi,1)} &nbsp; <span class="mut">Low</span> ₹${T.fmt(lo,1)} &nbsp; <span class="mut">${ib-ia+1} ${{D:'daily',W:'weekly',M:'monthly'}[P.tf]} bars</span>`}catch(e){}};
-    priceChart(cv,rows,{onView:view,mode:P.type==='ha'?'candle':P.type,volume:P.ind.includes('vol'),smas,bands,subs,ovls,animate:false,interactive:true,tv:true,log:P.log,bpm:P.tf==='D'?0:P.tf==='W'?4.35:1,name:s+' · '+P.tf,sym:s});
+    priceChart(cv,rows,{onView:view,onSel:s0=>box._onSel&&box._onSel(s0),mode:P.type==='ha'?'candle':P.type,volume:P.ind.includes('vol'),smas,bands,subs,ovls,animate:false,interactive:true,tv:true,log:P.log,bpm:P.tf==='D'?0:P.tf==='W'?4.35:1,name:s+' · '+P.tf,sym:s});
     box.querySelectorAll('#ctf button').forEach(b=>b.classList.toggle('on',b.dataset.tf===P.tf));
     box.querySelectorAll('#cov button').forEach(b=>b.classList.toggle('on',!!P[b.dataset.o]));
     $c('#clog').classList.toggle('on',!!P.log);$c('#cty').value=P.type;
@@ -519,6 +540,15 @@ function chartPro(s,prices){
   const fsc=()=>{if(!box.isConnected){document.removeEventListener('fullscreenchange',fsc);return}drawC()};document.addEventListener('fullscreenchange',fsc);
   let rz;const rs=()=>{if(!box.isConnected){window.removeEventListener('resize',rs);return}clearTimeout(rz);rz=setTimeout(drawC,120)};window.addEventListener('resize',rs);
   wireDrawTools(box);
+  const fl=$c('#dfloat'),cur=()=>cv._zs&&cv._zs.sel,done=()=>{cv._zsave();cv._rr()};
+  $c('#fcol').oninput=e=>{const d=cur();if(d){d.c=e.target.value;done()}};
+  $c('#fwid').onclick=()=>{const d=cur();if(!d)return;const W=[1,2,3,4];d.w=W[(W.indexOf(d.w||2)+1)%4];done()};
+  $c('#fsty').onclick=()=>{const d=cur();if(!d)return;d.ls=d.ls==='d'?'o':d.ls==='o'?undefined:'d';done()};
+  $c('#ftxt').onclick=()=>{const d=cur();if(!d)return;const t=window.prompt('Text',d.tx||'');if(t){d.tx=t;done()}};
+  $c('#flock').onclick=()=>{const d=cur();if(!d)return;d.lock=!d.lock;done()};
+  $c('#fclone').onclick=()=>{const d=cur();if(!d)return;const c=JSON.parse(JSON.stringify(d));delete c.lock;['p1','p2','p3'].forEach(k=>{if(c[k])c[k].x+=6});cv._zd.push(c);cv._zs.sel=c;done()};
+  $c('#fdel').onclick=()=>{const d=cur();if(!d)return;cv._zd=cv._zd.filter(x=>x!==d);cv._zs.sel=null;done()};
+  box._onSel=sel=>{fl.hidden=!sel;if(!sel)return;const c=sel.c||'#2962ff';$c('#fcol').value=c;$c('#fcolbar').style.background=c;$c('#fwid').textContent=(sel.w||2)+'px';$c('#ftxt').hidden=sel.t!=='text';$c('#flock').classList.toggle('on',!!sel.lock);$c('#fsty').style.opacity=sel.ls?1:.75;$c('#fsty').title='Line style: '+(sel.ls==='d'?'dashed':sel.ls==='o'?'dotted':'solid')};
   drawC();
   epsSeries(s).then(e=>{if(!e||!e.length||!box.isConnected)return;EPS=e;box.querySelectorAll('#cov button').forEach(b=>b.disabled=false);drawC()}).catch(()=>{});
 }
