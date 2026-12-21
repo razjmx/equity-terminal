@@ -1,0 +1,96 @@
+"""Named shareholders (holders above 1%) for the last quarters, from the NSE shareholding filings we already link to.
+Writes data/holders/SYM.json = {"fetched":date, "q":[{"d":"2026-09-30","h":[[name, cat, shares, pct], ...]}, ...]}
+cat: P promoter, F foreign investor, M mutual fund, I insurer, A AIF, O other institution, N individual or company
+Usage: python scripts/fetch_holders.py [SYMBOL ...]     env NQ=5 quarters, LIMIT=n, ALL=1 for every stock with a shareholding file"""
+import json, os, re, sys, time, datetime as dt, xml.etree.ElementTree as ET
+try:
+    from curl_cffi import requests; IMP = {"impersonate": "chrome124"}
+except Exception:
+    import requests; IMP = {}
+NQ = int(os.environ.get("NQ", "5")); LIMIT = int(os.environ.get("LIMIT", "0"))
+OUT = "data/holders"; os.makedirs(OUT, exist_ok=True); os.makedirs("data/probe", exist_ok=True)
+PCT = "ShareholdingAsAPercentageOfTotalNumberOfShares"
+T = lambda e: e.tag.split("}")[-1]
+def session():
+    s = requests.Session(**IMP)
+    s.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36", "Referer": "https://www.nseindia.com/"})
+    try: s.get("https://www.nseindia.com/", timeout=25)
+    except Exception: pass
+    return s
+def num(x):
+    try: return float(str(x).replace(",", ""))
+    except Exception: return None
+def cat_of(key, promoter):
+    if promoter: return "P"
+    k = key.lower()
+    if "mutualfund" in k: return "M"
+    if "foreign" in k: return "F"
+    if "insurance" in k: return "I"
+    if "alternativeinvestment" in k: return "A"
+    if "individual" in k or "bodiescorporate" in k or "othernoninstitution" in k or "trust" in k: return "N"
+    return "O"
+def parse(content, prom_pct):
+    root = ET.fromstring(content)
+    ctx = {}
+    for c in root.iter():
+        if T(c) == "context":
+            ctx[c.get("id")] = {(m.text or "").strip().split(":")[-1] for m in c.iter() if T(m) == "explicitMember"}
+    facts = {}
+    for f in root.iter():
+        r = f.get("contextRef")
+        if r and (f.text or "").strip(): facts.setdefault(r, []).append((T(f), f.text.strip()))
+    byname = {}
+    for r, fs in facts.items():
+        d = dict(fs)
+        if "NameOfTheShareholder" in d and r.startswith("D_"):
+            byname[r[2:]] = (d["NameOfTheShareholder"].strip(), "TypeOfPromoterShareholding" in d)
+    members = {}
+    for r, ms in ctx.items():
+        for m in ms: members.setdefault(m, []).append(r)
+    rows = []
+    for key, (name, promoter) in byname.items():
+        pct = shares = None
+        for r in members.get(key, []):
+            for tag, v in facts.get(r, []):
+                if tag == PCT and pct is None: pct = num(v)
+                elif shares is None and re.search(r"NumberOfFullyPaidUpEquityShares|NumberOfSharesHeld", tag) and not re.search(r"Dilut|Locked|Pledg|Encumb", tag): shares = num(v)
+        rows.append([name, cat_of(key, promoter), shares, pct])
+    got = [r[3] for r in rows if r[3] is not None]
+    k = 1
+    if got:
+        pp = sum(r[3] for r in rows if r[1] == "P" and r[3] is not None)
+        if prom_pct is not None and pp: k = 100 if abs(pp * 100 - prom_pct) <= abs(pp - prom_pct) else 1
+        else: k = 100 if max(got) <= 1.0 and sum(got) <= 1.05 else 1
+    for r in rows:
+        if r[3] is not None: r[3] = round(r[3] * k, 3)
+    return [r for r in rows if r[3] is None or r[3] >= 0.9 or r[1] == "P"], k
+syms = sys.argv[1:]
+if not syms:
+    syms = sorted(f[:-5] for f in os.listdir("data/shareholding") if f.endswith(".json"))
+    if LIMIT: syms = syms[:LIMIT]
+s = session(); log = []; ok = skipped = bad = 0; today = dt.date.today().isoformat()
+for i, sym in enumerate(syms):
+    try: qs = json.load(open(f"data/shareholding/{sym}.json"))["quarters"][-NQ:]
+    except Exception: continue
+    try: old = {q["d"]: q for q in json.load(open(f"{OUT}/{sym}.json")).get("q", [])}
+    except Exception: old = {}
+    arr = []
+    for q in qs:
+        if q["date"] in old and old[q["date"]].get("h") is not None: arr.append(old[q["date"]]); continue
+        if not q.get("xbrl"): continue
+        try:
+            r = s.get(q["xbrl"], timeout=60, headers={"Accept": "*/*"})
+            if r.status_code in (401, 403): s = session(); r = s.get(q["xbrl"], timeout=60, headers={"Accept": "*/*"})
+            if r.status_code != 200: log.append(f"{sym} {q['date']}: HTTP {r.status_code}"); bad += 1; continue
+            h, k = parse(r.content, q.get("promoter"))
+            arr.append({"d": q["date"], "h": h})
+            if len(log) < 6 and sym in ("VOEPL", "HDFCBANK"): log.append(f"{sym} {q['date']}: {len(h)} holders, scale x{k}, first: {h[:3]}")
+        except Exception as e:
+            log.append(f"{sym} {q['date']}: {e!r}"); bad += 1
+        time.sleep(0.4)
+    if arr:
+        json.dump({"fetched": today, "q": arr}, open(f"{OUT}/{sym}.json", "w"), separators=(",", ":"), ensure_ascii=False); ok += 1
+    if (i + 1) % 25 == 0:
+        open("data/probe/holders_log.txt", "w").write(f"in progress: {i+1}/{len(syms)} saved {ok} problems {bad}\n" + "\n".join(log[:200]))
+open("data/probe/holders_log.txt", "w").write(f"done: {len(syms)} stocks, saved {ok}, problems {bad}\n" + "\n".join(log[:200]))
+print(open("data/probe/holders_log.txt").read()[:1500])
