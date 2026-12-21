@@ -94,3 +94,29 @@ for i, sym in enumerate(syms):
         open("data/probe/holders_log.txt", "w").write(f"in progress: {i+1}/{len(syms)} saved {ok} problems {bad}\n" + "\n".join(log[:200]))
 open("data/probe/holders_log.txt", "w").write(f"done: {len(syms)} stocks, saved {ok}, problems {bad}\n" + "\n".join(log[:200]))
 print(open("data/probe/holders_log.txt").read()[:1500])
+
+
+def build_summary():
+    """data/holders_summary.json: for every stock the institutions named in its latest filing against the filing before it."""
+    def norm(n): return re.sub(r"\s+", " ", re.sub(r"[^A-Z0-9 ]+", " ", re.sub(r"\bPRIVATE\b", "PVT", re.sub(r"\bLIMITED\b", "LTD", n.upper())))).strip()
+    rows = []; latest = ""
+    for f in sorted(os.listdir(OUT)):
+        if not f.endswith(".json"): continue
+        try: qs = json.load(open(f"{OUT}/{f}"))["q"]
+        except Exception: continue
+        qs = [x for x in qs if any(h[3] is not None for h in x.get("h") or [])]
+        if not qs: continue
+        L = qs[-1]; P = qs[-2] if len(qs) > 1 else None; sym = f[:-5]
+        cur, prev = {}, {}
+        for h in L["h"]:
+            if h[1] in "FMIAO" and h[3] is not None: cur[(h[1], norm(h[0]))] = (h[0], h[3])
+        if P:
+            for h in P["h"]:
+                if h[1] in "FMIAO" and h[3] is not None: prev[(h[1], norm(h[0]))] = (h[0], h[3])
+        for k in set(cur) | set(prev):
+            nm = (cur.get(k) or prev.get(k))[0]
+            rows.append([sym, nm, k[0], prev[k][1] if k in prev else None, cur[k][1] if k in cur else None, L["d"], P["d"] if P else None])
+        latest = max(latest, L["d"])
+    json.dump({"at": dt.datetime.utcnow().strftime("%Y-%m-%d %H:%M"), "latest": latest, "rows": rows}, open("data/holders_summary.json", "w"), separators=(",", ":"), ensure_ascii=False)
+    print("summary rows", len(rows))
+build_summary()
