@@ -317,7 +317,7 @@ def stats(pts):
     if len(pts) < 5: return {}
     last, nav = pts[-1]
     o = {}
-    for k, days in (("r1", 30), ("r3", 91), ("r6", 182), ("y1", 365), ("y3", 365 * 3), ("y5", 365 * 5)):
+    for k, days in (("w1", 7), ("r1", 30), ("r3", 91), ("r6", 182), ("y1", 365), ("y2", 365 * 2), ("y3", 365 * 3), ("y4", 365 * 4), ("y5", 365 * 5)):
         v0 = at(pts, last - dt.timedelta(days=days))
         if v0 and v0 > 0:
             tot = nav / v0
@@ -382,7 +382,7 @@ def main():
             st = stats(h)
             r["nav"], r["d"] = h[-1][1], h[-1][0].isoformat()
             r["d1"] = round((h[-1][1] / prev - 1) * 100, 2) if prev else None
-            for k in ("r1", "r3"):
+            for k in ("w1", "r1", "r3"):
                 if k in st: r[k] = st[k]
             yb = r.get("yb")
             if yb and int(yb[0][:4]) == h[-1][0].year - 1 and yb[1] > 0:
@@ -392,7 +392,7 @@ def main():
             n += 1
         idx["at"] = NOW
         json.dump(idx, open(f"{OUT}/index.json", "w"), separators=(",", ":"))
-        LOG.append(f"daily update: NAV, 1-day, 1-month and 3-month return refreshed for {n} schemes")
+        LOG.append(f"daily update: NAV, 1-day, 1-week, 1-month and 3-month return refreshed for {n} schemes")
         return
     probe = hist(rows[0]["c"]) if rows else None
     LOG.append(f"mfapi probe (scheme {rows[0]['c']}): {len(probe) if probe else 'FAILED, ' + LASTERR[0]} points")
