@@ -842,6 +842,10 @@ RV.fillBook=async(book,ans,opt)=>{   // ans: sheetName -> {rowNumber:{k,l,d,e,px
     stockRowsN.forEach(r=>{const a=A[r];
       if(a.d!=null&&a.d!=='')put(r,H.sector,a.d,sD);if(a.e!=null&&a.e!=='')put(r,H.cat,a.e,sE);if(a.px!=null)put(r,H.price,a.px,sP,'n');
       if(a.k!=null&&a.k!=='')put(r,CK,a.k,sK);if(a.l!=null&&a.l!=='')put(r,CL,a.l,sL)});
+    // Market Value and Allocation as live formulas (many sheets hold them as typed numbers, which go stale when the price changes)
+    {let tr=null;for(const r of Object.keys(sh.rows).map(Number).sort((p,q)=>p-q)){if(r<=lastRow)continue;const c=sh.rows[r].cells[H.name];if(c&&/^total/i.test(String(c.v||'').trim())){tr=r;break}}
+      if(tr!=null&&H.mv&&H.alloc&&H.price&&H.qty){stockRowsN.forEach(r=>{put(r,H.mv,`${H.qty}${r}*${H.price}${r}`,exS(H.mv),'f');put(r,H.alloc,`IF($${H.mv}$${tr}=0,0,${H.mv}${r}/$${H.mv}$${tr})`,exS(H.alloc),'f')});
+        put(tr,H.mv,`SUM(${H.mv}${firstRow}:${H.mv}${lastRow})`,null,'f');put(tr,H.alloc,`SUM(${H.alloc}${firstRow}:${H.alloc}${lastRow})`,null,'f')}}
     // 2. the Sector and Category tables under the main table
     if(opt.tables!==false){
       const rowsAfter=model.filter(x=>x.r>lastRow).sort((p,q)=>p.r-q.r);const txt=(o,col)=>{const c=o.cells.find(z=>z.col===col);return c?c.xml:''};
@@ -942,7 +946,7 @@ RV.quarterFacts=(nf)=>{if(!nf||!nf.q||!nf.q.length)return null;const q=nf.q.slic
     margin:L.inc>0&&L.pbt!=null?L.pbt/L.inc*100:null,loss:L.pat!=null&&L.pat<0,lossPY:prevY&&prevY.pat<0,basis:nf.basis}};
 const f1=v=>v==null?'':(v>0?'+':'')+v.toFixed(Math.abs(v)<10?1:0)+'%';
 RV.factLine=f=>{const p=[];const q=f.q;
-  if(q)p.push(`${q.label} (${q.basis||'reported'}): PAT ${money(q.pat)}${q.patYoY!=null?` (${f1(q.patYoY)} YoY${q.patQoQ!=null?`, ${f1(q.patQoQ)} QoQ`:''})`:q.lossPY?' (loss a year ago)':''}; ${f.bank?'total income':'revenue'} ${money(q.inc)}${q.incYoY!=null?` (${f1(q.incYoY)} YoY)`:''}${q.margin!=null?`; PBT margin ${q.margin.toFixed(1)}%`:''}`);
+  if(q)p.push(`${q.label} (${q.basis||'reported'}): PAT ${money(q.pat)}${q.noGrowth?' (year-on-year growth not shown: demerger or recent listing)':q.patYoY!=null?` (${f1(q.patYoY)} YoY${q.patQoQ!=null?`, ${f1(q.patQoQ)} QoQ`:''})`:q.lossPY?' (loss a year ago)':''}; ${f.bank?'total income':'revenue'} ${money(q.inc)}${q.incYoY!=null?` (${f1(q.incYoY)} YoY)`:''}${q.margin!=null?`; PBT margin ${q.margin.toFixed(1)}%`:''}`);
   const m=[];if(f.pe!=null)m.push('P/E '+f.pe);if(f.roe!=null)m.push('ROE '+f.roe+'%');if(f.de!=null&&!f.bank)m.push('debt/equity '+f.de);if(f.ret1y!=null)m.push('1Y price '+f1(f.ret1y));if(f.fromHigh!=null)m.push(Math.abs(f.fromHigh).toFixed(0)+'% below 52-week high');if(f.dcf!=null)m.push('DCF fair value ₹'+Math.round(f.fair)+' ('+f1(f.dcf)+' vs price)');if(f.rs6!=null)m.push('6M vs Nifty 500 '+(f.rs6>0?'+':'')+f.rs6.toFixed(0)+' pp');
   if(m.length)p.push(m.join(', '));if(f.price!=null&&f.price<10)p.push('penny stock at ₹'+f.price);return p.join('. ')||'no data in our database'};
 // draft Comment from the numbers; returns {c, why[]}; anything in why[] is flagged for the analyst
@@ -985,6 +989,7 @@ RULES
 - "We keep our exposure in X" is allowed only when X is another holding in this same list.
 - Weight is the share of this portfolio. Write "under 0.1%" as shown.
 - A holding above 20% is a concentration problem even if the business is good; say so.
+- If a holding has a "Data note", the company was recently listed or demerged: do not quote year-on-year growth, 1-year returns or 52-week-high comparisons for it; use only the latest quarter's absolute numbers, say that comparisons are not available if it helps, and never explain the cause.
 
 HOLDINGS
 ${list}
@@ -1008,9 +1013,11 @@ async function rvOpen(ctx){
   const factsOf=async sym=>{const met=D.met&&D.met[sym],rsk=D.rsk&&D.rsk[sym],dcf=D.dcf&&D.dcf[sym];let nf=null;try{nf=await get('data/nsefin/'+sym.replace(/&/g,'_')+'.json','json')}catch(e){}
     return {sym,bank:!!(met&&met.type==='financial'),pe:met?num(met.pe_used):null,roe:met?num(met.roe_pct):null,de:met?num(met.debt_equity):null,ret1y:rsk?num(rsk.ret_1y):null,fromHigh:rsk?num(rsk.pct_from_high):null,rs6:rsk?num(rsk.rs_6m_pp):null,price:rsk?num(rsk.price):null,
       dcf:dcf&&dcf.status==='ok'&&!/low/i.test(dcf.reliability||'')?num(dcf.upside_pct):null,fair:dcf?num(dcf.fair_value):null,q:RV.quarterFacts(nf)}};
+  const SEC={'Technology':'Information Technology','Industrials':'Capital Goods','Consumer Cyclical':'Consumer Discretionary','Consumer Defensive':'Fast Moving Consumer Goods','Basic Materials':'Materials','Real Estate':'Realty','Energy':'Oil Gas & Consumable Fuels','Utilities':'Power','Realty':'Realty'};
+  const secNorm=x=>{x=String(x||'').trim();return SEC[x]||x};   // our outer-universe stocks use Yahoo sector names; bring them to the NSE-style names the main universe uses
   const istNow=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kolkata'})),todayI=istNow.toLocaleDateString('en-CA'),cutoff=istNow.getHours()>=16?todayI:null;   // before 4 pm IST today's row is not a settled close, so use the previous day's
   const closeOf=async sym=>{let t=null;try{t=await get('data/prices/'+sym+'.csv')}catch(e){}if(!t)return null;const L=t.trim().split('\n');
-    for(let i=L.length-1;i>0&&i>L.length-12;i--){const p=L[i].split(',');if(!/^\d{4}-\d\d-\d\d$/.test(p[0]))continue;if(cutoff?p[0]>cutoff:p[0]>=todayI)continue;const v=parseFloat(p[4]);if(v>0)return {px:v,d:p[0]}}return null};
+    for(let i=L.length-1;i>0&&i>L.length-12;i--){const p=L[i].split(',');if(!/^\d{4}-\d\d-\d\d$/.test(p[0]))continue;if(cutoff?p[0]>cutoff:p[0]>=todayI)continue;const v=parseFloat(p[4]);if(v>0){const n=L.length-1,first=(L[1]||'').split(',')[0];let cliff=null;for(let k=Math.max(2,L.length-260);k<L.length;k++){const a=parseFloat(L[k-1].split(',')[4]),b=parseFloat(L[k].split(',')[4]);if(a>0&&b>0&&b/a<=0.75&&(!cliff||b/a<cliff.r))cliff={d:L[k].split(',')[0],r:b/a}}return {px:v,d:p[0],n,first,cliff}}}return null};
   const pxDates=()=>{const d=st.rows.map(r=>r.pxd).filter(Boolean).sort();return d.length?d[d.length-1]:''};
   const wtOf=rows=>{const tot=rows.reduce((a,r)=>a+(r.mv||0),0);rows.forEach(r=>r.w=tot>0&&r.mv!=null?r.mv/tot*100:null)};
   // ---- turn a raw list of holdings into review rows: match names, pull our data, draft the comment ----
@@ -1020,14 +1027,20 @@ async function rvOpen(ctx){
     const rows=[];
     for(const x of raw){const sym=RV.matchName(x.name,U),etf=!sym?RV.matchName(x.name,ETL):null;
       rows.push(Object.assign({},x,{sym:sym||null,etf:!!etf,etfSym:etf||null}))}
-    const need=rows.filter(r=>r.sym);for(let i=0;i<need.length;i+=8)await Promise.all(need.slice(i,i+8).map(async r=>{r.f=await factsOf(r.sym);const c=await closeOf(r.sym);if(c){r.price=c.px;r.pxd=c.d;r.ours=true}}));
+    const need=rows.filter(r=>r.sym);for(let i=0;i<need.length;i+=8)await Promise.all(need.slice(i,i+8).map(async r=>{r.f=await factsOf(r.sym);const c=await closeOf(r.sym);if(c){r.price=c.px;r.pxd=c.d;r.ours=true;r.hist=c}let mc=null;try{const mj=await get('data/metrics/'+r.sym.replace(/&/g,'_')+'.json','json');mc=mj&&mj.valuation?mj.valuation.market_cap_cr:null}catch(e){}r.mc=mc}));
     rows.forEach((r,i)=>{r.id=String(i+1);const u=r.sym&&(D.uni||[]).find(z=>z.symbol===r.sym);
-      if(r.sym||r.etf){r.ours=true;const so=r.etf?'ETF':(u&&u.industry)||'',co=r.etf?'Index':capOf(r.sym);if(so)r.sector=so==='Technology'?'Information Technology':so;if(co)r.cat=co}   // sector and category come from our page, not the file
+      if(r.sym||r.etf){r.ours=true;const so=r.etf?'ETF':secNorm((u&&u.industry)||''),mcc=r.mc!=null&&r.mc>0?(r.mc>=CAP_LARGE?'Large':r.mc>=CAP_MID?'Mid':'Small'):'',co=r.etf?'Index':(mcc||capOf(r.sym)||(u&&u.index==='ext'?'Small':''));   // outside our top 750 by size with no market cap on file is a small cap
+      if(so)r.sector=so;if(co)r.cat=co}   // sector and category come from our page, not the file
       if(r.etf&&r.etfSym&&ctx.ETm&&ctx.ETm[r.etfSym]&&ctx.ETm[r.etfSym].px>0){r.price=ctx.ETm[r.etfSym].px;r.pxd=r.pxd||''}
       if(r.price==null){let p=r.sym?ctx.priceOf(r.sym):r.etfSym?ctx.priceOf(r.etfSym):null;if(p==null&&r.sym&&D.rsk&&D.rsk[r.sym]){const v=parseFloat(D.rsk[r.sym].price);if(v>0)p=v}if(p!=null)r.price=p}
       r.mv=r.price!=null&&r.qty!=null?r.price*r.qty:null;if(!r.f)r.f={sym:r.sym,etf:r.etf};r.f.etf=r.etf;r.f.sym=r.sym||r.etfSym||null});
     wtOf(rows);
     rows.forEach(r=>{const s=RV.suggest(r.f,r.w==null?0:r.w,r);r.c=s.keep?'':s.c;r.why=s.why;r.keep=s.keep||'';r.origL=r.l||'';r.l=r.keep?'':'';r.facts=RV.factLine(r.f)});
+    rows.forEach(r=>{const h=r.hist;if(!h||!r.f)return;let why='';
+      if(h.n<260)why='listed only '+h.n+' trading days ago (since '+h.first+'), so there is no 1-year or 52-week history; results as a separate company may not be comparable with last year';
+      else if(h.cliff)why='price fell '+Math.round((1-h.cliff.r)*100)+'% in one day on '+h.cliff.d+' with no split or bonus on record, likely a demerger or a one-off event, so the 1-year return and 52-week high are not reliable and year-on-year growth may not be comparable';
+      if(!why)return;r.f.ret1y=null;r.f.fromHigh=null;r.f.rs6=null;if(r.f.q){r.f.q.patYoY=null;r.f.q.incYoY=null;r.f.q.patQoQ=null;r.f.q.noGrowth=true}
+      r.dq=why;r.why=(r.why||[]).filter(x=>!/mixed signals/.test(x)).concat(['demerger or recent listing: growth and price history not comparable']);r.facts=RV.factLine(r.f)});
     st.rows=rows;st.loaded=true;st.busy=false;st.msg='';paint()};
   // ---- inputs ----
   const fromPf=()=>{const m=new Map();(ctx.holdings||[]).forEach(h=>{if(ctx.MFm&&ctx.MFm[h.s])return;const g=m.get(h.s)||{s:h.s,q:0};g.q+=h.q;m.set(h.s,g)});
@@ -1042,7 +1055,7 @@ async function rvOpen(ctx){
     st.holder=(best&&best.o.holder)||'';return [...by.values()]};
   const readFile=async f=>{try{st.msg='Reading '+f.name+'…';paint();const bk=await RV.readBook(await f.arrayBuffer());st.book=bk;const raw=fromBook(bk);if(!raw.length){st.msg='No stock table found. The file needs a header row with "Name of Stock".';st.book=null;paint();return}await build(raw)}catch(e){st.msg='Could not read that file ('+(e.message||e)+'). Use an .xlsx file.';st.busy=false;paint()}};
   // ---- prompt, reply, download ----
-  const promptText=()=>RV.buildPrompt(st.rows.filter(r=>!r.keep).map(r=>({id:r.id,name:r.name,sector:r.sector,cat:r.cat,w:r.w,c:r.c,facts:r.facts,note:r.why.length?'Review: '+r.why.join('; '):''})).concat([]),st.holder);
+  const promptText=()=>RV.buildPrompt(st.rows.filter(r=>!r.keep).map(r=>({id:r.id,name:r.name,sector:r.sector,cat:r.cat,w:r.w,c:r.c,facts:r.facts,note:(r.dq?'Data note: '+r.dq+'. Do not quote year-on-year growth, 1-year returns or 52-week-high comparisons for this stock. ':'')+(r.why.length?'Review: '+r.why.join('; '):'')})).concat([]),st.holder);
   const copy=async()=>{const t=promptText();let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
     const box=ov.querySelector('#rvpbox');if(box){box.value=t;box.hidden=false;if(!ok){box.focus();box.select()}}
     const m=ov.querySelector('#rvcm');if(m)m.textContent=ok?'Prompt copied. Paste it into Claude, then paste the reply below.':'Copy failed: the prompt is shown below, select it and copy it by hand.'};
