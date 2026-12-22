@@ -796,7 +796,7 @@ body.sbc .mk>.mk-tf{left:64px}
 .sxact{display:flex;gap:8px}
 .sxb{padding:8px 14px;border:1px solid var(--edge);border-radius:9px;background:var(--p);color:var(--t);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
 .sxb:hover{background:var(--brand2)}
-.sxpre{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.sxpre{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px;margin-bottom:14px}
 .sxpc{text-align:left;padding:12px 14px;border:1px solid var(--edge);border-radius:12px;background:var(--p);box-shadow:var(--sh);cursor:pointer;display:flex;flex-direction:column;gap:2px;color:var(--t)}
 .sxpc b{font-size:14px}.sxpc span{font-size:12px;color:var(--m)}
 .sxpc:hover{border-color:var(--brand)}
@@ -1341,3 +1341,8 @@ table.peer.mfu th:first-child,table.peer.mfu td:first-child{position:sticky;left
 table.peer.mfu th:first-child{z-index:4}
 table.peer.mfu tr:nth-child(even) td:first-child{background-image:linear-gradient(var(--zb),var(--zb));background-color:var(--p)}
 table.peer.mfu tr.row:hover td{background:var(--hv);background-image:none}
+
+/* filter value can be another field (like StockScans): small ƒ button switches a number box into a field picker */
+.sxv .sxvk{border:0;background:transparent;outline:0;padding:8px 2px;font-size:13px;color:var(--t);width:100%;min-width:0}
+.sxtog{flex:none;margin-left:4px;border:1px solid var(--b);background:var(--p);color:var(--m);border-radius:6px;width:22px;height:22px;padding:0;font-style:italic;font-size:12px;line-height:1;cursor:pointer}
+.sxtog:hover{color:var(--brand);border-color:var(--brand)}
