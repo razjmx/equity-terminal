@@ -141,6 +141,7 @@ function tvCore(cv,rows,opt){
   const css=getComputedStyle(document.documentElement),gv=n=>css.getPropertyValue(n).trim();
   const up='#089981',dn='#f23645',mut=gv('--m')||'#667085',grid='rgba(120,130,150,.13)',panel=gv('--p')||'#fff',txt=gv('--t')||'#18202b',brand=gv('--brand')||BRC();
   const n=rows.length;if(!n){ctx.clearRect(0,0,w,h);return}
+  const pad=Math.max(0,opt.pad|0),nn=n+pad;   // empty slots to the right of the latest bar, so the chart can be moved ahead of today like TradingView
   const OVS=(opt.ovls||[]).filter(Boolean),SUBS=opt.subs||[],BANDS=opt.bands||[],CM=['candle','hollow','bars'].includes(opt.mode);
   const L=OVS.length?8+50*OVS.length:8,R=70,Tp=48,B=24,bot=h-B,VH=opt.volume?Math.round((h-Tp-B)*.16):0,SH=SUBS.length?Math.max(84,Math.round((h-Tp-B)*.17)):0,PH=h-Tp-B-VH-(VH?6:0)-SUBS.length*(SH+6);
   let lo=Infinity,hi=-Infinity;
@@ -152,13 +153,13 @@ function tvCore(cv,rows,opt){
   else if(LG){const a=Math.log(lo),b=Math.log(hi),p=(b-a)*.06;lo=Math.exp(a-p);hi=Math.exp(b+p)}
   else{const pad=(hi-lo)*.06;lo-=pad;hi+=pad}
   const fy=LG?Math.log:(v=>v),f0=fy(lo),f1=fy(hi);
-  const X=i=>L+(w-L-R)*(i+.5)/n,Y=v=>Tp+PH*(1-(fy(v)-f0)/(f1-f0)),inv=y=>{const z=f0+(1-(y-Tp)/PH)*(f1-f0);return LG?Math.exp(z):z},pw=(w-L-R)/n;
+  const X=i=>L+(w-L-R)*(i+.5)/nn,Y=v=>Tp+PH*(1-(fy(v)-f0)/(f1-f0)),inv=y=>{const z=f0+(1-(y-Tp)/PH)*(f1-f0);return LG?Math.exp(z):z},pw=(w-L-R)/nn;
   // indicator panes
   const SR=SUBS.map((sb,k)=>{const y0=Tp+PH+(VH?VH+6:0)+6+k*(SH+6);let a=Infinity,b=-Infinity;const tk=v=>{if(v!=null&&isFinite(v)){a=Math.min(a,v);b=Math.max(b,v)}};
     sb.lines.forEach(l=>l.y.forEach(tk));if(sb.hist)sb.hist.y.forEach(tk);
     if(sb.fixed){a=sb.fixed[0];b=sb.fixed[1]}else{if(!isFinite(a)){a=0;b=1}if(sb.zero){const m=Math.max(Math.abs(a),Math.abs(b))||1;a=-m;b=m}const p=(b-a)*.12||1;a-=p;b+=p}
     return{sb,y0,hh:SH,lo:a,hi:b}});
-  cv._map={X,Y,inv,L,R,Tp,PH,w,h,n,lo,hi,B,VH,bot,log:LG};
+  cv._map={X,Y,inv,L,R,Tp,PH,w,h,n:nn,lo,hi,B,VH,bot,log:LG};
   const nice=(a,b,cnt)=>{const raw=(b-a)/Math.max(1,cnt),p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p,s=(f<1.5?1:f<3?2:f<3.5?2.5:f<7?5:10)*p,out=[];for(let k=Math.ceil(a/s);k*s<=b;k++)out.push(+(k*s).toFixed(8));return{out,s}};
   const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   // price ticks
@@ -168,11 +169,13 @@ function tvCore(cv,rows,opt){
   else{const pt=nice(lo,hi,Math.max(3,Math.round(PH/62)));pticks=pt.out;dec0=pt.s>=1?0:pt.s>=.1?1:2}
   const tdec=v=>LG?(v>=100?0:v>=10?1:2):dec0;
   // time ticks (label unit follows the zoom level)
+  const RX=rows.slice();   // rows plus projected dates for the empty slots (weekdays for daily bars, weeks for W, months for M)
+  if(pad){const d=new Date(rows[n-1].d+'T00:00:00'),p2=v=>String(v).padStart(2,'0');for(let k=0;k<pad;k++){if(!opt.bpm){do d.setDate(d.getDate()+1);while(d.getDay()%6===0)}else if(opt.bpm<=1.5)d.setMonth(d.getMonth()+1);else d.setDate(d.getDate()+7);RX.push({d:d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())})}}
   const ticks=[],bpm=opt.bpm||21;
   (function(){const mp=pw*bpm;let step=0;for(const st of [1,2,3,6,12,24,60,120]){if(mp*st>=78){step=st;break}}
-    if(!opt.bpm&&pw*5>=64&&(!step||mp>=300)){let last=-9;rows.forEach((r,i)=>{const d=new Date(r.d+'T00:00:00');if((d.getDay()===1||i===0)&&X(i)-last>=60){ticks.push({i,t:`${d.getDate()} ${MON[d.getMonth()]}`,big:d.getDate()<=7});last=X(i)}});return}
+    if(!opt.bpm&&pw*5>=64&&(!step||mp>=300)){let last=-9;RX.forEach((r,i)=>{const d=new Date(r.d+'T00:00:00');if((d.getDay()===1||i===0)&&X(i)-last>=60){ticks.push({i,t:`${d.getDate()} ${MON[d.getMonth()]}`,big:d.getDate()<=7});last=X(i)}});return}
     if(!step)step=120;let prev=-1;
-    rows.forEach((r,i)=>{const y=+r.d.slice(0,4),m=+r.d.slice(5,7)-1,k=y*12+m;if(k===prev)return;prev=k;if(m%step!==0&&!(step>12&&m===0&&y%(step/12)===0))return;if(step>=12&&m!==0)return;ticks.push({i,t:m===0?String(y):MON[m],big:m===0})})})();
+    RX.forEach((r,i)=>{const y=+r.d.slice(0,4),m=+r.d.slice(5,7)-1,k=y*12+m;if(k===prev)return;prev=k;if(m%step!==0&&!(step>12&&m===0&&y%(step/12)===0))return;if(step>=12&&m!==0)return;ticks.push({i,t:m===0?String(y):MON[m],big:m===0})})})();
   const fmtV=(v,d)=>T.fmt(v,d);
   function draw(hov,my){
     ctx.clearRect(0,0,w,h);ctx.textBaseline='alphabetic';
@@ -224,8 +227,8 @@ function tvCore(cv,rows,opt){
     if(hov!=null&&my!=null&&my>=Tp&&my<=bot){const x=Math.round(X(hov))+.5;ctx.strokeStyle='rgba(100,110,125,.7)';ctx.setLineDash([4,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,Tp);ctx.lineTo(x,bot);ctx.moveTo(L,Math.round(my)+.5);ctx.lineTo(w-R,Math.round(my)+.5);ctx.stroke();ctx.setLineDash([]);
       if(my<=Tp+PH){const pv=inv(my);tag(w-R+1,Math.round(my),R-2,T.fmt(pv,pv<100?2:1),'#131722')}
       else{const q=SR.find(q=>my>=q.y0&&my<=q.y0+q.hh);if(q){const v=q.lo+(q.hi-q.lo)*(1-(my-q.y0)/q.hh);tag(w-R+1,Math.round(my),R-2,T.fmt(v,Math.abs(q.hi-q.lo)<2?2:1),'#131722')}}
-      const dx=new Date(rows[hov].d+'T00:00:00'),dl=dx.toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}),tw=ctx.measureText(dl).width+14;tag(Math.max(L,Math.min(x-tw/2,w-R-tw)),h-B+11,tw,dl,'#131722')}
-    const hi_=hov!=null?hov:n-1,r=rows[hi_],pv=hi_>0?rows[hi_-1].c:r.c,chg=r.c-pv,pc=pv?chg/pv*100:0,col=chg>=0?up:dn;
+      const dx=new Date(RX[hov].d+'T00:00:00'),dl=dx.toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}),tw=ctx.measureText(dl).width+14;tag(Math.max(L,Math.min(x-tw/2,w-R-tw)),h-B+11,tw,dl,'#131722')}
+    const hi_=hov!=null?Math.min(n-1,hov):n-1,r=rows[hi_],pv=hi_>0?rows[hi_-1].c:r.c,chg=r.c-pv,pc=pv?chg/pv*100:0,col=chg>=0?up:dn;
     ctx.textAlign='left';ctx.font='bold 13px system-ui,sans-serif';ctx.fillStyle=txt;let x=L+6;const nm=(opt.name||'')+'  ';ctx.fillText(nm,x,17);x+=ctx.measureText(nm).width;ctx.font='12px system-ui,sans-serif';
     const parts=CM&&r.o!=null?[['O',r.o],['H',r.h],['L',r.l],['C',r.c]]:[['C',r.c]];
     parts.forEach(([k,v])=>{ctx.fillStyle=mut;ctx.fillText(k,x,17);x+=ctx.measureText(k).width+3;ctx.fillStyle=col;const t=T.fmt(v,1)+'  ';ctx.fillText(t,x,17);x+=ctx.measureText(t).width});
@@ -242,7 +245,7 @@ function tvCore(cv,rows,opt){
   const at=e=>{if(cv._dragging)return;const rc=cv.getBoundingClientRect(),x=e.clientX-rc.left;my=e.clientY-rc.top;
     cv.style.cursor=(window._ptool&&window._ptool!=='cur')?'crosshair':(x>w-R?'ns-resize':(my>h-B?'ew-resize':''));
     if(x<L||x>w-R||my<Tp||my>bot){hov=null;draw(null,null);return}
-    hov=Math.min(n-1,Math.max(0,Math.round((x-L)/(w-L-R)*n-.5)));draw(hov,my)};
+    hov=Math.min(nn-1,Math.max(0,Math.round((x-L)/(w-L-R)*nn-.5)));draw(hov,my)};
   cv.onpointermove=at;cv.onpointerdown=at;cv.onpointerleave=()=>{hov=null;draw(null,null)};
 }
 
@@ -260,9 +263,9 @@ function priceChart(cv,rows,opt){
   const d2i=D=>{if(D<=day[0])return(D-day[0])*bpd;if(D>=day[N-1])return N-1+(D-day[N-1])*bpd;let lo=0,hi=N-1;while(hi-lo>1){const m=(lo+hi)>>1;day[m]<=D?lo=m:hi=m}return lo+(D-day[lo])/Math.max(1e-9,day[hi]-day[lo])};
   const i2d=i=>{if(i<=0)return day[0]+i/bpd;if(i>=N-1)return day[N-1]+(i-(N-1))/bpd;const k=Math.floor(i);return day[k]+(i-k)*(day[k+1]-day[k])};
   const tool=()=>window._ptool||'cur';
-  const a0=Math.floor(S.a),b0=Math.min(N,Math.ceil(S.b));
+  const a0=Math.floor(S.a),b0=Math.min(N,Math.ceil(S.b)),padN=Math.max(0,Math.ceil(S.b)-N);
   const sl=arr=>arr?arr.slice(a0,b0):arr;
-  const opt2=Object.assign({},opt,{animate:false,yr:S.yr||null,isLast:b0>=N,smas:(opt.smas||[]).map(m=>Object.assign({},m,{y:sl(m.y)})),ovls:(opt.ovls||[]).map(o=>Object.assign({},o,{y:sl(o.y)})),
+  const opt2=Object.assign({},opt,{animate:false,yr:S.yr||null,pad:padN,isLast:b0>=N,smas:(opt.smas||[]).map(m=>Object.assign({},m,{y:sl(m.y)})),ovls:(opt.ovls||[]).map(o=>Object.assign({},o,{y:sl(o.y)})),
     bands:(opt.bands||[]).map(b=>Object.assign({},b,{up:sl(b.up),lo:sl(b.lo)})),subs:(opt.subs||[]).map(sb=>Object.assign({},sb,{lines:sb.lines.map(l=>Object.assign({},l,{y:sl(l.y)})),hist:sb.hist?{y:sl(sb.hist.y)}:null})),
     after:(ctx,m)=>paint(ctx,m)});
   const FIBL=[0,.236,.382,.5,.618,.786,1],FIBX=[0,.236,.382,.5,.618,.786,1,1.272,1.618,2.618],FIBN=[0,1,2,3,5,8,13,21,34,55,89],FIBC=['#787b86','#f23645','#ff9800','#4caf50','#089981','#00bcd4','#787b86','#2962ff','#9c27b0','#e91e63'];
@@ -326,12 +329,12 @@ function priceChart(cv,rows,opt){
   const hit=(d,px,py,m)=>{const Bd=build(d,m),near=(g)=>{const[ax,ay,bx,by]=g.s,dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1;let t=((px-ax)*dx+(py-ay)*dy)/l;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(ax+t*dx),py-(ay+t*dy))};
     if(Bd.segs.some(g=>near(g)<7))return true;return Bd.texts.some(x=>x.bb&&px>=x.bb[0]&&px<=x.bb[2]&&py>=x.bb[1]&&py<=x.bb[3])};
   cv._hit=hit;cv._toData=toData;cv._build=build;
-  cv._zoom=(f,frac)=>{const S=cv._zs,wd=S.b-S.a,nw=Math.max(Math.min(20,N),Math.min(N,wd*f)),idx=S.a+frac*wd;let a=idx-frac*nw,b=a+nw;if(a<0){b-=a;a=0}if(b>N){a-=b-N;b=N}S.a=Math.max(0,a);S.b=Math.min(N,b);cv._rr()};
+  cv._zoom=(f,frac)=>{const S=cv._zs,wd=S.b-S.a,nw=Math.max(Math.min(20,N),Math.min(N,wd*f)),idx=S.a+frac*wd,mb=N+Math.floor(nw*.75);let a=idx-frac*nw,b=a+nw;if(a<0){b-=a;a=0}if(b>mb){a-=b-mb;b=mb}S.a=Math.max(0,a);S.b=Math.min(mb,b);cv._rr()};   // the right edge may go past the latest bar (empty space ahead)
   cv._zsave=save;
   if(!cv._zh){cv._zh=1;const ptr=new Map();let drag=null,pin=null;
     cv.style.touchAction='pan-y';
     cv.addEventListener('wheel',e=>{const S=cv._zs,m=cv._map;if(!S||!m)return;e.preventDefault();const n=S.rows.length,r=cv.getBoundingClientRect(),frac=Math.max(0,Math.min(1,(e.clientX-r.left-m.L)/(m.w-m.L-m.R)));
-      if(Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.shiftKey){const wd=S.b-S.a,sh=(e.deltaX||e.deltaY)/(m.w-m.L-m.R)*wd;S.a=Math.max(0,Math.min(n-wd,S.a+sh));S.b=S.a+wd;cv._rr()}
+      if(Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.shiftKey){const wd=S.b-S.a,sh=(e.deltaX||e.deltaY)/(m.w-m.L-m.R)*wd;S.a=Math.max(0,Math.min(n-wd+Math.floor(wd*.75),S.a+sh));S.b=S.a+wd;cv._rr()}
       else cv._zoom(e.deltaY>0?1.18:.85,frac)},{passive:false});
     cv.addEventListener('pointerdown',e=>{const S=cv._zs;if(!S)return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch(x){}
       if(ptr.size===2){const p=[...ptr.values()];pin={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),a:S.a,b:S.b};drag=null;return}
@@ -351,8 +354,8 @@ function priceChart(cv,rows,opt){
           ['p1','p2','p3'].forEach((k,i)=>{const o=drag.orig[i];if(o)sel[k]={x:o.x+dx,y:lg?o.y*pt.y/drag.start.y:o.y+(pt.y-drag.start.y)}});drag.changed=1}
         cv._rr();return}
       if(drag&&drag.axis==='y'&&e.buttons!==0){const f=Math.exp((e.clientY-drag.y0)/160);if(S.opt.log&&drag.lo>0){const A=Math.log(drag.lo),Bb=Math.log(drag.hi),c=(A+Bb)/2,hw=(Bb-A)/2*f;S.yr=[Math.exp(c-hw),Math.exp(c+hw)]}else{const c=(drag.lo+drag.hi)/2,hw=(drag.hi-drag.lo)/2*f;S.yr=[c-hw,c+hw]}cv._rr();return}
-      if(drag&&drag.axis==='x'&&e.buttons!==0){const n=S.rows.length,wd0=drag.b-drag.a,nw=Math.max(Math.min(20,n),Math.min(n,wd0*Math.exp(-(e.clientX-drag.x0)/160)));let b=drag.b,a=b-nw;if(a<0){a=0;b=nw}S.a=a;S.b=b;cv._rr();return}
-      if(drag&&(window._ptool||'cur')==='cur'&&e.buttons!==0){cv._dragging=drag.moved||Math.abs(e.clientX-drag.x)>3;const dx=e.clientX-drag.x;if(Math.abs(dx)>3)drag.moved=true;if(drag.moved){const n=S.rows.length,wd=drag.b-drag.a;let a=drag.a-dx/(m.w-m.L-m.R)*wd;a=Math.max(0,Math.min(n-wd,a));S.a=a;S.b=a+wd;cv._rr()}return}
+      if(drag&&drag.axis==='x'&&e.buttons!==0){const n=S.rows.length,wd0=drag.b-drag.a,nw=Math.max(Math.min(20,n),Math.min(n,wd0*Math.exp(-(e.clientX-drag.x0)/160)));let b=Math.min(drag.b,n+Math.floor(nw*.75)),a=b-nw;if(a<0){a=0;b=nw}S.a=a;S.b=b;cv._rr();return}
+      if(drag&&(window._ptool||'cur')==='cur'&&e.buttons!==0){cv._dragging=drag.moved||Math.abs(e.clientX-drag.x)>3;const dx=e.clientX-drag.x;if(Math.abs(dx)>3)drag.moved=true;if(drag.moved){const n=S.rows.length,wd=drag.b-drag.a;let a=drag.a-dx/(m.w-m.L-m.R)*wd;a=Math.max(0,Math.min(n-wd+Math.floor(wd*.75),a));S.a=a;S.b=a+wd;cv._rr()}return}
       if(DRAW[window._ptool||'cur']){S.cur=cv._toData(e);cv._rr()}});
     cv.addEventListener('pointerup',e=>{const S=cv._zs;ptr.delete(e.pointerId);if(pin){if(ptr.size<2)pin=null;return}
       cv._dragging=false;if(!S||!drag)return;const d=drag;drag=null;if(d.changed)cv._zsave();if(d.moved)return;
