@@ -1335,3 +1335,9 @@ table.sht tr.shh td.l{white-space:normal;max-width:460px}
 .cnav button{width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--b);background:var(--p);color:var(--t);box-shadow:0 1px 4px rgba(0,0,0,.12);cursor:pointer;user-select:none;touch-action:none}
 .cnav button:hover{background:var(--hv)}.cnav button:active{transform:scale(.94)}
 .cnav button svg{width:16px;height:16px}
+
+/* mutual fund table: fund name stays in view while the many return columns scroll sideways */
+table.peer.mfu th:first-child,table.peer.mfu td:first-child{position:sticky;left:0;z-index:3;background:var(--p);white-space:normal;min-width:230px;max-width:290px;box-shadow:1px 0 0 var(--b)}
+table.peer.mfu th:first-child{z-index:4}
+table.peer.mfu tr:nth-child(even) td:first-child{background-image:linear-gradient(var(--zb),var(--zb));background-color:var(--p)}
+table.peer.mfu tr.row:hover td{background:var(--hv);background-image:none}
