@@ -998,10 +998,10 @@ RV.parseReply=t=>{t=String(t||'');let m=/```(?:json)?\s*([\s\S]*?)```/.exec(t);l
 
 // ===== Portfolio review: screen (opens from the Portfolio page) =====
 async function rvOpen(ctx){
-  const old=document.getElementById('rvm');if(old)old.remove();
-  const ov=document.createElement('div');ov.id='rvm';ov.className='rvm';document.body.appendChild(ov);
+  const inline=!!ctx.mount;let ov;
+  if(inline){ov=ctx.mount}else{const old=document.getElementById('rvm');if(old)old.remove();ov=document.createElement('div');ov.id='rvm';ov.className='rvm';document.body.appendChild(ov)}
   const st={src:ctx.holdings&&ctx.holdings.length?'pf':'up',rows:[],book:null,holder:'',busy:false,msg:'',loaded:false};
-  const close=()=>{ov.remove();document.removeEventListener('keydown',kd)},kd=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',kd);
+  const close=()=>{ov.remove();document.removeEventListener('keydown',kd)},kd=e=>{if(e.key==='Escape')close()};if(!inline)document.addEventListener('keydown',kd);
   const U=(D.uni||[]).map(u=>({symbol:u.symbol,company:u.company||''})),ETL=Object.values(ctx.ETm||{}).map(r=>({symbol:r.s,company:r.n||''}));
   let IM=null;const capOf=s=>{if(!IM)return '';if((IM.nifty50||[]).includes(s))return 'Large';if((IM.midcap150||[]).includes(s))return 'Mid';if((IM.smallcap250||[]).includes(s)||(IM.smallcap500||[]).includes(s)||(IM.microcap250||[]).includes(s))return 'Small';return ''};
   const num=v=>{const x=parseFloat(v);return isFinite(x)?x:null};
@@ -1068,13 +1068,13 @@ async function rvOpen(ctx){
         <td style="text-align:left"><b>${esc(r.name)}</b>${r.sym?` <a class="link" href="#/stock/${encodeURIComponent(r.sym)}" target="_blank" style="font-size:11px">${esc(r.sym)}</a>`:r.etf?' <span class="mut" style="font-size:11px">ETF</span>':' <span class="neg" style="font-size:11px">not in our data</span>'}<div class="mut rvf">${esc(r.keep?r.keep+' (kept as in your file)':r.facts)}</div>${r.why.length?`<div class="rvw">Check: ${esc(r.why.join('; '))}</div>`:''}</td>
         <td style="font-size:12px">${esc(r.sector||'')}<br><span class="mut">${esc(r.cat||'')}</span></td><td class="num">${r.w==null?'–':RV.wtTxt(r.w)}<div class="mut" style="font-size:11px">${r.price!=null?'₹'+T.fmt(r.price,2):''}</div></td>
         <td><input class="rvc" list="rvcl" value="${esc(r.c||'')}"></td><td><textarea class="rvl" rows="3">${esc(r.l||'')}</textarea></td></tr>`).join('')}</tbody></table><datalist id="rvcl">${cm.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>`:'';
-    ov.innerHTML=`<div class="rvcard"><div class="rvhd"><h3 style="margin:0">Portfolio review <span class="tag">comments and rationale</span></h3><button id="rvx" title="Close">✕</button></div><div class="rvbody">
+    ov.innerHTML=`<div class="rvcard${inline?' rvpage':''}">${inline?'':'<div class="rvhd"><h3 style="margin:0">Portfolio review <span class="tag">comments and rationale</span></h3><button id="rvx" title="Close">✕</button></div>'}<div class="rvbody">
       <div class="seg rvseg">${ctx.holdings&&ctx.holdings.length?seg('pf','This portfolio'+(ctx.pname?': '+esc(ctx.pname):'')):''}${seg('up','Upload Excel')}${seg('tx','Type names')}</div>
       ${st.src==='up'?`<div class="rvin"><input type="file" id="rvfile" accept=".xlsx"><p class="mut" style="margin:6px 0 0;font-size:12px">Your file stays in this browser; nothing is uploaded. It needs your usual stock sheet (header row with "Name of Stock") with the name and quantity of each holding. Sector and category come from our database and the price is the previous day's close (not a live price), written into your sheet; the Sector and Category tables are rebuilt and Comments and Rationale are filled in, in the same layout.</p></div>`:''}
       ${st.src==='tx'?`<div class="rvin"><textarea id="rvtx" rows="6" placeholder="One per line: name or symbol, quantity (optional)&#10;Infosys, 100&#10;HDFC Bank, 250"></textarea><input id="rvhold" placeholder="Holder name (optional)" value="${esc(st.holder)}" style="margin-top:6px"><button id="rvgo" class="primary" style="margin-top:6px">Load data</button></div>`:''}
-      ${st.src==='pf'?`<div class="rvin"><input id="rvhold" placeholder="Holder name (optional)" value="${esc(st.holder)}"><button id="rvgo" class="primary" style="margin-left:6px">Load data</button><p class="mut" style="margin:6px 0 0;font-size:12px">Uses the holdings, quantities and current prices saved in this portfolio. Mutual funds are left out; this sheet is for stocks and ETFs.</p></div>`:''}
+      ${st.src==='pf'?`<div class="rvin"><input id="rvhold" placeholder="Holder name (optional)" value="${esc(st.holder)}"><button id="rvgo" class="primary" style="margin-left:6px">Load data</button><p class="mut" style="margin:6px 0 0;font-size:12px">Uses the holdings and quantities saved in the portfolio you have selected on the Testing tab, priced at the previous day's close. Mutual funds are left out; this sheet is for stocks and ETFs.</p></div>`:''}
       ${st.msg?`<p class="${st.busy||/^Filled/.test(st.msg)?'mut':'neg'}" style="margin:8px 0">${esc(st.msg)}</p>`:''}${body}</div></div>`;
-    ov.querySelector('#rvx').onclick=close;ov.onmousedown=e=>{if(e.target===ov)close()};
+    if(!inline){ov.querySelector('#rvx').onclick=close;ov.onmousedown=e=>{if(e.target===ov)close()}}
     ov.querySelectorAll('.rvseg button').forEach(b=>b.onclick=()=>{st.src=b.dataset.src;st.rows=[];st.loaded=false;st.book=null;st.msg='';paint()});
     const fi=ov.querySelector('#rvfile');if(fi)fi.onchange=()=>fi.files[0]&&readFile(fi.files[0]);
     const go=ov.querySelector('#rvgo');if(go)go.onclick=()=>{st.holder=(ov.querySelector('#rvhold').value||'').trim();const raw=st.src==='pf'?fromPf():fromText(ov.querySelector('#rvtx').value);if(!raw.length){st.msg='Nothing to load: add at least one holding.';paint();return}st.book=null;build(raw)};
@@ -1163,12 +1163,14 @@ async function portfolioPage(selId){
   }
   const names=S.list.map(x=>x.name);
   view.innerHTML=`<h2 style="margin:4px 0 2px">Portfolios</h2><p class="mut" style="margin:0 0 14px">Shared portfolios with return, CAGR and IRR. Every approved user sees and can change the same portfolios; the public cannot see them.</p>
-  <div style="margin:0 0 12px"><button id="pfrvb" class="primary" style="padding:7px 16px" title="Draft the Comments and Rationale columns for a client stock sheet">Portfolio review (comments and rationale)</button></div>
+  <div class="seg" id="pftabs" style="margin:0 0 14px;justify-self:start"><button type="button" data-t="t" class="${window._pftab==='r'?'':'on'}">Testing</button><button type="button" data-t="r" class="${window._pftab==='r'?'on':''}">Portfolio Review</button></div>
+  <div id="pftestw"${window._pftab==='r'?' hidden':''}>
   <div id="pfcards" class="pfcards"></div>
   ${S.cur?`<div style="display:flex;flex-wrap:wrap;gap:14px 18px;align-items:flex-start;margin-top:12px"><div id="pftiles" style="flex:1 1 520px;min-width:0"></div>${canEdit()?'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;margin-left:auto"><button id="pfaddb" class="primary" style="padding:7px 18px">+ Add holding</button><span id="pflast" class="mut" style="font-size:12px"></span></div>':''}</div>`:''}
   ${canEdit()&&legacy.length?`<div class="card" style="margin-top:10px;padding:8px 12px"><p style="margin:0;font-size:13px">You have ${legacy.length} holding${legacy.length>1?'s':''} saved only on this device from before. <button id="pfimp" style="font-size:12px">Move them into a shared portfolio</button></p></div>`:''}
   <datalist id="pfl">${(D.uni||[]).map(u=>`<option value="${esc(u.symbol)}">${esc(u.company||'')}</option>`).join('')}</datalist>
-  <p id="pferr" class="neg" style="margin:8px 0 0;font-size:13px"></p><div id="pfout" style="margin-top:6px"></div>`;
+  <p id="pferr" class="neg" style="margin:8px 0 0;font-size:13px"></p><div id="pfout" style="margin-top:6px"></div></div>
+  <div id="pfrvw"${window._pftab==='r'?'':' hidden'}></div>`;
   if(!document.getElementById('pfcss')){const st=document.createElement('style');st.id='pfcss';st.textContent='.pfcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.pfc{background:var(--p);border:1px solid var(--b);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:92px;display:flex;flex-direction:column;gap:2px}.pfc:hover{border-color:var(--g,#0f6e4a)}.pfc.on{border:2px solid var(--g,#0f6e4a);padding:11px 13px;box-shadow:0 1px 6px rgba(0,0,0,.06)}.pfc.new{align-items:center;justify-content:center;border-style:dashed;font-weight:700;color:var(--g,#0f6e4a)}.pfn{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:600;font-size:14px}.pfn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pfpen{border:0;background:transparent;cursor:pointer;font-size:15px;padding:0 2px;color:var(--m)}.pfv{font-size:20px;font-weight:700}.pfr{font-size:13px;font-weight:600}.pfm{font-size:11px;color:var(--m);margin-top:auto}';document.head.appendChild(st)}
   const mk=async(name,holdings)=>{const out=await pfApi('POST','',{name,holdings:holdings||[]},true);return out&&out[0]&&out[0].id};
   const newP=async()=>{const n=(prompt('Name for the new portfolio (shared with every approved user):')||'').trim();if(!n)return;if(names.some(x=>x.toLowerCase()===n.toLowerCase())){err('A portfolio with that name already exists.');return}try{const id=await mk(n);go(id)}catch(e){err(msg(e))}};
@@ -1224,7 +1226,10 @@ async function portfolioPage(selId){
     $('#pfs').focus();
   };
   const ab=$('#pfaddb');if(ab)ab.onclick=openAdd;
-  const rvb=$('#pfrvb');if(rvb)rvb.onclick=()=>rvOpen({holdings:(S.cur&&S.cur.holdings)||[],pname:S.cur&&S.cur.name,ETm,MFm,nm,priceOf});
+  const rvMount=()=>{const w=$('#pfrvw');if(w&&!w.dataset.on){w.dataset.on='1';rvOpen({mount:w,get holdings(){return (S.cur&&S.cur.holdings)||[]},get pname(){return S.cur&&S.cur.name},ETm,MFm,nm,priceOf})}};
+  const showTab=t=>{window._pftab=t;const tw=$('#pftestw'),rw=$('#pfrvw');if(tw)tw.hidden=t==='r';if(rw)rw.hidden=t!=='r';document.querySelectorAll('#pftabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='r')rvMount()};
+  document.querySelectorAll('#pftabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+  if(window._pftab==='r')rvMount();
   calc();
 }
 // "Portfolio" button in the header, to the left of the search box
