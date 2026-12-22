@@ -4059,6 +4059,14 @@ const SCF=[
  ['lq','Liquid stock',0,'CAN SLIM',['liquid stock']],
  ['inst','FII DII holding',1,'CAN SLIM',['institutional holding','fii dii holding']],
  ['instd','FII DII holding change',1,'CAN SLIM',['institutional holding change','fii dii holding change']],
+ ['e0','EPS latest quarter',2,'EPS by quarter',['eps latest quarter','latest quarter eps','eps current quarter']],
+ ['e1','EPS 1 quarter back',2,'EPS by quarter',['eps 1 quarter back']],
+ ['e2','EPS 2 quarters back',2,'EPS by quarter',['eps 2 quarters back']],
+ ['e3','EPS 3 quarters back',2,'EPS by quarter',['eps 3 quarters back']],
+ ['e4','EPS 4 quarters back',2,'EPS by quarter',['eps 4 quarters back','eps same quarter last year']],
+ ['e5','EPS 5 quarters back',2,'EPS by quarter',['eps 5 quarters back']],
+ ['e6','EPS 6 quarters back',2,'EPS by quarter',['eps 6 quarters back']],
+ ['e7','EPS 7 quarters back',2,'EPS by quarter',['eps 7 quarters back']],
  ['ind','Industry',0,'Text',['industry','sector'],'s'],
  ['cap','Cap class',0,'Text',['market cap class','cap class','cap size'],'s']];
 const SCK={};SCF.forEach(f=>SCK[f[0]]=f);
@@ -4148,7 +4156,8 @@ const SX_PRE=[
  ['Value Picks','Undervalued, good fundamentals',[['pe','<','18'],['pb','<','2.5'],['roe','>','12']]],
  ['Growth at Fair Price','Growth + reasonable valuation',[['ng','>','15'],['rg','>','10'],['pe','>','0'],['pe','<','30']]],
  ['Momentum Leaders','Rising and above 200 DMA',[['r1m','>','5'],['r1y','>','15'],['a200','=','1']]],
- ['CAN SLIM','O\'Neil: earnings growth + leadership',[['cq','>','25'],['ae3','>','25'],['aem','>','0'],['roec','>','17'],['nh','>','-15'],['vs','>','1'],['ud','>','1'],['rsr','>=','80'],['lq','=','1']]]];
+ ['CAN SLIM','O\'Neil: earnings growth + leadership',[['cq','>','25'],['ae3','>','25'],['aem','>','0'],['roec','>','17'],['nh','>','-15'],['vs','>','1'],['ud','>','1'],['rsr','>=','80'],['lq','=','1']]],
+ ['EPS Growth Scan','EPS growth speeding up, 8 quarters rising',[['cq','>','','cq1'],['e0','>','','e4'],['e0','>','','e1'],['e1','>','','e2'],['e2','>','','e3'],['e3','>','','e4'],['e4','>','','e5'],['e5','>','','e6'],['e6','>','','e7']]]];
 async function screener(){
   view.innerHTML='<div class="skel" style="height:120px"></div><div class="skel" style="height:420px;margin-top:14px"></div>';
   if(!SCQ){SCQ={mode:'f',logic:'AND',f:SX_PRE[0][2].map(x=>({k:x[0],op:x[1],v:x[2]})),preset:SX_PRE[0][0],q:'',u:'all',sort:{k:'roe',d:-1},page:1,ran:false,dist:'roe'};
@@ -4171,7 +4180,8 @@ async function screener(){
       rsi:T.num(r.rsi14),a200:x.a200,idx:x.idx||((D.uni.find(u=>u.symbol===s)||{}).index)||'nifty500',up:fup[s]!=null?fup[s]:dcfUp,
       dp:o.dp!=null?o.dp:null,score:o.score!=null?o.score:null,bias:o.bias||'',cap:capOf(mc),
       cq:cz.cq??null,pb:cz.pb||0,roec:cz.roec??null,lq:cz.lq??null,ud:cz.ud??null,aem:cz.aem??null,cq1:cz.cq1??null,cs:cz.cs??null,ae3:cz.ae3??null,nh:cz.nh??null,vs:cz.vs??null,rsr:cz.rsr??null,inst:cz.inst??null,instd:cz.instd??null,
-      rs1w:rv[0]!=null?rv[0]:null,rs3m:rv[1]!=null?rv[1]:null,rs6m:rv[2]!=null?rv[2]:null,rs1y:rv[3]!=null?rv[3]:null}});
+      rs1w:rv[0]!=null?rv[0]:null,rs3m:rv[1]!=null?rv[1]:null,rs6m:rv[2]!=null?rv[2]:null,rs1y:rv[3]!=null?rv[3]:null,
+      e0:(cz.eq||[])[0]??null,e1:(cz.eq||[])[1]??null,e2:(cz.eq||[])[2]??null,e3:(cz.eq||[])[3]??null,e4:(cz.eq||[])[4]??null,e5:(cz.eq||[])[5]??null,e6:(cz.eq||[])[6]??null,e7:(cz.eq||[])[7]??null}});
   const UNI=[['all','All stocks'],['nifty50','Nifty 50'],['midcap150','Midcap 150'],['smallcap250','Smallcap 250'],['smallcap500','Smallcap 500'],['microcap250','Microcap 250']].filter(x=>x[0]==='all'||(mem&&mem[x[0]]&&mem[x[0]].length));
   const memSet={};UNI.forEach(([k])=>{if(k!=='all')memSet[k]=new Set(mem[k])});
   const inds=[...new Set(rows.map(r=>r.ind).filter(Boolean))].sort();
@@ -4179,8 +4189,8 @@ async function screener(){
   const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
   const nn=v=>v!=null&&typeof v==='number'&&isFinite(v);
   const TXT=new Set(['ind','cap','bias']);
-  const LBL={s:'Symbol',n:'Company',cap:'Cap',mc:'Mkt cap ₹cr',px:'Price ₹',pe:'P/E',pb:'P/B',ev:'EV/EBITDA',roe:'ROE %',roce:'ROCE %',de:'D/E',rg:'Rev growth %',ng:'Profit growth %',nm:'Net margin %',r1m:'1M %',r1y:'1Y %',up:'Upside %',dp:'Deliv %',score:'OF score',rsi:'RSI',bias:'OF bias',ind:'Industry',a200:'>200 DMA',rs1w:'RS 1W',rs3m:'RS 3M',rs6m:'RS 6M',rs1y:'RS 1Y',cq:'Qtr EPS %',cq1:'Prev qtr EPS %',cs:'Qtr sales %',ae3:'3Y EPS %',aem:'Weakest yr EPS %',roec:'ROE confirmed %',lq:'Liquid',ud:'Up/down vol',nh:'From 52W high %',vs:'Vol x 50D',rsr:'RS rating',inst:'FII+DII %',instd:'FII+DII chg'};
-  const dec={mc:0,px:1,pe:1,pb:2,roe:1,roce:1,de:2,rg:1,ng:1,nm:1,ev:1,r1m:1,r1y:1,up:0,dp:0,score:0,rsi:0,rs1w:1,rs3m:1,rs6m:1,rs1y:1,roec:1,lq:0,cq:0,cq1:0,cs:0,ae3:0,aem:0,ud:2,nh:1,vs:2,rsr:0,inst:1,instd:1};
+  const LBL={s:'Symbol',n:'Company',cap:'Cap',mc:'Mkt cap ₹cr',px:'Price ₹',pe:'P/E',pb:'P/B',ev:'EV/EBITDA',roe:'ROE %',roce:'ROCE %',de:'D/E',rg:'Rev growth %',ng:'Profit growth %',nm:'Net margin %',r1m:'1M %',r1y:'1Y %',up:'Upside %',dp:'Deliv %',score:'OF score',rsi:'RSI',bias:'OF bias',ind:'Industry',a200:'>200 DMA',rs1w:'RS 1W',rs3m:'RS 3M',rs6m:'RS 6M',rs1y:'RS 1Y',cq:'Qtr EPS %',cq1:'Prev qtr EPS %',cs:'Qtr sales %',ae3:'3Y EPS %',aem:'Weakest yr EPS %',roec:'ROE confirmed %',lq:'Liquid',ud:'Up/down vol',nh:'From 52W high %',vs:'Vol x 50D',rsr:'RS rating',inst:'FII+DII %',instd:'FII+DII chg',e0:'EPS now',e1:'EPS 1Q ago',e2:'EPS 2Q ago',e3:'EPS 3Q ago',e4:'EPS 4Q ago',e5:'EPS 5Q ago',e6:'EPS 6Q ago',e7:'EPS 7Q ago'};
+  const dec={mc:0,px:1,pe:1,pb:2,roe:1,roce:1,de:2,rg:1,ng:1,nm:1,ev:1,r1m:1,r1y:1,up:0,dp:0,score:0,rsi:0,rs1w:1,rs3m:1,rs6m:1,rs1y:1,roec:1,lq:0,cq:0,cq1:0,cs:0,ae3:0,aem:0,ud:2,nh:1,vs:2,rsr:0,inst:1,instd:1,e0:2,e1:2,e2:2,e3:2,e4:2,e5:2,e6:2,e7:2};
   const SIGN=new Set(['r1m','r1y','up','rs1w','rs3m','rs6m','rs1y','rg','ng','cq','cq1','cs','ae3','aem','nh','instd']);
   const UNIT={mc:'₹ cr',roe:'%',roce:'%',nm:'%',rg:'%',ng:'%',r1m:'%',r1y:'%',up:'%',dp:'%',rs1w:'%',rs3m:'%',rs6m:'%',rs1y:'%',cq:'%',cq1:'%',cs:'%',ae3:'%',aem:'%',roec:'%',nh:'%',inst:'%',instd:'%'};
   const OPS=['>','<','>=','<=','=','!='],TOPS=[['=','is'],['!=','is not'],['contains','contains']];
@@ -4189,13 +4199,14 @@ async function screener(){
   const qFromF=()=>SCQ.f.map(r=>{const f=SCK[r.k];if(!f)return null;
     if(r.k==='a200')return f[1];
     if(TXT.has(r.k)){const v=String(r.v||'').trim().replace(/"/g,'');return v?`${f[1]} ${r.op==='contains'?'contains':r.op} "${v}"`:null}
+    if(r.vk&&SCK[r.vk]&&!TXT.has(r.vk))return `${f[1]} ${r.op} ${SCK[r.vk][1]}`;   // compare with another field, like "EPS latest quarter > EPS 1 quarter back"
     const v=String(r.v).trim();if(v===''||isNaN(+v))return null;return `${f[1]} ${r.op} ${v}`}).filter(Boolean).join(' '+SCQ.logic+'\n');
-  const optsF=sel=>[...new Set(SCF.map(x=>x[3]))].map(g=>`<optgroup label="${g}">${SCF.filter(x=>x[3]===g).map(x=>`<option value="${x[0]}"${x[0]===sel?' selected':''}>${esc(x[1])}</option>`).join('')}</optgroup>`).join('');
+  const optsF=(sel,numOnly)=>[...new Set(SCF.filter(x=>!numOnly||!TXT.has(x[0])).map(x=>x[3]))].map(g=>`<optgroup label="${g}">${SCF.filter(x=>x[3]===g&&(!numOnly||!TXT.has(x[0]))).map(x=>`<option value="${x[0]}"${x[0]===sel?' selected':''}>${esc(x[1])}</option>`).join('')}</optgroup>`).join('');
   const rowHtml=(r,i)=>{const t=TXT.has(r.k),a=r.k==='a200';
     const lst=r.k==='ind'?inds:r.k==='cap'?['Large cap','Mid cap','Small cap','Micro cap']:r.k==='bias'?['bullish','bearish','neutral']:[];
     return `<div class="sxfr" data-i="${i}"><select class="sxf" data-a="k">${optsF(r.k)}</select>
       ${a?'<span class="sxfix">is above</span>':`<select class="sxo" data-a="op">${(t?TOPS:OPS.map(o=>[o,o])).map(([o,l])=>`<option value="${o}"${r.op===o?' selected':''}>${l}</option>`).join('')}</select>`}
-      ${a?'<span class="sxfix mut">the 200-day average</span>':`<span class="sxv"><input data-a="v" value="${esc(String(r.v??''))}" ${t?`list="sxl${i}" placeholder="value"`:'inputmode="decimal" placeholder="0"'}>${UNIT[r.k]?`<em>${UNIT[r.k]}</em>`:''}${lst.length?`<datalist id="sxl${i}">${lst.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`:''}</span>`}
+      ${a?'<span class="sxfix mut">the 200-day average</span>':(r.vk&&SCK[r.vk]&&!t)?`<span class="sxv"><select class="sxvk" data-a="vk"><option value="">A number instead…</option>${optsF(r.vk,true)}</select></span>`:`<span class="sxv"><input data-a="v" value="${esc(String(r.v??''))}" ${t?`list="sxl${i}" placeholder="value"`:'inputmode="decimal" placeholder="0"'}>${UNIT[r.k]?`<em>${UNIT[r.k]}</em>`:''}${lst.length?`<datalist id="sxl${i}">${lst.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`:''}${t?'':'<button class="sxtog" data-a="tog" title="Compare with another field instead of a number">ƒ</button>'}</span>`}
       <button class="sxdel" data-a="del" title="Remove filter" aria-label="Remove filter">&#128465;</button></div>`};
   const savedHtml=()=>{const a=lsGet('tl_screens');return a.length?`<div class="sxsv"><h4>Your screens</h4><div class="sqcards">${a.map((x,i)=>`<div class="sqcard" data-q="${esc(x.q)}"><button class="sqdel" data-del="${i}" title="Delete" aria-label="Delete">×</button><b>${esc(x.n)}</b><span>${esc(x.q.replace(/\s+/g,' ').slice(0,60))}</span></div>`).join('')}</div></div>`:''};
   const shell=()=>{
@@ -4225,7 +4236,7 @@ async function screener(){
      <p class="mut" style="font-size:12px;margin-top:10px">End-of-day data. Fair value upside uses the saved DCF (non-financials) or the P/B–ROE model (financials). Delivery % and order flow score come from the latest order flow run.</p></div>`;
     bind();refreshCnt();
   };
-  const refreshCnt=()=>{const c=$('#sx-cnt');if(c){const n=SCQ.f.filter(r=>r.k==='a200'||String(r.v??'').trim()!=='').length;c.textContent=n+' condition'+(n===1?'':'s')}};
+  const refreshCnt=()=>{const c=$('#sx-cnt');if(c){const n=SCQ.f.filter(r=>r.k==='a200'||r.vk||String(r.v??'').trim()!=='').length;c.textContent=n+' condition'+(n===1?'':'s')}};
   const curQuery=()=>SCQ.mode==='f'?qFromF():($('#sx-q')?$('#sx-q').value:SCQ.q);
   const persist=()=>lsSet('tl_scq',{q:SCQ.q,u:SCQ.u,f:SCQ.f,logic:SCQ.logic,mode:SCQ.mode,preset:SCQ.preset});
   const run=()=>{
@@ -4268,7 +4279,7 @@ async function screener(){
     const all=hit.slice().sort((a,b)=>{const x=a[k],y=b[k];if((x==null||x==='')&&(y==null||y===''))return 0;if(x==null||x==='')return 1;if(y==null||y==='')return -1;return (x>y?1:x<y?-1:0)*d});
     const pages=Math.max(1,Math.ceil(all.length/PERPAGE));if(SCQ.page>pages)SCQ.page=pages;
     const sh=all.slice((SCQ.page-1)*PERPAGE,SCQ.page*PERPAGE);
-    const BASEC=['px','roe','pe','rg','r1y'],extra=SCQ.used.filter(c=>!BASEC.includes(c)&&c!=='ind'&&c!=='cap'&&c!=='bias').slice(0,2),cs=SCQ.preset==='CAN SLIM'?['px','cq','ae3','nh','rsr']:BASEC.concat(extra);
+    const BASEC=['px','roe','pe','rg','r1y'],extra=SCQ.used.filter(c=>!BASEC.includes(c)&&c!=='ind'&&c!=='cap'&&c!=='bias').slice(0,2),cs=SCQ.preset==='CAN SLIM'?['px','cq','ae3','nh','rsr']:SCQ.preset==='EPS Growth Scan'?['px','cq','cq1','e0','e1','e2','e3','e4','e5','e6','e7']:BASEC.concat(extra);
     const cell=(r,c)=>{const v=r[c];if(c==='a200')return `<td class="num">${v==null?'–':v?'Yes':'No'}</td>`;
       return `<td class="num ${SIGN.has(c)?cls(v):''}">${nn(v)?(SIGN.has(c)&&v>0?'+':'')+T.fmt(v,dec[c]??1):'–'}</td>`};
     const pg=[];for(let i=1;i<=pages;i++){if(i===1||i===pages||Math.abs(i-SCQ.page)<=1)pg.push(i);else if(pg[pg.length-1]!=='…')pg.push('…')}
@@ -4296,17 +4307,18 @@ async function screener(){
     root.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}else if(e.key==='Enter'&&e.target.matches('.sxv input')){e.preventDefault();run()}};
     $('#sx-u').onchange=()=>{if(SCQ.ran)run()};
     $('#sx-reset').onclick=()=>{SCQ.f=[];SCQ.q='';SCQ.preset='';SCQ.logic='AND';SCQ.mode='f';SCQ.u='all';persist();shell();run()};
-    root.querySelectorAll('.sxpc').forEach(b=>b.onclick=()=>{const p=SX_PRE.find(x=>x[0]===b.dataset.p);SCQ.mode='f';SCQ.logic='AND';SCQ.f=p[2].map(x=>({k:x[0],op:x[1],v:x[2]}));SCQ.preset=p[0];if(p[0]==='CAN SLIM')SCQ.sort={k:'rsr',d:-1};shell();run()});
+    root.querySelectorAll('.sxpc').forEach(b=>b.onclick=()=>{const p=SX_PRE.find(x=>x[0]===b.dataset.p);SCQ.mode='f';SCQ.logic='AND';SCQ.f=p[2].map(x=>({k:x[0],op:x[1],v:x[2],vk:x[3]||''}));SCQ.preset=p[0];if(p[0]==='CAN SLIM')SCQ.sort={k:'rsr',d:-1};else if(p[0]==='EPS Growth Scan')SCQ.sort={k:'cq',d:-1};shell();run()});
     root.querySelectorAll('.sxtabs:not(.sm) [data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m===SCQ.mode)return;
       if(m==='q'){SCQ.q=qFromF()||SCQ.q}SCQ.mode=m;shell()});
     root.querySelectorAll('[data-lg]').forEach(b=>b.onclick=()=>{SCQ.logic=b.dataset.lg;SCQ.preset='';shell()});
     $('#sx-add').onclick=()=>{SCQ.f.push({k:'roe',op:'>',v:''});SCQ.preset='';redrawRows();const l=$('#sx-rows .sxfr:last-child .sxv input');if(l)l.focus()};
     const rowsEl=$('#sx-rows');
     rowsEl.onchange=e=>{const row=e.target.closest('.sxfr');if(!row)return;const i=+row.dataset.i,a=e.target.dataset.a,r=SCQ.f[i];
-      if(a==='k'){const wasT=TXT.has(r.k);r.k=e.target.value;r.op=TXT.has(r.k)?'=':'>';if(wasT||TXT.has(r.k))r.v='';SCQ.preset='';redrawRows()}
+      if(a==='k'){const wasT=TXT.has(r.k);r.k=e.target.value;r.op=TXT.has(r.k)?'=':'>';if(wasT||TXT.has(r.k)){r.v='';r.vk=''}SCQ.preset='';redrawRows()}
+      else if(a==='vk'){r.vk=e.target.value;if(!r.vk)r.v='';SCQ.preset='';redrawRows()}
       else if(a==='op'){r.op=e.target.value;SCQ.preset=''}};
     rowsEl.oninput=e=>{if(e.target.dataset.a==='v'){const r=SCQ.f[+e.target.closest('.sxfr').dataset.i];r.v=e.target.value;SCQ.preset='';refreshCnt()}};
-    rowsEl.onclick=e=>{const b=e.target.closest('[data-a="del"]');if(!b)return;SCQ.f.splice(+b.closest('.sxfr').dataset.i,1);SCQ.preset='';redrawRows()};
+    rowsEl.onclick=e=>{const tg=e.target.closest('[data-a="tog"]');if(tg){const r=SCQ.f[+tg.closest('.sxfr').dataset.i],o=SCF.find(f=>!TXT.has(f[0])&&f[0]!==r.k&&SCK[r.k]&&f[3]===SCK[r.k][3])||SCF.find(f=>!TXT.has(f[0])&&f[0]!==r.k);r.vk=o?o[0]:'';SCQ.preset='';redrawRows();return}const b=e.target.closest('[data-a="del"]');if(!b)return;SCQ.f.splice(+b.closest('.sxfr').dataset.i,1);SCQ.preset='';redrawRows()};
     $('#sx-save').onclick=()=>{const q=curQuery().trim(),err=$('#sx-err');if(!q){err.textContent='Add at least one condition first, then save.';return}
       try{scParse(q)}catch(e){err.textContent=e.message;return}
       const nm=($('#sx-name').value.trim()||q.replace(/\s+/g,' ').slice(0,30)),a=lsGet('tl_screens');a.unshift({n:nm,q});lsSet('tl_screens',a.slice(0,40));err.textContent='';
