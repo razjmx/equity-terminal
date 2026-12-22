@@ -1327,3 +1327,11 @@ table.sht tr.shh td{font-size:12.5px;background:rgba(0,0,0,.02)}
 table.peer td.tl,table.peer td.wrapc{text-align:left}
 table.peer td.wrapc{white-space:normal;min-width:180px;max-width:380px;line-height:1.35}
 table.sht tr.shh td.l{white-space:normal;max-width:460px}
+
+/* zoom, scroll and reset buttons at the bottom middle of the chart */
+.cnav{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);display:flex;gap:6px;opacity:0;transition:opacity .15s;z-index:5;pointer-events:none}
+.tvwrap:hover .cnav,.cnav:focus-within{opacity:1;pointer-events:auto}
+@media(hover:none){.cnav{opacity:1;pointer-events:auto}}
+.cnav button{width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--b);background:var(--p);color:var(--t);box-shadow:0 1px 4px rgba(0,0,0,.12);cursor:pointer;user-select:none;touch-action:none}
+.cnav button:hover{background:var(--hv)}.cnav button:active{transform:scale(.94)}
+.cnav button svg{width:16px;height:16px}
