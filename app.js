@@ -804,8 +804,8 @@ RV.stockRows=sh=>{const R=sh.rows,keys=Object.keys(R).map(Number).sort((a,b)=>a-
   for(const r of keys){for(const c of Object.values(R[r].cells)){if(c.v!=null&&/name of stock/i.test(String(c.v))){hdr=r;break}}if(hdr!=null)break}
   if(hdr==null)return null;
   const H={};Object.entries(R[hdr].cells).forEach(([col,c])=>{const t=String(c.v==null?'':c.v).toLowerCase().replace(/\s+/g,' ').trim();
-    const set=(k,re)=>{if(re.test(t)&&!H[k])H[k]=col};set('name',/name of stock/);set('sector',/^sector/);set('cat',/^category/);set('qty',/^quantity/);set('cost',/purchase cost/);set('price',/current price/);set('k',/^comment/);set('l',/^rationale/)});
-  H.name=H.name||'B';H.sector=H.sector||'D';H.cat=H.cat||'E';H.qty=H.qty||'F';H.k=H.k||'K';H.l=H.l||'L';
+    const set=(k,re)=>{if(re.test(t)&&!H[k])H[k]=col};set('name',/name of stock/);set('sector',/^sector/);set('cat',/^category/);set('qty',/^quantity/);set('cost',/purchase cost/);set('price',/current price/);set('k',/^comment/);set('l',/^rationale/);set('mv',/^market value/);set('alloc',/^allocation/)});
+  H.name=H.name||'B';H.sector=H.sector||'D';H.cat=H.cat||'E';H.qty=H.qty||'F';H.k=H.k||'K';H.l=H.l||'L';H.price=H.price||'H';H.mv=H.mv||'I';H.alloc=H.alloc||'J';
   sh.cols=H;
   const holderRow=keys.find(r=>r>hdr&&R[r].cells[H.name]&&R[r].cells[H.name].v!=null&&String(R[r].cells[H.name].v).trim());
   const holder=holderRow&&!R[holderRow].cells[H.qty]?String(R[holderRow].cells[H.name].v).trim():'';const out=[];
@@ -815,32 +815,72 @@ RV.stockRows=sh=>{const R=sh.rows,keys=Object.keys(R).map(Number).sort((a,b)=>a-
     const num=k=>{const x=H[k]&&c[H[k]]&&c[H[k]].v;return typeof x==='number'?x:(x!=null&&x!==''&&isFinite(+x)?+x:null)},txt=k=>H[k]&&c[H[k]]&&c[H[k]].v!=null?String(c[H[k]].v).trim():'';
     out.push({r,name:b,sector:txt('sector'),cat:txt('cat'),qty:num('qty'),price:num('price'),cost:num('cost'),k:txt('k'),l:txt('l')})}
   return {hdr,holder,rows:out}};
-// ---- fill the Comments and Rationale columns in the user's own file ----
+// ---- fill the user's own file: Sector, Category, Current price, Comments, Rationale, and rebuild the two small tables under the main one ----
 const xfList=xml=>{const m=/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(xml);if(!m)return null;const items=[];m[1].replace(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g,x=>{items.push(x)});return {all:m[0],items}};
-RV.fillBook=async(book,ans)=>{   // ans: sheetName -> {rowNumber:{k,l}}
-  const F=Object.assign({},book.F);let sty=F['xl/styles.xml']?TD.decode(F['xl/styles.xml']):null;const added={};
+const cellOf=(ref,val,st,kind)=>{const s=st!=null?` s="${st}"`:'';
+  if(kind==='f')return `<c r="${ref}"${s}><f>${X(val)}</f></c>`;if(kind==='n')return `<c r="${ref}"${s}><v>${val}</v></c>`;
+  return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${X(val)}</t></is></c>`};
+RV.fillBook=async(book,ans,opt)=>{   // ans: sheetName -> {rowNumber:{k,l,d,e,px}}
+  opt=opt||{};const F=Object.assign({},book.F);let sty=F['xl/styles.xml']?TD.decode(F['xl/styles.xml']):null;const added={};
   const wrapXf=base=>{if(sty==null)return null;if(added[base]!=null)return added[base];const L=xfList(sty);if(!L)return null;
     let x=L.items[base==null?0:+base]||L.items[0];x=x.replace(/<alignment\b[^>]*\/>/,'').replace(/<\/xf>$/,'').replace(/\/>$/,'>');
     x=x.replace(/^<xf\b([^>]*)>/,(m,a)=>'<xf'+a.replace(/\s*applyAlignment="[^"]*"/,'')+' applyAlignment="1">')+'<alignment vertical="top" wrapText="1"/></xf>';
     const idx=L.items.length,all=L.all.replace(/count="\d+"/,`count="${idx+1}"`).replace(/<\/cellXfs>/,x+'</cellXfs>');sty=sty.replace(L.all,all);added[base]=idx;return idx};
-  book.sheets.forEach(sh=>{const A=ans[sh.name];if(!A||!sh.cols)return;let xml=sh.xml;const CK=sh.cols.k,CL=sh.cols.l;
-    const firstRow=Object.keys(A).map(Number).sort((a,b)=>a-b)[0],nameS=sh.rows[firstRow]&&sh.rows[firstRow].cells[sh.cols.name]?sh.rows[firstRow].cells[sh.cols.name].s:null;
-    const exS=col=>{for(const r of Object.keys(A)){const c=sh.rows[r]&&sh.rows[r].cells[col];if(c&&c.s!=null)return c.s}return null};
-    const baseK=exS(CK)!=null?exS(CK):nameS,baseL=exS(CL)!=null?exS(CL):nameS;
-    const sK=wrapXf(baseK),sL=wrapXf(baseL);
-    xml=xml.replace(ROWRE,(m,ra,body)=>{const r=+attr(ra,'r');const a=A[r];if(!a)return m;
-      const cells=[];(body||'').replace(CELLRE,(m2,ca,cb)=>{const ref=attr(ca,'r');cells.push({col:ref.replace(/\d+/,''),xml:m2})});
-      const mk=(col,val,st)=>{const ex=cells.find(c=>c.col===col);const x=`<c r="${col}${r}"${st!=null?` s="${st}"`:''} t="inlineStr"><is><t xml:space="preserve">${X(val)}</t></is></c>`;if(ex)ex.xml=x;else cells.push({col,xml:x})};
-      if(a.k!=null&&a.k!=='')mk(CK,a.k,sK);if(a.l!=null&&a.l!=='')mk(CL,a.l,sL);
-      cells.sort((p,q)=>colN(p.col)-colN(q.col));
-      return `<row${ra.replace(/\s*\bspans="[^"]*"/,'')}>${cells.map(c=>c.xml).join('')}</row>`});
-    // widen the two columns so the text is readable
+  book.sheets.forEach(sh=>{const A=ans[sh.name];if(!A||!sh.cols)return;let xml=sh.xml;const H=sh.cols,CK=H.k,CL=H.l;
+    const stockRowsN=Object.keys(A).map(Number).sort((a,b)=>a-b),firstRow=stockRowsN[0],lastRow=stockRowsN[stockRowsN.length-1];
+    const exS=col=>{for(const r of stockRowsN){const c=sh.rows[r]&&sh.rows[r].cells[col];if(c&&c.s!=null)return c.s}return null};
+    const nameS=sh.rows[firstRow]&&sh.rows[firstRow].cells[H.name]?sh.rows[firstRow].cells[H.name].s:null;
+    const sK=wrapXf(exS(CK)!=null?exS(CK):nameS),sL=wrapXf(exS(CL)!=null?exS(CL):nameS);
+    const sD=exS(H.sector)!=null?exS(H.sector):nameS,sE=exS(H.cat)!=null?exS(H.cat):nameS,sP=exS(H.price)!=null?exS(H.price):null;
+    // row model
+    const m=/<sheetData>([\s\S]*?)<\/sheetData>/.exec(xml);if(!m)return;const model=[];
+    m[1].replace(ROWRE,(m1,ra,body)=>{const cells=[];(body||'').replace(CELLRE,(m2,ca,cb)=>{const ref=attr(ca,'r');cells.push({col:ref.replace(/\d+/,''),xml:m2})});model.push({r:+attr(ra,'r'),a:ra.replace(/\s*\bspans="[^"]*"/,''),cells})});
+    const getRow=n=>{let o=model.find(x=>x.r===n);if(!o){o={r:n,a:` r="${n}"`,cells:[]};model.push(o)}return o};
+    const put=(n,col,val,st,kind)=>{const o=getRow(n),ref=col+n,ex=o.cells.find(c=>c.col===col);const own=ex&&/\bs="/.test(ex.xml)?attr(/<c\b([^>]*?)\/?>/.exec(ex.xml)[1],'s'):st;const x=cellOf(ref,val,own,kind);if(ex)ex.xml=x;else o.cells.push({col,xml:x})};
+    const drop=(n,cols)=>{const o=model.find(x=>x.r===n);if(o)o.cells=o.cells.filter(c=>!cols.includes(c.col))};
+    // 1. stock rows
+    stockRowsN.forEach(r=>{const a=A[r];
+      if(a.d!=null&&a.d!=='')put(r,H.sector,a.d,sD);if(a.e!=null&&a.e!=='')put(r,H.cat,a.e,sE);if(a.px!=null)put(r,H.price,a.px,sP,'n');
+      if(a.k!=null&&a.k!=='')put(r,CK,a.k,sK);if(a.l!=null&&a.l!=='')put(r,CL,a.l,sL)});
+    // 2. the Sector and Category tables under the main table
+    if(opt.tables!==false){
+      const rowsAfter=model.filter(x=>x.r>lastRow).sort((p,q)=>p.r-q.r);const txt=(o,col)=>{const c=o.cells.find(z=>z.col===col);return c?c.xml:''};
+      const old=sh.rows;let sr=null,secCol='B',catCol=null,totalRow=null;
+      for(const r of Object.keys(old).map(Number).sort((a,b)=>a-b)){if(r<=lastRow)continue;const cs=old[r].cells;
+        if(totalRow==null&&cs[H.name]&&/^total/i.test(String(cs[H.name].v||'').trim()))totalRow=r;
+        const hs=Object.entries(cs).find(([c,x])=>x.v!=null&&/^sector\b/i.test(String(x.v).trim()));if(hs&&sr==null&&r>lastRow){sr=r;secCol=hs[0];const hc=Object.entries(cs).find(([c,x])=>x.v!=null&&/^category\b/i.test(String(x.v).trim()));catCol=hc?hc[0]:null}}
+      if(sr==null){sr=(totalRow||lastRow+1)+3;secCol='B';catCol='E'}
+      if(!catCol)catCol='E';
+      const secVal=colL(colN(secCol)+1),catVal=colL(colN(catCol)+1),catPct=colL(colN(catCol)+2);
+      const stOf=(r,c)=>old[r]&&old[r].cells[c]&&old[r].cells[c].s!=null?old[r].cells[c].s:null;
+      // old extent and styles
+      let se=sr,ce=sr;for(let r=sr+1;r<sr+80;r++){const o=old[r];if(!o)continue;const b=o.cells[secCol]&&String(o.cells[secCol].v||'').trim(),e=o.cells[catCol]&&String(o.cells[catCol].v||'').trim();if(b!=null&&b!==''&&r>se)se=r;if(e&&r>ce)ce=r;if(/^total/i.test(b||'')&&r>=se)se=r}
+      const endOld=Math.max(se,ce,sr+1),st1=sr+1;
+      const S={sn:stOf(st1,secCol),sp:stOf(st1,secVal),cn:stOf(st1,catCol),cv:stOf(st1,catVal),cp:stOf(st1,catPct),tn:stOf(se,secCol),tp:stOf(se,secVal),ctn:stOf(ce,catCol),ctv:stOf(ce,catVal),ctp:stOf(ce,catPct)};
+      // values per sector / category
+      const mvOf=r=>{const a=A[r],q=(a.qty!=null?a.qty:(sh.rows[r].cells[H.qty]&&+sh.rows[r].cells[H.qty].v))||0,p=a.px!=null?a.px:(sh.rows[r].cells[H.price]&&+sh.rows[r].cells[H.price].v)||0;return q*p};
+      const sec=new Map(),cat=new Map();stockRowsN.forEach(r=>{const a=A[r],c=sh.rows[r].cells;const sv=(a.d!=null&&a.d!==''?a.d:(c[H.sector]&&c[H.sector].v!=null?String(c[H.sector].v).trim():''))||'Other',cv=(a.e!=null&&a.e!==''?a.e:(c[H.cat]&&c[H.cat].v!=null?String(c[H.cat].v).trim():''))||'Other';sec.set(sv,(sec.get(sv)||0)+mvOf(r));cat.set(cv,(cat.get(cv)||0)+mvOf(r));
+        put(r,H.sector,sv,sD);put(r,H.cat,cv,sE)});   // same trimmed text in the row and in the table, so the SUMIF always matches
+      const secL=[...sec.entries()].sort((p,q)=>q[1]-p[1]).map(x=>x[0]),ORD=['large','mid','small','index'],catL=[...cat.entries()].sort((p,q)=>{const i=x=>{const k=ORD.indexOf(String(x).toLowerCase().trim());return k<0?9:k};return i(p[0])-i(q[0])||q[1]-p[1]}).map(x=>x[0]);
+      for(let r=sr;r<=endOld+1;r++)if(r>sr)drop(r,[secCol,secVal,catCol,catVal,catPct]);
+      const f=firstRow,l=lastRow,secTot=sr+1+secL.length,catTot=sr+1+catL.length;
+      secL.forEach((nm,i)=>{const r=sr+1+i;put(r,secCol,nm,S.sn);put(r,secVal,`SUMIF($${H.sector}$${f}:$${H.sector}$${l},${secCol}${r},$${H.alloc}$${f}:$${H.alloc}$${l})`,S.sp,'f')});
+      put(secTot,secCol,'Total',S.tn!=null?S.tn:S.sn);put(secTot,secVal,`SUM(${secVal}${sr+1}:${secVal}${secTot-1})`,S.tp!=null?S.tp:S.sp,'f');
+      catL.forEach((nm,i)=>{const r=sr+1+i;put(r,catCol,nm,S.cn);put(r,catVal,`SUMIF($${H.cat}$${f}:$${H.cat}$${l},${catCol}${r},$${H.mv}$${f}:$${H.mv}$${l})`,S.cv,'f');put(r,catPct,`IF($${catVal}$${catTot}=0,0,${catVal}${r}/$${catVal}$${catTot})`,S.cp,'f')});
+      put(catTot,catCol,'Total',S.ctn!=null?S.ctn:S.cn);put(catTot,catVal,`SUM(${catVal}${sr+1}:${catVal}${catTot-1})`,S.ctv!=null?S.ctv:S.cv,'f');put(catTot,catPct,`SUM(${catPct}${sr+1}:${catPct}${catTot-1})`,S.ctp!=null?S.ctp:S.cp,'f');
+      void rowsAfter;void txt}
+    model.sort((p,q)=>p.r-q.r);
+    model.forEach(o=>o.cells.forEach(c=>{if(/<f[\s>]/.test(c.xml)){c.xml=c.xml.replace(/<v>[\s\S]*?<\/v>/,'').replace(/(<c\b[^>]*?)\s+t="(?:str|e|b|n)"/,'$1')}}));   // drop stale cached results so every viewer recalculates
+    const out=model.map(o=>{o.cells.sort((p,q)=>colN(p.col)-colN(q.col));return `<row${o.a}>${o.cells.map(c=>c.xml).join('')}</row>`}).join('');
+    xml=xml.replace(/<sheetData>[\s\S]*?<\/sheetData>/,()=>`<sheetData>${out}</sheetData>`);
+    const maxR=model.length?model[model.length-1].r:1;xml=xml.replace(/<dimension\b[^>]*\/>/,m0=>{const mm=/ref="([A-Z]+)(\d+)(?::([A-Z]+)(\d+))?"/.exec(m0);return mm?m0.replace(/ref="[^"]*"/,`ref="${mm[1]}${mm[2]}:${mm[3]||mm[1]}${Math.max(maxR,+(mm[4]||mm[2]))}"`):m0});
+    // widen the Comments and Rationale columns
     const widths={};widths[colN(CK)]=22;widths[colN(CL)]=90;
-    xml=xml.replace(/<cols>([\s\S]*?)<\/cols>/,(m,b)=>{const cs=[];b.replace(/<col\b([^>]*?)\/>/g,(m2,a)=>{const mn=+attr(a,'min'),mx=+attr(a,'max');for(let i=mn;i<=Math.min(mx,60);i++)cs.push({i,a:a.replace(/\bmin="\d+"/,'min="'+i+'"').replace(/\bmax="\d+"/,'max="'+i+'"')});if(mx>60)cs.push({i:61,a:a.replace(/\bmin="\d+"/,'min="61"')})});
+    xml=xml.replace(/<cols>([\s\S]*?)<\/cols>/,(m0,b)=>{const cs=[];b.replace(/<col\b([^>]*?)\/>/g,(m2,a)=>{const mn=+attr(a,'min'),mx=+attr(a,'max');for(let i=mn;i<=Math.min(mx,60);i++)cs.push({i,a:a.replace(/\bmin="\d+"/,'min="'+i+'"').replace(/\bmax="\d+"/,'max="'+i+'"')});if(mx>60)cs.push({i:61,a:a.replace(/\bmin="\d+"/,'min="61"')})});
       Object.keys(widths).forEach(i=>{const k=cs.findIndex(c=>c.i==i),a=`min="${i}" max="${i}" width="${widths[i]}" customWidth="1"`;if(k>=0){const o=cs[k].a.replace(/\bwidth="[^"]*"/,'width="'+widths[i]+'"');cs[k].a=/customWidth/.test(o)?o.replace(/customWidth="[^"]*"/,'customWidth="1"'):o+' customWidth="1"'}else cs.push({i:+i,a})});
       cs.sort((p,q)=>p.i-q.i);return '<cols>'+cs.map(c=>`<col ${c.a.trim()}/>`).join('')+'</cols>'});
-    // row height: let Excel size the filled rows to the wrapped text
-    xml=xml.replace(ROWRE,(m,ra,body)=>{const r=+attr(ra,'r');if(!A[r])return m;const a2=ra.replace(/\s*\b(ht|customHeight)="[^"]*"/g,'');return m.replace(ra,a2)});
+    // let Excel size the filled rows to the wrapped text
+    xml=xml.replace(ROWRE,(m0,ra)=>{const r=+attr(ra,'r');if(!A[r])return m0;return m0.replace(ra,ra.replace(/\s*\b(ht|customHeight)="[^"]*"/g,''))});
     F[sh.path]=TE.encode(xml)});
   if(sty!=null)F['xl/styles.xml']=TE.encode(sty);
   if(F['xl/workbook.xml']){let w=TD.decode(F['xl/workbook.xml']);if(!/fullCalcOnLoad/.test(w)){w=/<calcPr\b/.test(w)?w.replace(/<calcPr\b/,'<calcPr fullCalcOnLoad="1"'):w.replace(/<\/workbook>/,'<calcPr fullCalcOnLoad="1"/></workbook>');F['xl/workbook.xml']=TE.encode(w)}}
@@ -968,6 +1008,10 @@ async function rvOpen(ctx){
   const factsOf=async sym=>{const met=D.met&&D.met[sym],rsk=D.rsk&&D.rsk[sym],dcf=D.dcf&&D.dcf[sym];let nf=null;try{nf=await get('data/nsefin/'+sym.replace(/&/g,'_')+'.json','json')}catch(e){}
     return {sym,bank:!!(met&&met.type==='financial'),pe:met?num(met.pe_used):null,roe:met?num(met.roe_pct):null,de:met?num(met.debt_equity):null,ret1y:rsk?num(rsk.ret_1y):null,fromHigh:rsk?num(rsk.pct_from_high):null,rs6:rsk?num(rsk.rs_6m_pp):null,price:rsk?num(rsk.price):null,
       dcf:dcf&&dcf.status==='ok'&&!/low/i.test(dcf.reliability||'')?num(dcf.upside_pct):null,fair:dcf?num(dcf.fair_value):null,q:RV.quarterFacts(nf)}};
+  const istNow=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kolkata'})),todayI=istNow.toLocaleDateString('en-CA'),cutoff=istNow.getHours()>=16?todayI:null;   // before 4 pm IST today's row is not a settled close, so use the previous day's
+  const closeOf=async sym=>{let t=null;try{t=await get('data/prices/'+sym+'.csv')}catch(e){}if(!t)return null;const L=t.trim().split('\n');
+    for(let i=L.length-1;i>0&&i>L.length-12;i--){const p=L[i].split(',');if(!/^\d{4}-\d\d-\d\d$/.test(p[0]))continue;if(cutoff?p[0]>cutoff:p[0]>=todayI)continue;const v=parseFloat(p[4]);if(v>0)return {px:v,d:p[0]}}return null};
+  const pxDates=()=>{const d=st.rows.map(r=>r.pxd).filter(Boolean).sort();return d.length?d[d.length-1]:''};
   const wtOf=rows=>{const tot=rows.reduce((a,r)=>a+(r.mv||0),0);rows.forEach(r=>r.w=tot>0&&r.mv!=null?r.mv/tot*100:null)};
   // ---- turn a raw list of holdings into review rows: match names, pull our data, draft the comment ----
   const build=async raw=>{   // raw: [{name,sector,cat,qty,price,l,where:[{sheet,r}]}]
@@ -976,9 +1020,10 @@ async function rvOpen(ctx){
     const rows=[];
     for(const x of raw){const sym=RV.matchName(x.name,U),etf=!sym?RV.matchName(x.name,ETL):null;
       rows.push(Object.assign({},x,{sym:sym||null,etf:!!etf,etfSym:etf||null}))}
-    const need=rows.filter(r=>r.sym);for(let i=0;i<need.length;i+=8)await Promise.all(need.slice(i,i+8).map(async r=>{r.f=await factsOf(r.sym)}));
+    const need=rows.filter(r=>r.sym);for(let i=0;i<need.length;i+=8)await Promise.all(need.slice(i,i+8).map(async r=>{r.f=await factsOf(r.sym);const c=await closeOf(r.sym);if(c){r.price=c.px;r.pxd=c.d;r.ours=true}}));
     rows.forEach((r,i)=>{r.id=String(i+1);const u=r.sym&&(D.uni||[]).find(z=>z.symbol===r.sym);
-      if(!r.sector)r.sector=r.etf?'ETF':(u&&u.industry)||'';if(!r.cat)r.cat=r.etf?'Index':capOf(r.sym);
+      if(r.sym||r.etf){r.ours=true;const so=r.etf?'ETF':(u&&u.industry)||'',co=r.etf?'Index':capOf(r.sym);if(so)r.sector=so==='Technology'?'Information Technology':so;if(co)r.cat=co}   // sector and category come from our page, not the file
+      if(r.etf&&r.etfSym&&ctx.ETm&&ctx.ETm[r.etfSym]&&ctx.ETm[r.etfSym].px>0){r.price=ctx.ETm[r.etfSym].px;r.pxd=r.pxd||''}
       if(r.price==null){let p=r.sym?ctx.priceOf(r.sym):r.etfSym?ctx.priceOf(r.etfSym):null;if(p==null&&r.sym&&D.rsk&&D.rsk[r.sym]){const v=parseFloat(D.rsk[r.sym].price);if(v>0)p=v}if(p!=null)r.price=p}
       r.mv=r.price!=null&&r.qty!=null?r.price*r.qty:null;if(!r.f)r.f={sym:r.sym,etf:r.etf};r.f.etf=r.etf;r.f.sym=r.sym||r.etfSym||null});
     wtOf(rows);
@@ -1004,7 +1049,7 @@ async function rvOpen(ctx){
   const apply=()=>{const a=RV.parseReply(ov.querySelector('#rvrep').value);let n=0;const seen=new Set();a.forEach(x=>{const r=st.rows.find(z=>z.id===x.id);if(!r)return;if(x.comment)r.c=x.comment.trim();if(x.rationale)r.l=x.rationale.trim();seen.add(r.id);n++});
     const miss=st.rows.filter(r=>!r.keep&&!seen.has(r.id)).map(r=>r.id);st.msg=n?('Filled '+n+' rows.'+(miss.length?' No reply for row'+(miss.length>1?'s':'')+' '+miss.join(', ')+'.':'')):'Could not find any rows in that reply. Paste the whole JSON block Claude gave you.';paint()};
   const download=async()=>{try{let out,name;
-      if(st.book){const ans={};st.rows.forEach(r=>r.where.forEach(w=>{(ans[w.sheet]=ans[w.sheet]||{})[w.r]={k:r.c,l:r.l}}));out=await RV.fillBook(st.book,ans);name=(st.holder||'Portfolio').replace(/[^\w ]+/g,'').trim()+' review.xlsx'}
+      if(st.book){const ans={};st.rows.forEach(r=>r.where.forEach(w=>{(ans[w.sheet]=ans[w.sheet]||{})[w.r]={k:r.c,l:r.l,d:r.ours?r.sector:null,e:r.ours?r.cat:null,px:r.ours&&r.price!=null?r.price:null}}));out=await RV.fillBook(st.book,ans);name=(st.holder||'Portfolio').replace(/[^\w ]+/g,'').trim()+' review.xlsx'}
       else{out=await RV.makeBook(st.holder||ctx.pname||'',st.rows.map(r=>({name:r.name,sector:r.sector,cat:r.cat,qty:r.qty,price:r.price,k:r.c,l:r.l||r.origL||r.keep})));name=(st.holder||ctx.pname||'Portfolio').replace(/[^\w ]+/g,'').trim()+' review.xlsx'}
       const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
     catch(e){st.msg='Could not build the file: '+(e.message||e);paint()}};
@@ -1014,18 +1059,18 @@ async function rvOpen(ctx){
     const seg=(k,t)=>`<button type="button" data-src="${k}" class="${st.src===k?'on':''}">${t}</button>`;
     const filled=st.rows.filter(r=>!r.keep&&r.l).length,tot=st.rows.filter(r=>!r.keep).length;
     const cm=['','Hold','Hold & Add','Exit','Reduce 20%','Reduce 50%'];
-    const body=st.loaded?`<div class="rvtop"><b>${st.rows.length}</b> holdings${st.holder?' · '+esc(st.holder):''}. Comment is our first guess from the numbers; the Rationale is written in step 2. Everything is editable.
+    const body=st.loaded?`<div class="rvtop"><b>${st.rows.length}</b> holdings${st.holder?' · '+esc(st.holder):''}. Sector and category are from our database${pxDates()?'; prices are the close of '+esc(new Date(pxDates()+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})):''}${st.rows.some(r=>!r.ours&&!r.keep)?'; holdings not in our data keep the sector and price from your file':''}. Comment is our first guess from the numbers; the Rationale is written in step 2. Everything is editable.
       <div class="rvsteps"><div><b>1</b> <button id="rvcopy" class="primary">Copy prompt for Claude</button><span id="rvcm" class="mut"></span></div>
       <textarea id="rvpbox" readonly hidden rows="6"></textarea>
       <div><b>2</b> Paste Claude's reply (the JSON block) here:<textarea id="rvrep" rows="3" placeholder='[{"id":"1","comment":"Hold","rationale":"..."}]'></textarea><button id="rvapply">Fill the table</button></div>
       <div><b>3</b> <button id="rvdl" class="primary">Download Excel</button><span class="mut"> ${filled} of ${tot} rationales filled</span></div></div></div>
       <div class="rvscroll"><table class="rvt"><colgroup><col style="width:34px"><col style="width:340px"><col style="width:140px"><col style="width:76px"><col style="width:130px"><col></colgroup><thead><tr><th>#</th><th style="text-align:left">Stock</th><th>Sector / cap</th><th class="num">Weight</th><th>Comment</th><th style="text-align:left">Rationale</th></tr></thead><tbody>${st.rows.map(r=>`<tr data-id="${r.id}" class="${r.why.length?'rvwarn':''}"><td>${r.id}</td>
         <td style="text-align:left"><b>${esc(r.name)}</b>${r.sym?` <a class="link" href="#/stock/${encodeURIComponent(r.sym)}" target="_blank" style="font-size:11px">${esc(r.sym)}</a>`:r.etf?' <span class="mut" style="font-size:11px">ETF</span>':' <span class="neg" style="font-size:11px">not in our data</span>'}<div class="mut rvf">${esc(r.keep?r.keep+' (kept as in your file)':r.facts)}</div>${r.why.length?`<div class="rvw">Check: ${esc(r.why.join('; '))}</div>`:''}</td>
-        <td style="font-size:12px">${esc(r.sector||'')}<br><span class="mut">${esc(r.cat||'')}</span></td><td class="num">${r.w==null?'–':RV.wtTxt(r.w)}</td>
+        <td style="font-size:12px">${esc(r.sector||'')}<br><span class="mut">${esc(r.cat||'')}</span></td><td class="num">${r.w==null?'–':RV.wtTxt(r.w)}<div class="mut" style="font-size:11px">${r.price!=null?'₹'+T.fmt(r.price,2):''}</div></td>
         <td><input class="rvc" list="rvcl" value="${esc(r.c||'')}"></td><td><textarea class="rvl" rows="3">${esc(r.l||'')}</textarea></td></tr>`).join('')}</tbody></table><datalist id="rvcl">${cm.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>`:'';
     ov.innerHTML=`<div class="rvcard"><div class="rvhd"><h3 style="margin:0">Portfolio review <span class="tag">comments and rationale</span></h3><button id="rvx" title="Close">✕</button></div><div class="rvbody">
       <div class="seg rvseg">${ctx.holdings&&ctx.holdings.length?seg('pf','This portfolio'+(ctx.pname?': '+esc(ctx.pname):'')):''}${seg('up','Upload Excel')}${seg('tx','Type names')}</div>
-      ${st.src==='up'?`<div class="rvin"><input type="file" id="rvfile" accept=".xlsx"><p class="mut" style="margin:6px 0 0;font-size:12px">Your file stays in this browser; nothing is uploaded. It needs your usual stock sheet (header row with "Name of Stock"). Sector, category, quantity and price are read from it; Comments and Rationale are filled in and the file is returned in the same layout.</p></div>`:''}
+      ${st.src==='up'?`<div class="rvin"><input type="file" id="rvfile" accept=".xlsx"><p class="mut" style="margin:6px 0 0;font-size:12px">Your file stays in this browser; nothing is uploaded. It needs your usual stock sheet (header row with "Name of Stock") with the name and quantity of each holding. Sector and category come from our database and the price is the previous day's close (not a live price), written into your sheet; the Sector and Category tables are rebuilt and Comments and Rationale are filled in, in the same layout.</p></div>`:''}
       ${st.src==='tx'?`<div class="rvin"><textarea id="rvtx" rows="6" placeholder="One per line: name or symbol, quantity (optional)&#10;Infosys, 100&#10;HDFC Bank, 250"></textarea><input id="rvhold" placeholder="Holder name (optional)" value="${esc(st.holder)}" style="margin-top:6px"><button id="rvgo" class="primary" style="margin-top:6px">Load data</button></div>`:''}
       ${st.src==='pf'?`<div class="rvin"><input id="rvhold" placeholder="Holder name (optional)" value="${esc(st.holder)}"><button id="rvgo" class="primary" style="margin-left:6px">Load data</button><p class="mut" style="margin:6px 0 0;font-size:12px">Uses the holdings, quantities and current prices saved in this portfolio. Mutual funds are left out; this sheet is for stocks and ETFs.</p></div>`:''}
       ${st.msg?`<p class="${st.busy||/^Filled/.test(st.msg)?'mut':'neg'}" style="margin:8px 0">${esc(st.msg)}</p>`:''}${body}</div></div>`;
