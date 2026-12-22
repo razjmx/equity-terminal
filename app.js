@@ -457,7 +457,7 @@ function chartProHtml(){
     <span class="cright"><button class="pb" id="cshot" title="Download the chart as a PNG">${ic('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')}</button><button class="pb" id="cfs" title="Full screen">${ic('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>')}</button></span>
    </div>
    <div class="retline" id="cret"></div>
-   <div class="tvwrap"><div class="dtools vert" id="dtools">${toolbarHtml()}</div><canvas id="pc" style="height:600px;touch-action:pan-y;flex:1;min-width:0"></canvas>${floatHtml()}</div>
+   <div class="tvwrap"><div class="dtools vert" id="dtools">${toolbarHtml()}</div><canvas id="pc" style="height:600px;touch-action:pan-y;flex:1;min-width:0"></canvas>${floatHtml()}<div class="cnav" id="cnav"><button data-n="out" title="Zoom out">${ic('<path d="M6 12h12"/>')}</button><button data-n="in" title="Zoom in">${ic('<path d="M6 12h12M12 6v12"/>')}</button><button data-n="l" title="Scroll to older bars (hold to keep moving)">${ic('<path d="M14.5 6l-6 6 6 6"/>')}</button><button data-n="r" title="Scroll to newer bars and the empty space ahead (hold to keep moving)">${ic('<path d="M9.5 6l6 6-6 6"/>')}</button><button data-n="reset" title="Reset chart view (Alt+R)">${ic('<path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/>')}</button></div></div>
    <div class="cbot"><span class="range" id="crng" title="Jump to a period. Scrolling or zooming afterwards changes the view freely">${['1M','3M','6M','1Y','2Y','5Y','10Y','All'].map(x=>`<button data-r="${x}">${x}</button>`).join('')}</span></div>
    <div class="k" id="clk" style="margin-top:6px"></div>
    <div class="k">scroll to zoom · drag to pan · drag the price axis or the date axis to stretch · double-click to reset · Esc cancels a drawing · drawings and settings are saved in this browser · daily closing data (no intraday)</div></div>`;
@@ -524,6 +524,16 @@ function chartPro(s,prices){
     const lk=$c('#clk');const t=[];if(ovls.length)ovls.forEach(o=>t.push(o.bars?'<span style="color:#e08a1e">▮</span> EPS, trailing 12 months (step line, outer left axis)':'<span style="color:#6b5bd6">▬</span> P/E on trailing EPS'+(o.median!=null?' &nbsp; <span class="mut">median '+T.fmt(o.median,1)+'x</span>':'')));lk.innerHTML=t.join(' &nbsp; ');
   };
   // handlers
+  {const cvn=$c('#pc'),nav=$c('#cnav');   // zoom, scroll and reset buttons at the bottom middle of the chart, like TradingView
+   const doN=k=>{const z=cvn._zs;if(!z||!cvn._rr)return;const N=z.rows.length,wd=z.b-z.a;
+     if(k==='in'&&cvn._zoom)cvn._zoom(.8,.5);else if(k==='out'&&cvn._zoom)cvn._zoom(1.25,.5);
+     else if(k==='l'||k==='r'){let a=z.a+(k==='r'?1:-1)*wd*.12;a=Math.max(0,Math.min(N-wd+Math.floor(wd*.75),a));z.a=a;z.b=a+wd;cvn._rr()}
+     else if(k==='reset'){z.a=cvn._home||0;z.b=N;z.yr=null;cvn._rr()}};
+   let hold=null;const stop=()=>{if(hold){clearInterval(hold);hold=null}};
+   if(nav){nav.querySelectorAll('button').forEach(b=>{const k=b.dataset.n;
+     b.onpointerdown=e=>{e.preventDefault();doN(k);if(k==='l'||k==='r'){stop();hold=setTimeout(()=>{hold=setInterval(()=>doN(k),70)},350)}};
+     b.onpointerup=b.onpointerleave=b.onpointercancel=()=>{if(hold){clearTimeout(hold);clearInterval(hold);hold=null}}});
+     document.addEventListener('keydown',e=>{if(!cvn.isConnected||!e.altKey||e.key.toLowerCase()!=='r'||/input|textarea|select/i.test((e.target.tagName||'')))return;e.preventDefault();doN('reset')})}}
   $c('#cty').onchange=e=>{P.type=e.target.value;save();drawC()};
   box.querySelectorAll('#ctf button').forEach(b=>b.onclick=()=>{P.tf=b.dataset.tf;if(P.tf==='M'&&['1M','3M','6M'].includes(P.range))P.range='5Y';if(P.tf==='W'&&P.range==='1M')P.range='6M';save();drawC()});
   box.querySelectorAll('#crng button').forEach(b=>b.onclick=()=>{P.range=b.dataset.r;save();lastVt=null;drawC()});
