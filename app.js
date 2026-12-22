@@ -750,6 +750,298 @@ async function pfApi(method,qs,body,auth){
   if(!r.ok){const t=await r.text().catch(()=>'');throw new Error(r.status===404||/relation|schema cache|does not exist/i.test(t)?'notable':(r.status===401||r.status===403)?'denied':'http '+r.status)}
   return r.status===204?null:r.json();
 }
+// ===== Portfolio review: engine (no DOM). Reads/writes .xlsx without any library, drafts comments, builds the Claude prompt =====
+(function(G){
+const RV=G.RV={};
+const TE=new TextEncoder(),TD=new TextDecoder();
+// ---- zip (read: stored or deflate; write: stored) ----
+const CT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CT[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+const inflate=async raw=>new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+RV.unzip=async buf=>{const u=new Uint8Array(buf),dv=new DataView(u.buffer,u.byteOffset,u.byteLength);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('notzip');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out={};
+  for(let i=0;i<n;i++){const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+    const name=TD.decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;const lnl=dv.getUint16(lo+26,true),lxl=dv.getUint16(lo+28,true),st=lo+30+lnl+lxl,raw=u.subarray(st,st+csz);
+    out[name]=meth===0?raw.slice():await inflate(raw)}
+  return out};
+RV.zip=files=>{const names=Object.keys(files),parts=[],cd=[];let off=0;
+  const w16=(a,v)=>a.push(v&255,(v>>8)&255),w32=(a,v)=>a.push(v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255);
+  names.forEach(nm=>{const d=files[nm],nb=TE.encode(nm),c=crc32(d),h=[];w32(h,0x04034b50);w16(h,20);w16(h,0x0800);w16(h,0);w16(h,0);w16(h,0x21);w32(h,c);w32(h,d.length);w32(h,d.length);w16(h,nb.length);w16(h,0);
+    parts.push(Uint8Array.from(h),nb,d);
+    const k=[];w32(k,0x02014b50);w16(k,20);w16(k,20);w16(k,0x0800);w16(k,0);w16(k,0);w16(k,0x21);w32(k,c);w32(k,d.length);w32(k,d.length);w16(k,nb.length);w16(k,0);w16(k,0);w16(k,0);w16(k,0);w32(k,0);w32(k,off);
+    cd.push(Uint8Array.from(k),nb);off+=h.length+nb.length+d.length});
+  const cs=off;let cl=0;cd.forEach(x=>{parts.push(x);cl+=x.length});const t=[];w32(t,0x06054b50);w16(t,0);w16(t,0);w16(t,names.length);w16(t,names.length);w32(t,cl);w32(t,cs);w16(t,0);parts.push(Uint8Array.from(t));
+  let tot=0;parts.forEach(x=>tot+=x.length);const o=new Uint8Array(tot);let q=0;parts.forEach(x=>{o.set(x,q);q+=x.length});return o};
+// ---- xml helpers ----
+const unx=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(m,d)=>String.fromCharCode(+d)).replace(/&amp;/g,'&');
+const X=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
+const colN=c=>{let n=0;for(const ch of c)n=n*26+ch.charCodeAt(0)-64;return n};
+const colL=n=>{let s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26|0}return s};
+const tText=x=>{const o=[];x.replace(/<t\b[^>]*>([\s\S]*?)<\/t>/g,(m,t)=>{o.push(unx(t))});return o.join('')};
+const ROWRE=/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g,CELLRE=/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+const attr=(a,k)=>{const m=new RegExp('\\b'+k+'="([^"]*)"').exec(a);return m?m[1]:null};
+// ---- read a workbook ----
+RV.readBook=async buf=>{
+  const F=await RV.unzip(buf),txt=n=>F[n]?TD.decode(F[n]):'';
+  const ss=[];if(F['xl/sharedStrings.xml'])txt('xl/sharedStrings.xml').replace(/<si\b[^>]*?(?:\/>|>([\s\S]*?)<\/si>)/g,(m,b)=>{ss.push(b?tText(b):'')});
+  const wb=txt('xl/workbook.xml'),rel=txt('xl/_rels/workbook.xml.rels'),rm={};
+  rel.replace(/<Relationship\b([^>]*?)\/?>/g,(m,a)=>{rm[attr(a,'Id')]=attr(a,'Target')});
+  const sheets=[];wb.replace(/<sheet\b([^>]*?)\/?>/g,(m,a)=>{const id=attr(a,'r:id');let t=rm[id]||'';t=t.replace(/^\//,'');if(!/^xl\//.test(t))t='xl/'+t;if(attr(a,'state')==='hidden')return;sheets.push({name:unx(attr(a,'name')),path:t})});
+  sheets.forEach(sh=>{sh.xml=txt(sh.path);sh.rows=parseSheet(sh.xml,ss)});
+  return {F,sheets,ss};
+};
+function parseSheet(xml,ss){const rows={};
+  xml.replace(ROWRE,(m,ra,body)=>{const r=+attr(ra,'r');const cells={};
+    (body||'').replace(CELLRE,(m2,ca,cb)=>{const ref=attr(ca,'r');if(!ref)return;const col=ref.replace(/\d+/,'');const t=attr(ca,'t');let v=null;cb=cb||'';
+      if(t==='s'){const m3=/<v>([\s\S]*?)<\/v>/.exec(cb);v=m3?ss[+m3[1]]:null}
+      else if(t==='inlineStr')v=tText(cb);
+      else{const m3=/<v>([\s\S]*?)<\/v>/.exec(cb);if(m3)v=t==='str'||t==='e'?unx(m3[1]):(isFinite(+m3[1])?+m3[1]:unx(m3[1]))}
+      cells[col]={v,s:attr(ca,'s'),f:/<f\b/.test(cb)};});
+    rows[r]={cells};});
+  return rows}
+// stock rows of one sheet in the layout: header row has "Name of Stock" in column B, rows follow until "Total"; columns are found by their header text
+RV.stockRows=sh=>{const R=sh.rows,keys=Object.keys(R).map(Number).sort((a,b)=>a-b);let hdr=null;
+  for(const r of keys){for(const c of Object.values(R[r].cells)){if(c.v!=null&&/name of stock/i.test(String(c.v))){hdr=r;break}}if(hdr!=null)break}
+  if(hdr==null)return null;
+  const H={};Object.entries(R[hdr].cells).forEach(([col,c])=>{const t=String(c.v==null?'':c.v).toLowerCase().replace(/\s+/g,' ').trim();
+    const set=(k,re)=>{if(re.test(t)&&!H[k])H[k]=col};set('name',/name of stock/);set('sector',/^sector/);set('cat',/^category/);set('qty',/^quantity/);set('cost',/purchase cost/);set('price',/current price/);set('k',/^comment/);set('l',/^rationale/)});
+  H.name=H.name||'B';H.sector=H.sector||'D';H.cat=H.cat||'E';H.qty=H.qty||'F';H.k=H.k||'K';H.l=H.l||'L';
+  sh.cols=H;
+  const holderRow=keys.find(r=>r>hdr&&R[r].cells[H.name]&&R[r].cells[H.name].v!=null&&String(R[r].cells[H.name].v).trim());
+  const holder=holderRow&&!R[holderRow].cells[H.qty]?String(R[holderRow].cells[H.name].v).trim():'';const out=[];
+  for(const r of keys){if(r<=hdr)continue;const c=R[r].cells,b=c[H.name]&&c[H.name].v!=null?String(c[H.name].v).trim():'';
+    if(/^total/i.test(b))break;if(!b)continue;
+    const has=k=>{const x=H[k]&&c[H[k]];return x&&x.v!=null&&x.v!==''};if(!has('qty')&&!has('price'))continue;   // holder line or note, not a holding
+    const num=k=>{const x=H[k]&&c[H[k]]&&c[H[k]].v;return typeof x==='number'?x:(x!=null&&x!==''&&isFinite(+x)?+x:null)},txt=k=>H[k]&&c[H[k]]&&c[H[k]].v!=null?String(c[H[k]].v).trim():'';
+    out.push({r,name:b,sector:txt('sector'),cat:txt('cat'),qty:num('qty'),price:num('price'),cost:num('cost'),k:txt('k'),l:txt('l')})}
+  return {hdr,holder,rows:out}};
+// ---- fill the Comments and Rationale columns in the user's own file ----
+const xfList=xml=>{const m=/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(xml);if(!m)return null;const items=[];m[1].replace(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g,x=>{items.push(x)});return {all:m[0],items}};
+RV.fillBook=async(book,ans)=>{   // ans: sheetName -> {rowNumber:{k,l}}
+  const F=Object.assign({},book.F);let sty=F['xl/styles.xml']?TD.decode(F['xl/styles.xml']):null;const added={};
+  const wrapXf=base=>{if(sty==null)return null;if(added[base]!=null)return added[base];const L=xfList(sty);if(!L)return null;
+    let x=L.items[base==null?0:+base]||L.items[0];x=x.replace(/<alignment\b[^>]*\/>/,'').replace(/<\/xf>$/,'').replace(/\/>$/,'>');
+    x=x.replace(/^<xf\b([^>]*)>/,(m,a)=>'<xf'+a.replace(/\s*applyAlignment="[^"]*"/,'')+' applyAlignment="1">')+'<alignment vertical="top" wrapText="1"/></xf>';
+    const idx=L.items.length,all=L.all.replace(/count="\d+"/,`count="${idx+1}"`).replace(/<\/cellXfs>/,x+'</cellXfs>');sty=sty.replace(L.all,all);added[base]=idx;return idx};
+  book.sheets.forEach(sh=>{const A=ans[sh.name];if(!A||!sh.cols)return;let xml=sh.xml;const CK=sh.cols.k,CL=sh.cols.l;
+    const firstRow=Object.keys(A).map(Number).sort((a,b)=>a-b)[0],nameS=sh.rows[firstRow]&&sh.rows[firstRow].cells[sh.cols.name]?sh.rows[firstRow].cells[sh.cols.name].s:null;
+    const exS=col=>{for(const r of Object.keys(A)){const c=sh.rows[r]&&sh.rows[r].cells[col];if(c&&c.s!=null)return c.s}return null};
+    const baseK=exS(CK)!=null?exS(CK):nameS,baseL=exS(CL)!=null?exS(CL):nameS;
+    const sK=wrapXf(baseK),sL=wrapXf(baseL);
+    xml=xml.replace(ROWRE,(m,ra,body)=>{const r=+attr(ra,'r');const a=A[r];if(!a)return m;
+      const cells=[];(body||'').replace(CELLRE,(m2,ca,cb)=>{const ref=attr(ca,'r');cells.push({col:ref.replace(/\d+/,''),xml:m2})});
+      const mk=(col,val,st)=>{const ex=cells.find(c=>c.col===col);const x=`<c r="${col}${r}"${st!=null?` s="${st}"`:''} t="inlineStr"><is><t xml:space="preserve">${X(val)}</t></is></c>`;if(ex)ex.xml=x;else cells.push({col,xml:x})};
+      if(a.k!=null&&a.k!=='')mk(CK,a.k,sK);if(a.l!=null&&a.l!=='')mk(CL,a.l,sL);
+      cells.sort((p,q)=>colN(p.col)-colN(q.col));
+      return `<row${ra.replace(/\s*\bspans="[^"]*"/,'')}>${cells.map(c=>c.xml).join('')}</row>`});
+    // widen the two columns so the text is readable
+    const widths={};widths[colN(CK)]=22;widths[colN(CL)]=90;
+    xml=xml.replace(/<cols>([\s\S]*?)<\/cols>/,(m,b)=>{const cs=[];b.replace(/<col\b([^>]*?)\/>/g,(m2,a)=>{const mn=+attr(a,'min'),mx=+attr(a,'max');for(let i=mn;i<=Math.min(mx,60);i++)cs.push({i,a:a.replace(/\bmin="\d+"/,'min="'+i+'"').replace(/\bmax="\d+"/,'max="'+i+'"')});if(mx>60)cs.push({i:61,a:a.replace(/\bmin="\d+"/,'min="61"')})});
+      Object.keys(widths).forEach(i=>{const k=cs.findIndex(c=>c.i==i),a=`min="${i}" max="${i}" width="${widths[i]}" customWidth="1"`;if(k>=0){const o=cs[k].a.replace(/\bwidth="[^"]*"/,'width="'+widths[i]+'"');cs[k].a=/customWidth/.test(o)?o.replace(/customWidth="[^"]*"/,'customWidth="1"'):o+' customWidth="1"'}else cs.push({i:+i,a})});
+      cs.sort((p,q)=>p.i-q.i);return '<cols>'+cs.map(c=>`<col ${c.a.trim()}/>`).join('')+'</cols>'});
+    // row height: let Excel size the filled rows to the wrapped text
+    xml=xml.replace(ROWRE,(m,ra,body)=>{const r=+attr(ra,'r');if(!A[r])return m;const a2=ra.replace(/\s*\b(ht|customHeight)="[^"]*"/g,'');return m.replace(ra,a2)});
+    F[sh.path]=TE.encode(xml)});
+  if(sty!=null)F['xl/styles.xml']=TE.encode(sty);
+  if(F['xl/workbook.xml']){let w=TD.decode(F['xl/workbook.xml']);if(!/fullCalcOnLoad/.test(w)){w=/<calcPr\b/.test(w)?w.replace(/<calcPr\b/,'<calcPr fullCalcOnLoad="1"'):w.replace(/<\/workbook>/,'<calcPr fullCalcOnLoad="1"/></workbook>');F['xl/workbook.xml']=TE.encode(w)}}
+  delete F['xl/calcChain.xml'];if(F['[Content_Types].xml'])F['[Content_Types].xml']=TE.encode(TD.decode(F['[Content_Types].xml']).replace(/<Override\b[^>]*calcChain[^>]*\/>/g,''));
+  if(F['xl/_rels/workbook.xml.rels'])F['xl/_rels/workbook.xml.rels']=TE.encode(TD.decode(F['xl/_rels/workbook.xml.rels']).replace(/<Relationship\b[^>]*calcChain[^>]*\/>/g,''));
+  return RV.zip(F)};
+// ---- build a new workbook in the same layout (when there is no file to start from) ----
+RV.makeBook=(holder,rows)=>{   // rows: {name,sector,cat,qty,price,k,l}
+  const sc=[...new Set(rows.map(r=>r.sector||'Other'))],cc=[...new Set(rows.map(r=>r.cat||'Other'))];
+  const n=rows.length,first=6,last=first+n-1,tot=last+1;
+  const S=(c,t,s)=>`<c r="${c}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${X(t)}</t></is></c>`,N=(c,v,s)=>`<c r="${c}" s="${s}"><v>${v}</v></c>`,Fm=(c,f,s)=>`<c r="${c}" s="${s}"><f>${X(f)}</f></c>`;
+  // style ids: 1 header, 2 text, 3 number, 4 percent, 5 wrapped text, 6 title, 7 bold text, 8 bold number, 9 bold percent
+  const R=[];
+  R.push(`<row r="2">${S('A2','S T O C K S',6)}</row>`);
+  R.push(`<row r="3" ht="32" customHeight="1">${['Sr No','Name of Stock','Date of Buy','Sector','Category','Quantity','Purchase Cost (Rs.)','Current Price (Rs.)','Market Value (Rs.)','Allocation (%)','Comments','Rationale'].map((h,i)=>S(colL(i+1)+'3',h,1)).join('')}</row>`);
+  R.push(`<row r="4">${S('B4',holder||'',7)}</row>`);
+  rows.forEach((r,i)=>{const q=first+i;let c=N('A'+q,i+1,2)+S('B'+q,r.name,2)+S('C'+q,'',2)+S('D'+q,r.sector||'',2)+S('E'+q,r.cat||'',2);
+    c+=r.qty!=null?N('F'+q,r.qty,3):S('F'+q,'',2);c+=S('G'+q,'',2);c+=r.price!=null?N('H'+q,r.price,3):S('H'+q,'',2);
+    c+=Fm('I'+q,`H${q}*F${q}`,3)+Fm('J'+q,`IF($I$${tot}=0,0,I${q}/$I$${tot})`,4)+S('K'+q,r.k||'',5)+S('L'+q,r.l||'',5);
+    R.push(`<row r="${q}">${c}</row>`)});
+  R.push(`<row r="${tot}">${S('B'+tot,'Total',7)}${Fm('I'+tot,`SUM(I${first}:I${last})`,8)}${Fm('J'+tot,`SUM(J${first}:J${last})`,9)}</row>`);
+  const sr=tot+3,sEnd=sr+sc.length,cEnd=sr+cc.length;
+  R.push(`<row r="${sr}">${S('B'+sr,'Sector',7)}${S('C'+sr,'Allocation',7)}${S('E'+sr,'Category',7)}${S('F'+sr,'Value',7)}${S('G'+sr,'Weight',7)}</row>`);
+  const mx=Math.max(sc.length,cc.length);
+  for(let i=0;i<mx;i++){const q=sr+1+i;let c='';
+    if(i<sc.length)c+=S('B'+q,sc[i],2)+Fm('C'+q,`SUMIF($D$${first}:$D$${last},B${q},$J$${first}:$J$${last})`,4);
+    if(i<cc.length)c+=S('E'+q,cc[i],2)+Fm('F'+q,`SUMIF($E$${first}:$E$${last},E${q},$I$${first}:$I$${last})`,3)+Fm('G'+q,`IF($F$${cEnd+1}=0,0,F${q}/$F$${cEnd+1})`,4);
+    R.push(`<row r="${q}">${c}</row>`)}
+  // totals of both tables go one row below the longer list, merged into the same rows when a list is shorter
+  const tr=sr+mx+1;let tc=S('B'+tr,'Total',7)+Fm('C'+tr,`SUM(C${sr+1}:C${sEnd})`,9)+S('E'+tr,'Total',7)+Fm('F'+tr,`SUM(F${sr+1}:F${cEnd})`,8)+Fm('G'+tr,`SUM(G${sr+1}:G${cEnd})`,9);
+  // the category weights divide by the category total, which sits in row tr
+  R.forEach((x,i)=>{R[i]=x.split(`$F$${cEnd+1}`).join(`$F$${tr}`)});
+  R.push(`<row r="${tr}">${tc}</row>`);
+  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><cols><col min="1" max="1" width="6" customWidth="1"/><col min="2" max="2" width="38" customWidth="1"/><col min="3" max="3" width="12" customWidth="1"/><col min="4" max="4" width="22" customWidth="1"/><col min="5" max="5" width="12" customWidth="1"/><col min="6" max="6" width="14" customWidth="1"/><col min="7" max="9" width="16" customWidth="1"/><col min="10" max="10" width="13" customWidth="1"/><col min="11" max="11" width="20" customWidth="1"/><col min="12" max="12" width="80" customWidth="1"/></cols><sheetData>${R.join('')}</sheetData><mergeCells count="1"><mergeCell ref="A2:K2"/></mergeCells></worksheet>`;
+  const bd='<border><left style="thin"><color rgb="FF9AA0A6"/></left><right style="thin"><color rgb="FF9AA0A6"/></right><top style="thin"><color rgb="FF9AA0A6"/></top><bottom style="thin"><color rgb="FF9AA0A6"/></bottom><diagonal/></border>';
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.00"/><numFmt numFmtId="165" formatCode="0.0%"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E2F3"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${bd}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="10"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf><xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/><xf numFmtId="165" fontId="1" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const F={'[Content_Types].xml':TE.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'),
+   '_rels/.rels':TE.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+   'xl/workbook.xml':TE.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Stocks" sheetId="1" r:id="rId1"/></sheets><calcPr fullCalcOnLoad="1"/></workbook>'),
+   'xl/_rels/workbook.xml.rels':TE.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'),
+   'xl/styles.xml':TE.encode(styles),'xl/worksheets/sheet1.xml':TE.encode(sheet)};
+  return RV.zip(F)};
+// ---- names, facts, comment suggestion, prompt ----
+RV.norm=n=>String(n||'').toLowerCase().replace(/&/g,' and ').replace(/\b(limited|ltd|the|company|co|corporation|corp|india|\(india\))\b\.?/g,' ').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+RV.matchName=(name,U)=>{   // U: [{symbol,company}] -> symbol or null
+  const t=String(name||'').trim();if(!t)return null;const up=t.toUpperCase();let u=U.find(x=>x.symbol.toUpperCase()===up);if(u)return u.symbol;
+  const n=RV.norm(t);if(!n)return null;const L=U.map(x=>({s:x.symbol,n:RV.norm(x.company)}));
+  let c=L.filter(x=>x.n===n);if(c.length===1)return c[0].s;
+  c=L.filter(x=>x.n.startsWith(n)||n.startsWith(x.n));if(c.length===1)return c[0].s;
+  const tk=n.split(' ').filter(w=>w.length>1);c=L.filter(x=>tk.every(w=>x.n.split(' ').includes(w)));if(c.length===1)return c[0].s;return null};
+RV.qLabel=d=>{const m=+d.slice(5,7),y=+d.slice(0,4);const q={3:[4,y],6:[1,y+1],9:[2,y+1],12:[3,y+1]}[m];return q?`Q${q[0]} FY${String(q[1]).slice(2)}`:d};
+const cr=(v,u)=>v==null?null:v*(u==='lakh'?1e5:u==='cr'?1e7:1)/1e7;
+const money=v=>v==null?'':'₹'+(Math.abs(v)>=100?Math.round(v).toLocaleString('en-IN'):v.toFixed(1))+' cr';
+const pct=(a,b)=>a==null||b==null||!(b>0)?null:(a/b-1)*100;
+RV.quarterFacts=(nf)=>{if(!nf||!nf.q||!nf.q.length)return null;const q=nf.q.slice().sort((a,b)=>a.d<b.d?-1:1),L=q[q.length-1];
+  const prevY=q.find(x=>{const dd=(Date.parse(L.d)-Date.parse(x.d))/864e5;return dd>350&&dd<380}),prevQ=q.length>1?q[q.length-2]:null;
+  const u=nf.unit;return {label:RV.qLabel(L.d),d:L.d,pat:cr(L.pat,u),inc:cr(L.inc,u),pbt:cr(L.pbt,u),eps:L.eps,
+    patYoY:prevY?pct(L.pat,prevY.pat):null,incYoY:prevY?pct(L.inc,prevY.inc):null,patQoQ:prevQ?pct(L.pat,prevQ.pat):null,
+    margin:L.inc>0&&L.pbt!=null?L.pbt/L.inc*100:null,loss:L.pat!=null&&L.pat<0,lossPY:prevY&&prevY.pat<0,basis:nf.basis}};
+const f1=v=>v==null?'':(v>0?'+':'')+v.toFixed(Math.abs(v)<10?1:0)+'%';
+RV.factLine=f=>{const p=[];const q=f.q;
+  if(q)p.push(`${q.label} (${q.basis||'reported'}): PAT ${money(q.pat)}${q.patYoY!=null?` (${f1(q.patYoY)} YoY${q.patQoQ!=null?`, ${f1(q.patQoQ)} QoQ`:''})`:q.lossPY?' (loss a year ago)':''}; ${f.bank?'total income':'revenue'} ${money(q.inc)}${q.incYoY!=null?` (${f1(q.incYoY)} YoY)`:''}${q.margin!=null?`; PBT margin ${q.margin.toFixed(1)}%`:''}`);
+  const m=[];if(f.pe!=null)m.push('P/E '+f.pe);if(f.roe!=null)m.push('ROE '+f.roe+'%');if(f.de!=null&&!f.bank)m.push('debt/equity '+f.de);if(f.ret1y!=null)m.push('1Y price '+f1(f.ret1y));if(f.fromHigh!=null)m.push(Math.abs(f.fromHigh).toFixed(0)+'% below 52-week high');if(f.dcf!=null)m.push('DCF fair value ₹'+Math.round(f.fair)+' ('+f1(f.dcf)+' vs price)');if(f.rs6!=null)m.push('6M vs Nifty 500 '+(f.rs6>0?'+':'')+f.rs6.toFixed(0)+' pp');
+  if(m.length)p.push(m.join(', '));if(f.price!=null&&f.price<10)p.push('penny stock at ₹'+f.price);return p.join('. ')||'no data in our database'};
+// draft Comment from the numbers; returns {c, why[]}; anything in why[] is flagged for the analyst
+RV.suggest=(f,w,row)=>{const why=[],q=f.q;
+  if(/unlisted/i.test(row.l||''))return {c:'',why:[],keep:'Unlisted'};if(/delisted/i.test(row.l||''))return {c:'',why:[],keep:'Delisted'};
+  if(!f.sym)return {c:'',why:['not found in our database: write this one yourself']};
+  if(f.etf)return {c:'Hold',why:[]};
+  if(w>=40)return {c:'Reduce 50%',why:['concentration']};if(w>=20)return {c:'Reduce 20%',why:['concentration']};if(w>=10)why.push('large position: check');
+  if(f.price!=null&&f.price<10){return {c:'Exit',why}}
+  if(!q){why.push('no quarterly result in our data');return {c:w<0.5?'Exit':'Hold',why}}
+  if(q.loss)return {c:w>=3?'Hold':'Exit',why:why.concat(w>=3?['loss-making and a big position: check']:[])};
+  if(w<3.5&&f.roe!=null&&f.roe<10&&!(q.patYoY!=null&&q.patYoY>=50))return {c:'Exit',why:why.concat(['small position, ROE '+f.roe+'%: check'])};
+  const pY=q.patYoY,iY=q.incYoY,strong=pY!=null&&pY>=20&&(iY==null||iY>=0),weak=pY!=null&&pY<-15;
+  if(strong&&w<1&&(f.roe==null||f.roe>=12)&&(f.pe==null||f.pe<60))return {c:'Hold & Add',why};
+  if(strong||(pY!=null&&pY>=0&&(iY==null||iY>=0)))return {c:'Hold',why};
+  if(weak&&w<0.5)return {c:'Exit',why:why.concat(['profit fell '+f1(pY)+': check'])};
+  why.push('mixed signals: check');return {c:'Hold',why}};
+RV.EXAMPLES=[
+ ['Hold & Add','Q2 FY27 PAT up about 18% to ₹757 cr, with AUM up 25% to ₹1.58 lakh cr and disbursements up 25%. A quality housing-finance compounder, but only 0.4% of the portfolio; we hold and add.'],
+ ['Reduce 50%','Q2 FY27 PAT up 34% to ₹29,550 cr on record O2C and Jio earnings, but retail EBITDA fell about 9% before an impairment charge. Quality is not the issue, concentration is: it is 47.4% of the portfolio. We reduce it by 50% and diversify into other large-caps.'],
+ ['Hold','Q2 FY27 PAT down 1.4% to ₹3,201 cr on revenue up 9%, with IT services margin at 16.5%, but Q3 guidance of -1.5% to +0.5% and weaker large-deal bookings point to slow growth. 0.3% of the portfolio; we hold, do not add.'],
+ ['Exit','Retail-bank turnaround with competitive funding costs and no clear edge over Axis and HDFC Bank, which we keep as our banking exposure. 1.0% of the portfolio; we exit and consolidate.'],
+ ['Exit','Small, single-owner luxury hotel chain with limited scale. 0.5% of the portfolio; we exit and keep our hospitality exposure in ITC Hotels, which posted Q2 FY27 PAT up 52%.'],
+ ['Exit','Penny stock at ₹0.40 with no earnings visibility. under 0.1% of the portfolio; we exit.'],
+ ['Hold','Q2 FY27 consolidated PAT down 24% to ₹54 cr on income down 5%, hit by the West Asia conflict, though PBT held flat at ₹85 cr and the financial services arm grew 21%. Net cash balance sheet. 0.2% of the portfolio; we hold.'],
+ ['Exit','Unlisted holding with no market price or liquidity, so the value cannot be verified. We exit whenever a buyer or buyback is available.']];
+RV.wtTxt=w=>w==null?'':w<0.1?'under 0.1%':(w<10?w.toFixed(1):w.toFixed(1))+'%';
+RV.buildPrompt=(items,holder)=>{   // items: {id,name,sector,cat,w,c,facts}
+  const ex=RV.EXAMPLES.map(e=>`- Comment: ${e[0]}\n  Rationale: ${e[1]}`).join('\n');
+  const list=items.map(x=>`[${x.id}] ${x.name} | ${x.sector||'sector n/a'} | ${x.cat||'cap n/a'} | weight ${RV.wtTxt(x.w)||'n/a'} | suggested comment: ${x.c||'(none, you decide)'}\n    Facts: ${x.facts}${x.note?'\n    Note: '+x.note:''}`).join('\n');
+  return `I am an equity research analyst at MFA Capital (Mumbai). Write the Comment and the Rationale for each holding in a client's stock portfolio review${holder?' ('+holder+')':''}.
+
+STYLE (copy it closely; these are my real past lines):
+${ex}
+
+RULES
+- Comment must be one of: Hold, Hold & Add, Exit, Reduce 20%, Reduce 50% (or another Reduce %), Unlisted, Delisted. The suggested comment is only my first guess: change it when the facts argue against it.
+- Rationale is 1 to 3 sentences, plain English, under 60 words. Lead with the latest quarter's facts when they matter (profit growth and the main driver), then the portfolio weight, then end with the action in the form "we hold", "we hold and add", "we hold, do not add", "we exit", "we exit and consolidate" or "we reduce it by X%".
+- Use only the numbers in the Facts lines and the weight shown. Do not invent results, news, guidance, orders or events. If a fact is missing, leave it out; for a weak small holding with no facts a short line on the business and "no clear thesis" is fine.
+- "We keep our exposure in X" is allowed only when X is another holding in this same list.
+- Weight is the share of this portfolio. Write "under 0.1%" as shown.
+- A holding above 20% is a concentration problem even if the business is good; say so.
+
+HOLDINGS
+${list}
+
+Reply with ONLY a JSON array in a code block, one object per holding, in the same order:
+[{"id":"1","comment":"Hold","rationale":"..."}]`};
+RV.parseReply=t=>{t=String(t||'');let m=/```(?:json)?\s*([\s\S]*?)```/.exec(t);let b=m?m[1]:t;const i=b.indexOf('['),j=b.lastIndexOf(']');
+  if(i>=0&&j>i){try{const a=JSON.parse(b.slice(i,j+1));if(Array.isArray(a))return a.map(x=>({id:String(x.id),comment:String(x.comment==null?'':x.comment),rationale:String(x.rationale==null?'':x.rationale)}))}catch(e){}}
+  const out=[];b.replace(/\{[^{}]*\}/g,o=>{try{const x=JSON.parse(o);if(x.id!=null)out.push({id:String(x.id),comment:String(x.comment||''),rationale:String(x.rationale||'')})}catch(e){}});return out};
+})(typeof window!=='undefined'?window:globalThis);
+
+// ===== Portfolio review: screen (opens from the Portfolio page) =====
+async function rvOpen(ctx){
+  const old=document.getElementById('rvm');if(old)old.remove();
+  const ov=document.createElement('div');ov.id='rvm';ov.className='rvm';document.body.appendChild(ov);
+  const st={src:ctx.holdings&&ctx.holdings.length?'pf':'up',rows:[],book:null,holder:'',busy:false,msg:'',loaded:false};
+  const close=()=>{ov.remove();document.removeEventListener('keydown',kd)},kd=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',kd);
+  const U=(D.uni||[]).map(u=>({symbol:u.symbol,company:u.company||''})),ETL=Object.values(ctx.ETm||{}).map(r=>({symbol:r.s,company:r.n||''}));
+  let IM=null;const capOf=s=>{if(!IM)return '';if((IM.nifty50||[]).includes(s))return 'Large';if((IM.midcap150||[]).includes(s))return 'Mid';if((IM.smallcap250||[]).includes(s)||(IM.smallcap500||[]).includes(s)||(IM.microcap250||[]).includes(s))return 'Small';return ''};
+  const num=v=>{const x=parseFloat(v);return isFinite(x)?x:null};
+  const factsOf=async sym=>{const met=D.met&&D.met[sym],rsk=D.rsk&&D.rsk[sym],dcf=D.dcf&&D.dcf[sym];let nf=null;try{nf=await get('data/nsefin/'+sym.replace(/&/g,'_')+'.json','json')}catch(e){}
+    return {sym,bank:!!(met&&met.type==='financial'),pe:met?num(met.pe_used):null,roe:met?num(met.roe_pct):null,de:met?num(met.debt_equity):null,ret1y:rsk?num(rsk.ret_1y):null,fromHigh:rsk?num(rsk.pct_from_high):null,rs6:rsk?num(rsk.rs_6m_pp):null,price:rsk?num(rsk.price):null,
+      dcf:dcf&&dcf.status==='ok'&&!/low/i.test(dcf.reliability||'')?num(dcf.upside_pct):null,fair:dcf?num(dcf.fair_value):null,q:RV.quarterFacts(nf)}};
+  const wtOf=rows=>{const tot=rows.reduce((a,r)=>a+(r.mv||0),0);rows.forEach(r=>r.w=tot>0&&r.mv!=null?r.mv/tot*100:null)};
+  // ---- turn a raw list of holdings into review rows: match names, pull our data, draft the comment ----
+  const build=async raw=>{   // raw: [{name,sector,cat,qty,price,l,where:[{sheet,r}]}]
+    st.busy=true;st.msg='Loading our data for '+raw.length+' holdings…';paint();
+    try{IM=IM||await get('data/index_members.json','json')}catch(e){}
+    const rows=[];
+    for(const x of raw){const sym=RV.matchName(x.name,U),etf=!sym?RV.matchName(x.name,ETL):null;
+      rows.push(Object.assign({},x,{sym:sym||null,etf:!!etf,etfSym:etf||null}))}
+    const need=rows.filter(r=>r.sym);for(let i=0;i<need.length;i+=8)await Promise.all(need.slice(i,i+8).map(async r=>{r.f=await factsOf(r.sym)}));
+    rows.forEach((r,i)=>{r.id=String(i+1);const u=r.sym&&(D.uni||[]).find(z=>z.symbol===r.sym);
+      if(!r.sector)r.sector=r.etf?'ETF':(u&&u.industry)||'';if(!r.cat)r.cat=r.etf?'Index':capOf(r.sym);
+      if(r.price==null){let p=r.sym?ctx.priceOf(r.sym):r.etfSym?ctx.priceOf(r.etfSym):null;if(p==null&&r.sym&&D.rsk&&D.rsk[r.sym]){const v=parseFloat(D.rsk[r.sym].price);if(v>0)p=v}if(p!=null)r.price=p}
+      r.mv=r.price!=null&&r.qty!=null?r.price*r.qty:null;if(!r.f)r.f={sym:r.sym,etf:r.etf};r.f.etf=r.etf;r.f.sym=r.sym||r.etfSym||null});
+    wtOf(rows);
+    rows.forEach(r=>{const s=RV.suggest(r.f,r.w==null?0:r.w,r);r.c=s.keep?'':s.c;r.why=s.why;r.keep=s.keep||'';r.origL=r.l||'';r.l=r.keep?'':'';r.facts=RV.factLine(r.f)});
+    st.rows=rows;st.loaded=true;st.busy=false;st.msg='';paint()};
+  // ---- inputs ----
+  const fromPf=()=>{const m=new Map();(ctx.holdings||[]).forEach(h=>{if(ctx.MFm&&ctx.MFm[h.s])return;const g=m.get(h.s)||{s:h.s,q:0};g.q+=h.q;m.set(h.s,g)});
+    return [...m.values()].map(g=>({name:ctx.nm[g.s]||g.s,sector:'',cat:'',qty:g.q,price:ctx.priceOf(g.s),l:'',where:[]}))};
+  const fromText=t=>t.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const p=x.split(/[,\t|]/).map(z=>z.trim());return {name:p[0],sector:'',cat:'',qty:p[1]&&isFinite(+p[1])?+p[1]:null,price:null,l:'',where:[]}});
+  const fromBook=bk=>{const by=new Map(),sheets=[];
+    bk.sheets.forEach(sh=>{const o=RV.stockRows(sh);if(!o||!o.rows.length)return;sheets.push({sh,o});});
+    // one record per stock across all sheets; weight comes from the sheet with the largest total (usually the consolidated one)
+    let best=null,bt=-1;sheets.forEach(s=>{const t=s.o.rows.reduce((a,r)=>a+((r.price||0)*(r.qty||0)),0);if(t>bt){bt=t;best=s}});
+    sheets.forEach(s=>s.o.rows.forEach(r=>{const k=RV.norm(r.name)||r.name,g=by.get(k)||{name:r.name,sector:r.sector,cat:r.cat,qty:null,price:null,l:'',k:'',where:[]};
+      g.where.push({sheet:s.sh.name,r:r.r,l:r.l,k:r.k});if(s===best||g.qty==null){g.qty=r.qty;g.price=r.price}if(!g.sector)g.sector=r.sector;if(!g.cat)g.cat=r.cat;if(r.l&&!g.l)g.l=r.l;by.set(k,g)}));
+    st.holder=(best&&best.o.holder)||'';return [...by.values()]};
+  const readFile=async f=>{try{st.msg='Reading '+f.name+'…';paint();const bk=await RV.readBook(await f.arrayBuffer());st.book=bk;const raw=fromBook(bk);if(!raw.length){st.msg='No stock table found. The file needs a header row with "Name of Stock".';st.book=null;paint();return}await build(raw)}catch(e){st.msg='Could not read that file ('+(e.message||e)+'). Use an .xlsx file.';st.busy=false;paint()}};
+  // ---- prompt, reply, download ----
+  const promptText=()=>RV.buildPrompt(st.rows.filter(r=>!r.keep).map(r=>({id:r.id,name:r.name,sector:r.sector,cat:r.cat,w:r.w,c:r.c,facts:r.facts,note:r.why.length?'Review: '+r.why.join('; '):''})).concat([]),st.holder);
+  const copy=async()=>{const t=promptText();let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
+    const box=ov.querySelector('#rvpbox');if(box){box.value=t;box.hidden=false;if(!ok){box.focus();box.select()}}
+    const m=ov.querySelector('#rvcm');if(m)m.textContent=ok?'Prompt copied. Paste it into Claude, then paste the reply below.':'Copy failed: the prompt is shown below, select it and copy it by hand.'};
+  const apply=()=>{const a=RV.parseReply(ov.querySelector('#rvrep').value);let n=0;const seen=new Set();a.forEach(x=>{const r=st.rows.find(z=>z.id===x.id);if(!r)return;if(x.comment)r.c=x.comment.trim();if(x.rationale)r.l=x.rationale.trim();seen.add(r.id);n++});
+    const miss=st.rows.filter(r=>!r.keep&&!seen.has(r.id)).map(r=>r.id);st.msg=n?('Filled '+n+' rows.'+(miss.length?' No reply for row'+(miss.length>1?'s':'')+' '+miss.join(', ')+'.':'')):'Could not find any rows in that reply. Paste the whole JSON block Claude gave you.';paint()};
+  const download=async()=>{try{let out,name;
+      if(st.book){const ans={};st.rows.forEach(r=>r.where.forEach(w=>{(ans[w.sheet]=ans[w.sheet]||{})[w.r]={k:r.c,l:r.l}}));out=await RV.fillBook(st.book,ans);name=(st.holder||'Portfolio').replace(/[^\w ]+/g,'').trim()+' review.xlsx'}
+      else{out=await RV.makeBook(st.holder||ctx.pname||'',st.rows.map(r=>({name:r.name,sector:r.sector,cat:r.cat,qty:r.qty,price:r.price,k:r.c,l:r.l||r.origL||r.keep})));name=(st.holder||ctx.pname||'Portfolio').replace(/[^\w ]+/g,'').trim()+' review.xlsx'}
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+    catch(e){st.msg='Could not build the file: '+(e.message||e);paint()}};
+  // ---- screen ----
+  function paint(){
+    const keepScroll=ov.querySelector('.rvbody')?ov.querySelector('.rvbody').scrollTop:0;
+    const seg=(k,t)=>`<button type="button" data-src="${k}" class="${st.src===k?'on':''}">${t}</button>`;
+    const filled=st.rows.filter(r=>!r.keep&&r.l).length,tot=st.rows.filter(r=>!r.keep).length;
+    const cm=['','Hold','Hold & Add','Exit','Reduce 20%','Reduce 50%'];
+    const body=st.loaded?`<div class="rvtop"><b>${st.rows.length}</b> holdings${st.holder?' · '+esc(st.holder):''}. Comment is our first guess from the numbers; the Rationale is written in step 2. Everything is editable.
+      <div class="rvsteps"><div><b>1</b> <button id="rvcopy" class="primary">Copy prompt for Claude</button><span id="rvcm" class="mut"></span></div>
+      <textarea id="rvpbox" readonly hidden rows="6"></textarea>
+      <div><b>2</b> Paste Claude's reply (the JSON block) here:<textarea id="rvrep" rows="3" placeholder='[{"id":"1","comment":"Hold","rationale":"..."}]'></textarea><button id="rvapply">Fill the table</button></div>
+      <div><b>3</b> <button id="rvdl" class="primary">Download Excel</button><span class="mut"> ${filled} of ${tot} rationales filled</span></div></div></div>
+      <div class="rvscroll"><table class="rvt"><colgroup><col style="width:34px"><col style="width:340px"><col style="width:140px"><col style="width:76px"><col style="width:130px"><col></colgroup><thead><tr><th>#</th><th style="text-align:left">Stock</th><th>Sector / cap</th><th class="num">Weight</th><th>Comment</th><th style="text-align:left">Rationale</th></tr></thead><tbody>${st.rows.map(r=>`<tr data-id="${r.id}" class="${r.why.length?'rvwarn':''}"><td>${r.id}</td>
+        <td style="text-align:left"><b>${esc(r.name)}</b>${r.sym?` <a class="link" href="#/stock/${encodeURIComponent(r.sym)}" target="_blank" style="font-size:11px">${esc(r.sym)}</a>`:r.etf?' <span class="mut" style="font-size:11px">ETF</span>':' <span class="neg" style="font-size:11px">not in our data</span>'}<div class="mut rvf">${esc(r.keep?r.keep+' (kept as in your file)':r.facts)}</div>${r.why.length?`<div class="rvw">Check: ${esc(r.why.join('; '))}</div>`:''}</td>
+        <td style="font-size:12px">${esc(r.sector||'')}<br><span class="mut">${esc(r.cat||'')}</span></td><td class="num">${r.w==null?'–':RV.wtTxt(r.w)}</td>
+        <td><input class="rvc" list="rvcl" value="${esc(r.c||'')}"></td><td><textarea class="rvl" rows="3">${esc(r.l||'')}</textarea></td></tr>`).join('')}</tbody></table><datalist id="rvcl">${cm.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>`:'';
+    ov.innerHTML=`<div class="rvcard"><div class="rvhd"><h3 style="margin:0">Portfolio review <span class="tag">comments and rationale</span></h3><button id="rvx" title="Close">✕</button></div><div class="rvbody">
+      <div class="seg rvseg">${ctx.holdings&&ctx.holdings.length?seg('pf','This portfolio'+(ctx.pname?': '+esc(ctx.pname):'')):''}${seg('up','Upload Excel')}${seg('tx','Type names')}</div>
+      ${st.src==='up'?`<div class="rvin"><input type="file" id="rvfile" accept=".xlsx"><p class="mut" style="margin:6px 0 0;font-size:12px">Your file stays in this browser; nothing is uploaded. It needs your usual stock sheet (header row with "Name of Stock"). Sector, category, quantity and price are read from it; Comments and Rationale are filled in and the file is returned in the same layout.</p></div>`:''}
+      ${st.src==='tx'?`<div class="rvin"><textarea id="rvtx" rows="6" placeholder="One per line: name or symbol, quantity (optional)&#10;Infosys, 100&#10;HDFC Bank, 250"></textarea><input id="rvhold" placeholder="Holder name (optional)" value="${esc(st.holder)}" style="margin-top:6px"><button id="rvgo" class="primary" style="margin-top:6px">Load data</button></div>`:''}
+      ${st.src==='pf'?`<div class="rvin"><input id="rvhold" placeholder="Holder name (optional)" value="${esc(st.holder)}"><button id="rvgo" class="primary" style="margin-left:6px">Load data</button><p class="mut" style="margin:6px 0 0;font-size:12px">Uses the holdings, quantities and current prices saved in this portfolio. Mutual funds are left out; this sheet is for stocks and ETFs.</p></div>`:''}
+      ${st.msg?`<p class="${st.busy||/^Filled/.test(st.msg)?'mut':'neg'}" style="margin:8px 0">${esc(st.msg)}</p>`:''}${body}</div></div>`;
+    ov.querySelector('#rvx').onclick=close;ov.onmousedown=e=>{if(e.target===ov)close()};
+    ov.querySelectorAll('.rvseg button').forEach(b=>b.onclick=()=>{st.src=b.dataset.src;st.rows=[];st.loaded=false;st.book=null;st.msg='';paint()});
+    const fi=ov.querySelector('#rvfile');if(fi)fi.onchange=()=>fi.files[0]&&readFile(fi.files[0]);
+    const go=ov.querySelector('#rvgo');if(go)go.onclick=()=>{st.holder=(ov.querySelector('#rvhold').value||'').trim();const raw=st.src==='pf'?fromPf():fromText(ov.querySelector('#rvtx').value);if(!raw.length){st.msg='Nothing to load: add at least one holding.';paint();return}st.book=null;build(raw)};
+    const cp=ov.querySelector('#rvcopy');if(cp)cp.onclick=copy;const ap=ov.querySelector('#rvapply');if(ap)ap.onclick=apply;const dl=ov.querySelector('#rvdl');if(dl)dl.onclick=download;
+    ov.querySelectorAll('tr[data-id]').forEach(tr=>{const r=st.rows.find(z=>z.id===tr.dataset.id);tr.querySelector('.rvc').oninput=e=>{r.c=e.target.value};tr.querySelector('.rvl').oninput=e=>{r.l=e.target.value}});
+    const bd=ov.querySelector('.rvbody');if(bd)bd.scrollTop=keepScroll;
+  }
+  paint();
+  if(st.src==='pf'&&false)ov.querySelector('#rvgo').click();
+}
+
+window.rvOpen=rvOpen;
 async function portfolioPage(selId){
   if(!(window.TL_AUTH&&window.TL_AUTH.in&&window.TL_AUTH.in())){view.innerHTML='<h2 style="margin:4px 0 2px">Portfolios</h2><div class="card"><p style="margin:0 0 10px">Portfolios are private. Sign in with an approved account to view them.</p><button id="pfsign" class="primary">Sign in</button></div>';const sb=$('#pfsign');if(sb)sb.onclick=()=>{try{window.TL_AUTH.open('in')}catch(e){const a=document.getElementById('acct');if(a)a.click()}};return}
   try{await liveLoad()}catch(e){}
@@ -826,6 +1118,7 @@ async function portfolioPage(selId){
   }
   const names=S.list.map(x=>x.name);
   view.innerHTML=`<h2 style="margin:4px 0 2px">Portfolios</h2><p class="mut" style="margin:0 0 14px">Shared portfolios with return, CAGR and IRR. Every approved user sees and can change the same portfolios; the public cannot see them.</p>
+  <div style="margin:0 0 12px"><button id="pfrvb" class="primary" style="padding:7px 16px" title="Draft the Comments and Rationale columns for a client stock sheet">Portfolio review (comments and rationale)</button></div>
   <div id="pfcards" class="pfcards"></div>
   ${S.cur?`<div style="display:flex;flex-wrap:wrap;gap:14px 18px;align-items:flex-start;margin-top:12px"><div id="pftiles" style="flex:1 1 520px;min-width:0"></div>${canEdit()?'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;margin-left:auto"><button id="pfaddb" class="primary" style="padding:7px 18px">+ Add holding</button><span id="pflast" class="mut" style="font-size:12px"></span></div>':''}</div>`:''}
   ${canEdit()&&legacy.length?`<div class="card" style="margin-top:10px;padding:8px 12px"><p style="margin:0;font-size:13px">You have ${legacy.length} holding${legacy.length>1?'s':''} saved only on this device from before. <button id="pfimp" style="font-size:12px">Move them into a shared portfolio</button></p></div>`:''}
@@ -886,6 +1179,7 @@ async function portfolioPage(selId){
     $('#pfs').focus();
   };
   const ab=$('#pfaddb');if(ab)ab.onclick=openAdd;
+  const rvb=$('#pfrvb');if(rvb)rvb.onclick=()=>rvOpen({holdings:(S.cur&&S.cur.holdings)||[],pname:S.cur&&S.cur.name,ETm,MFm,nm,priceOf});
   calc();
 }
 // "Portfolio" button in the header, to the left of the search box
