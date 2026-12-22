@@ -346,7 +346,7 @@ function priceChart(cv,rows,opt){
         if(m&&px>=m.L&&px<=m.w-m.R&&py>=m.Tp&&py<=m.Tp+m.PH){const Bd=cv._build(S.sel,m),pi=Bd.pts.findIndex(q=>Math.hypot(q.x-px,q.y-py)<10);
           if(pi>=0){drag={kind:'pt',idx:pi,moved:true};cv._dragging=true;return}
           if(cv._hit(S.sel,px,py,m)){const st=cv._toData(e);drag={kind:'move',start:st,cx:e.clientX,cy:e.clientY,orig:['p1','p2','p3'].map(k=>S.sel[k]?{x:S.sel[k].x,y:S.sel[k].y}:null),moved:false};return}}}
-      drag={x:e.clientX,a:S.a,b:S.b,moved:false}});
+      drag={x:e.clientX,y:e.clientY,a:S.a,b:S.b,moved:false}});
     cv.addEventListener('pointermove',e=>{const S=cv._zs,m=cv._map;if(!S||!m)return;if(ptr.has(e.pointerId))ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
       if(pin&&ptr.size===2){const p=[...ptr.values()],d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(pin.d>0&&d>0){const r=cv.getBoundingClientRect(),cx=(p[0].x+p[1].x)/2-r.left,frac=Math.max(0,Math.min(1,(cx-m.L)/(m.w-m.L-m.R)));S.a=pin.a;S.b=pin.b;cv._zoom(pin.d/d,frac)}return}
       if(drag&&drag.kind&&e.buttons!==0){const sel=S.sel;if(!sel)return;const pt=cv._toData(e);
@@ -356,7 +356,11 @@ function priceChart(cv,rows,opt){
         cv._rr();return}
       if(drag&&drag.axis==='y'&&e.buttons!==0){const f=Math.exp((e.clientY-drag.y0)/160);if(S.opt.log&&drag.lo>0){const A=Math.log(drag.lo),Bb=Math.log(drag.hi),c=(A+Bb)/2,hw=(Bb-A)/2*f;S.yr=[Math.exp(c-hw),Math.exp(c+hw)]}else{const c=(drag.lo+drag.hi)/2,hw=(drag.hi-drag.lo)/2*f;S.yr=[c-hw,c+hw]}cv._rr();return}
       if(drag&&drag.axis==='x'&&e.buttons!==0){cv._lock();const n=S.rows.length,wd0=drag.b-drag.a,nw=Math.max(Math.min(20,n),Math.min(n,wd0*Math.exp(-(e.clientX-drag.x0)/160)));let b=Math.min(drag.b,n+Math.floor(nw*.75)),a=b-nw;if(a<0){a=0;b=nw}S.a=a;S.b=b;cv._rr();return}
-      if(drag&&(window._ptool||'cur')==='cur'&&e.buttons!==0){cv._dragging=drag.moved||Math.abs(e.clientX-drag.x)>3;const dx=e.clientX-drag.x;if(Math.abs(dx)>3)drag.moved=true;if(drag.moved){cv._lock();const n=S.rows.length,wd=drag.b-drag.a;let a=drag.a-dx/(m.w-m.L-m.R)*wd;a=Math.max(0,Math.min(n-wd+Math.floor(wd*.75),a));S.a=a;S.b=a+wd;cv._rr()}return}
+      if(drag&&(window._ptool||'cur')==='cur'&&e.buttons!==0){cv._dragging=drag.moved||Math.abs(e.clientX-drag.x)>3||Math.abs(e.clientY-drag.y)>3;const dx=e.clientX-drag.x;if(Math.abs(dx)>3||Math.abs(e.clientY-drag.y)>3)drag.moved=true;if(drag.moved){cv._lock();
+        if(S.yr&&!drag.yr0){drag.yr0=S.yr.slice();drag.vy=e.clientY}   // drag up or down moves the price scale with it; a few pixels of wobble while panning sideways are ignored
+        if(drag.yr0){let dy=e.clientY-drag.vy;dy=Math.abs(dy)<5?0:dy-Math.sign(dy)*5;const l0=drag.yr0[0],h0=drag.yr0[1],ph=m.PH;
+          if(S.opt.log&&l0>0){const A=Math.log(l0),B=Math.log(h0),sh=dy/ph*(B-A);S.yr=[Math.exp(A+sh),Math.exp(B+sh)]}else{const sh=dy/ph*(h0-l0);S.yr=[l0+sh,h0+sh]}}
+        const n=S.rows.length,wd=drag.b-drag.a;let a=drag.a-dx/(m.w-m.L-m.R)*wd;a=Math.max(0,Math.min(n-wd+Math.floor(wd*.75),a));S.a=a;S.b=a+wd;cv._rr()}return}
       if(DRAW[window._ptool||'cur']){S.cur=cv._toData(e);cv._rr()}});
     cv.addEventListener('pointerup',e=>{const S=cv._zs;ptr.delete(e.pointerId);if(pin){if(ptr.size<2)pin=null;return}
       cv._dragging=false;if(!S||!drag)return;const d=drag;drag=null;if(d.changed)cv._zsave();if(d.moved)return;
@@ -461,7 +465,7 @@ function chartProHtml(){
    <div class="tvwrap"><div class="dtools vert" id="dtools">${toolbarHtml()}</div><canvas id="pc" style="height:600px;touch-action:pan-y;flex:1;min-width:0"></canvas>${floatHtml()}<div class="cnav" id="cnav"><button data-n="out" title="Zoom out">${ic('<path d="M6 12h12"/>')}</button><button data-n="in" title="Zoom in">${ic('<path d="M6 12h12M12 6v12"/>')}</button><button data-n="l" title="Scroll to older bars (hold to keep moving)">${ic('<path d="M14.5 6l-6 6 6 6"/>')}</button><button data-n="r" title="Scroll to newer bars and the empty space ahead (hold to keep moving)">${ic('<path d="M9.5 6l6 6-6 6"/>')}</button><button data-n="reset" title="Reset chart view (Alt+R)">${ic('<path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/>')}</button></div></div>
    <div class="cbot"><span class="range" id="crng" title="Jump to a period. Scrolling or zooming afterwards changes the view freely">${['1M','3M','6M','1Y','2Y','5Y','10Y','All'].map(x=>`<button data-r="${x}">${x}</button>`).join('')}</span></div>
    <div class="k" id="clk" style="margin-top:6px"></div>
-   <div class="k">scroll to zoom · drag to pan · the price scale stays fixed while you zoom or pan, press Auto to re-fit it · drag the price axis or the date axis to stretch · double-click to reset · Esc cancels a drawing · drawings and settings are saved in this browser · daily closing data (no intraday)</div></div>`;
+   <div class="k">scroll to zoom · drag to pan, up and down too · the price scale stays fixed while you zoom or pan, press Auto to re-fit it · drag the price axis or the date axis to stretch · double-click to reset · Esc cancels a drawing · drawings and settings are saved in this browser · daily closing data (no intraday)</div></div>`;
 }
 function chartPro(s,prices){
   const box=document.getElementById('cpro');if(!box)return;
