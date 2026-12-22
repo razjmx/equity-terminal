@@ -1,6 +1,6 @@
 """CAN SLIM inputs for every stock -> data/canslim.json  (one compact row per stock, plus the market-direction line).
 William O'Neil, "How to Make Money in Stocks".  Inputs and how each letter is measured here:
- C  current quarter: EPS growth vs the same quarter a year ago (cq), the quarter before that (cq1, to see acceleration), sales growth (cs)
+ C  current quarter: EPS growth vs the same quarter a year ago (cq), the quarter before that (cq1, to see acceleration), sales growth (cs); eq = EPS of the latest 8 quarters, newest first
  A  annual: EPS growth over 3 years, a year (CAGR of trailing-4-quarter EPS) (ae3) and the weakest of the 3 single-year growths (aem); ROE comes from the existing screener field.
     Older EPS is restated to today's share count using NSE's record of splits and bonus issues (data/corp_actions.json), checked against the share count implied by profit / EPS in every filing
  N  new highs: % below the 52-week high (nh, 0 = at the high)
@@ -200,6 +200,18 @@ for s in OUT:
         if adj: OUT[s]["sp"] = 1
         g = growth(num(L.get("inc")), num(b.get("inc")))
         if g is not None: OUT[s]["cs"] = g
+    # EPS of the latest 8 quarters, newest first, after restate() has adjusted for splits and bonuses (used by field-against-field screens such as EPS Growth Scan).
+    # A gap in the quarter sequence ends the list. A filing with no EPS uses profit for every quarter in the list, and the stock is marked pb.
+    key = "eps" if num(L.get("eps")) is not None else "pat"
+    eq = []
+    for i in range(len(q) - 1, max(-1, len(q) - 9), -1):
+        if i < len(q) - 1:
+            gap = (dt.date.fromisoformat(q[i + 1]["d"]) - dt.date.fromisoformat(q[i]["d"])).days
+            if not 70 <= gap <= 115: break
+        v = num(q[i].get(key)); eq.append(round(v, 2) if v is not None else None)
+    if any(v is not None for v in eq):
+        OUT[s]["eq"] = eq + [None] * (8 - len(eq))
+        if key == "pat": OUT[s]["pb"] = 1
     L1 = q[-2]; b1 = ago(q, L1["d"])
     if b1:
         r1, _ = eps_ratio(num(L1.get("eps")), num(b1.get("eps")), num(L1.get("pat")), num(b1.get("pat")))
@@ -231,7 +243,7 @@ for s in OUT:
             AW = "a quarter is missing in the last 4 years, so the annual growth cannot be built exactly"
     if "ae3" not in OUT[s]: AW = AW or "no annual data"
     if unv:
-        for kx in ("cq", "cq1", "ae3", "aem", "pb"): OUT[s].pop(kx, None)
+        for kx in ("cq", "cq1", "ae3", "aem", "pb", "eq"): OUT[s].pop(kx, None)
         WHY[s] = WHYA[s] = UNV[s] = unv
     elif "ae3" not in OUT[s]: WHYA[s] = AW or "no annual data"
 
