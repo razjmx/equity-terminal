@@ -3378,11 +3378,27 @@ async function mfSearchItems(q,ne,nf){
   return e.concat(f);
 }
 // New fund offers (NFOs) card for the Fund research page: open now and upcoming, from AMFI's NFO listing (data/mf/nfo.json)
+// AMFI gives codes in order, so a low code with a recent first NAV is an old fund whose saved history was cut, not a new launch
+const NFO_CODE0=(R,cut)=>{const a=R.filter(r=>r.inc&&r.inc<cut).map(r=>+r.c).sort((x,y)=>x-y);return a.length?a[Math.floor(a.length*.97)]:0};
 function nfoSplit(NF){
   const td=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),rows=(NF&&NF.rows)||[];
   const o=rows.filter(r=>r.open&&r.close&&r.open<=td&&r.close>=td).sort((a,b)=>a.close.localeCompare(b.close)||a.name.localeCompare(b.name));
   const u=rows.filter(r=>r.open&&r.open>td).sort((a,b)=>a.open.localeCompare(b.open)||a.name.localeCompare(b.name));
-  return {td,o,u};
+  // closed in the last 6 months. Offers we saw on AMFI's list have exact dates; AMFI removes closed offers, so older ones come from the fund list by the date of their first NAV
+  const c0=new Date(td+'T00:00:00Z');c0.setUTCMonth(c0.getUTCMonth()-6);const cut=c0.toISOString().slice(0,10),nk=s=>(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const IR=((NF&&NF._ix)||[]).filter(r=>!r.x),fund={};IR.forEach(r=>{const k=nk(r.n);if(!fund[k]||r.p==='D')fund[k]=r});
+  const code0=NFO_CODE0(IR,cut),c=rows.filter(r=>r.close&&r.close<td&&r.close>=cut).map(r=>Object.assign({at:r.close,fund:fund[nk(r.name)]},r)),seen=new Set(rows.map(r=>nk(r.name)));
+  Object.values(fund).forEach(r=>{if(r.inc>=cut&&r.inc<=td&&+r.c>code0&&!seen.has(nk(r.n)))c.push({at:r.inc,fund:r,name:r.n,amc:r.a,category:r.k,nav1:r.inc})});
+  c.sort((a,b)=>b.at.localeCompare(a.at)||a.name.localeCompare(b.name));
+  return {td,o,u,c};
+}
+function nfoClosed(list,td){
+  if(!list.length)return '<p class="mut" style="margin:0;padding:14px 16px">No offer has closed in the last 6 months.</p>';
+  const fd=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'UTC'}),dd=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/864e5);
+  return list.map((r,i)=>{
+    const n=dd(td,r.at),cat=(r.category||'').split(' - ').pop(),amc=(r.amc||'').replace(/ Mutual Fund$/i,''),f=r.fund;
+    const meta=[amc,cat,f?'NAV ₹'+T.fmt(f.nav,2):''].filter(Boolean).map(esc).join(' · '),h=r.nav1?'#/mf/'+f.c:'#/nfo/'+r.id;
+    return `<div style="display:flex;gap:12px;align-items:center;padding:10px 16px;${i?'border-top:1px solid var(--bd,#e5e7eb)':''}"><span class="tag">${r.nav1?'Launched':'Closed'}</span><span style="flex:1;min-width:0"><a href="${esc(h)}" style="color:var(--t);text-decoration:none"><b>${esc(r.name)}</b></a><div class="k">${meta}${f&&!r.nav1?` · <a href="#/mf/${esc(f.c)}">Fund page</a>`:''}${r.sid?` · <a href="${esc(r.sid)}" target="_blank" rel="noopener" style="white-space:nowrap">Offer document</a>`:''}</div></span><span class="num" style="text-align:right;white-space:nowrap">${r.nav1?'First NAV '+fd(r.at):fd(r.open)+' – '+fd(r.close)}<div class="k">${r.nav1?n+' days ago':n===1?'closed yesterday':'closed '+n+' days ago'}</div></span></div>`}).join('');
 }
 function nfoRows(list,td,upcoming){
   const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],fd=d=>d?(+d.slice(8,10))+' '+MO[+d.slice(5,7)-1]:'',dd=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/864e5);
@@ -3397,13 +3413,13 @@ function nfoCard(NF){
   const head=(c)=>`<div><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px"><h3 style="margin:0">New fund offers</h3>${c||''}</div>`;
   if(!NF||!NF.rows)return head()+'<div class="card" style="padding:14px 16px;margin:0"><p class="mut" style="margin:0">The NFO list is not loaded yet. Run the <b>NFOs (open and upcoming)</b> workflow in Actions, then refresh.</p></div></div>';
   const S=nfoSplit(NF);
-  return head(`<div class="seg" id="nfot"><button data-t="o" class="on">Open now (${S.o.length})</button><button data-t="u">Upcoming (${S.u.length})</button></div>`)
-    +`<div class="card" id="nfob" style="padding:0;margin:0;max-height:430px;overflow-y:auto">${nfoRows(S.o,S.td,false)}</div><p class="mut" style="font-size:12px;margin:8px 0 0">Source: AMFI's new fund offer listing, updated ${esc(String(NF.at||'').slice(0,16).replace('T',' '))} UTC. Dates are as filed by the fund houses. Read the offer document before investing. For information only, not investment advice.</p></div>`;
+  return head(`<div class="seg" id="nfot"><button data-t="o" class="on">Open now (${S.o.length})</button><button data-t="u">Upcoming (${S.u.length})</button><button data-t="c">Recently closed (${S.c.length})</button></div>`)
+    +`<div class="card" id="nfob" style="padding:0;margin:0;max-height:430px;overflow-y:auto">${nfoRows(S.o,S.td,false)}</div><p class="mut" style="font-size:12px;margin:8px 0 0">Source: AMFI's new fund offer listing, updated ${esc(String(NF.at||'').slice(0,16).replace('T',' '))} UTC. Dates are as filed by the fund houses. Read the offer document before investing. For information only, not investment advice.<span id="nfon" hidden> Recently closed covers 6 months. AMFI removes an offer once it closes, so offers closed before mid-December 2026 are shown as Launched, with the date of the fund's first NAV instead of the offer dates. Older closed-ended plans (FMPs) are not included.</span></p></div>`;
 }
 function nfoWire(out,NF){
   const t=out.querySelector('#nfot'),b=out.querySelector('#nfob');if(!t||!b)return;
   const S=nfoSplit(NF);
-  t.querySelectorAll('button').forEach(x=>x.onclick=()=>{t.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===x));const up=x.dataset.t==='u';b.innerHTML=nfoRows(up?S.u:S.o,S.td,up);b.scrollTop=0});
+  t.querySelectorAll('button').forEach(x=>x.onclick=()=>{t.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===x));const k=x.dataset.t,up=k==='u',nt=out.querySelector('#nfon');if(nt)nt.hidden=k!=='c';b.innerHTML=k==='c'?nfoClosed(S.c,S.td):nfoRows(up?S.u:S.o,S.td,up);b.scrollTop=0});
 }
 const FT={};
 function ftRow(x,sub){return `<tr><td style="text-align:left"><a href="#/mf/${esc(x.c)}">${esc(x.n)}</a><div class="k">${sub(x)}</div></td><td class="num">${mfPc(x.y1)}</td><td class="num">${mfPc(x.y3)}</td><td class="num">${mfPc(x.y5)}</td></tr>`}
@@ -3483,7 +3499,7 @@ function fundResearch(){
   new MutationObserver(()=>{cur=-1}).observe(out,{childList:true});
   q.addEventListener('keydown',e=>{const L=rowsEl();if(!L.length)return;if(e.key==='ArrowDown'){cur=Math.min(L.length-1,cur+1);mark();e.preventDefault()}else if(e.key==='ArrowUp'){cur=Math.max(0,cur-1);mark();e.preventDefault()}else if(e.key==='Enter'){const t=L[cur>=0?cur:0];if(t){e.preventDefault();location.hash=t.getAttribute('href')}}});
   (async()=>{if(q.value.trim())return;
-    const NF=await get('data/mf/nfo.json','json').catch(()=>null);if(q.value.trim())return;
+    const [NF,IX]=await Promise.all([get('data/mf/nfo.json','json').catch(()=>null),get('data/mf/index.json','json').catch(()=>null)]);if(NF&&IX)NF._ix=IX.rows;if(q.value.trim())return;
     out.innerHTML=`<div style="grid-column:1/-1;max-width:980px;width:100%;justify-self:center">${nfoCard(NF)}</div>`;
     nfoWire(out,NF)})();
 }
