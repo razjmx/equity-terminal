@@ -3657,7 +3657,7 @@ async function indexPage(q){
   if(location.hash!==here)return;
   const crumb=`<div class="crumb"><a href="#/market">Market Overview</a> › ${esc(n||q)}</div>`;
   if(rows.length<2){view.innerHTML=crumb+`<div class="card"><h3 style="margin-top:0">${esc(q)}</h3><p class="mut">There is no saved history for this index.</p><p><a class="link" href="#/market">Back to Market Overview</a></p></div>`;return}
-  // today: the 15-minute file (six main indices), then the newest live level
+  // today's bar for the chart: the 15-minute file (six main indices), then the newest live level
   let ID=null;try{if(window.OFLIVE_URL){const x=await fetch(window.OFLIVE_URL+'/idx.json?t='+Math.floor(Date.now()/60000),{cache:'no-store'});if(x.ok){const j=await x.json();const I=j&&j.idx&&j.idx[n];if(I&&I.y&&I.y.length>2&&I.pc)ID={d:j.d,y:I.y.slice(),t:I.t.slice(),pc:I.pc}}}}catch(e){}
   try{await liveLoad()}catch(e){}
   if(location.hash!==here)return;
@@ -3679,12 +3679,9 @@ async function indexPage(q){
    <div class="card"><h1 style="margin:0 0 2px">${esc(n)}</h1><div class="pricerow"><div><span class="bigp">${T.fmt(px,2)}</span><span class="chg ${cls(ch)}">${ch>=0?'+':''}${T.fmt(ch,2)} (${sg(ch/pc*100)})</span></div>
     <div class="stats">${st('1 week',ret(0,7))}${st('1 month',ret(1))}${st('3 months',ret(3))}${st('6 months',ret(6))}${st('YTD',ytd)}${st('1 year',ret(12))}${main?st('3 years, a year',ret(36))+st('5 years, a year',ret(60))+st('10 years, a year',ret(120)):''}${i52==null?'':st0('52-week high',T.fmt(hi,0))+st0('52-week low',T.fmt(lo,0))}</div></div>
     <div class="pnote k">${live?`<b class="pos">Live</b> as of ${esc(live)} IST, ${esc(dl(end))}. The last bar on the chart is today so far`:'As of '+esc(dl(end))+' (daily close)'}${main?' · price index, dividends not included':''}</div></div>
-   ${ID?`<div class="card"><h3>${ID.d===ist(Date.now())?'Today':'Session of '+esc(dl(ID.d))}<span class="mut" style="font-weight:400;font-size:12px">intraday, from the previous close of ${T.fmt(ID.pc,2)}</span></h3><canvas id="ixday" style="height:220px;width:100%;touch-action:pan-y"></canvas></div>`:''}
    ${chartProHtml()}${main?'':`<p class="mut" style="font-size:12.5px">For this index only closing levels are saved, from ${esc(dl(rows[0].Date))}, so candles are not available. One day is added each weekday.</p>`}`;
   view.querySelectorAll('#ixsw button').forEach(b=>b.onclick=()=>{location.hash=ixHref(b.dataset.n)});
   chartPro('ix_'+(IXF[n]||n),rows,{name:n});
-  if(ID){const cv=$('#ixday'),sp={id:'ixday',x:ID.t,layers:[{y:ID.y,type:'area'}],auto:true,dec:0,intra:true,base:ID.pc,nfix:75};if(cv){mchart(cv,sp,true);
-    let z;const rs=()=>{if(!cv.isConnected){window.removeEventListener('resize',rs);return}clearTimeout(z);z=setTimeout(()=>mchart(cv,sp,false),150)};window.addEventListener('resize',rs)}}
 }
 async function market(){
   const data=await get('data/market_health.json','json');
