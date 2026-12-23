@@ -1,7 +1,7 @@
 """Fund managers, holdings, exit load, benchmark, riskometer label and other factsheet items for the biggest direct-plan funds.
 Source: the public Groww fund page (JSON embedded in the page). Unofficial and can change, so this is a stopgap until a licensed feed.
 Writes one small file per fund: data/mf/g/<AMFI code>.json, and data/mf/g_log.txt. Slow on purpose (one page every ~1.5 s). Resumable: a fund
-fetched in the last 6 days is skipped. N (how many funds) comes from the environment, default 500."""
+fetched in the last 6 days is skipped (by the date saved inside its file). N (how many funds) comes from the environment, default 500."""
 import os, re, json, time, random, requests, datetime as dt
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36", "Accept": "text/html,application/json,*/*", "Accept-Language": "en-IN,en;q=0.9"}
 N = int(os.environ.get("N") or 500)
@@ -13,7 +13,7 @@ S = requests.Session(); S.headers.update(UA)
 IX = json.load(open("data/mf/index.json"))
 try: AUM = json.load(open("data/mf/extra.json")).get("aumc", {})
 except Exception: AUM = {}
-rows = [r for r in IX["rows"] if r.get("p") == "D" and not re.search(r"\bETF\b|exchange traded", r["n"], re.I)]
+rows = [r for r in IX["rows"] if r.get("p") == "D" and not r.get("x") and not re.search(r"\bETF\b|exchange traded", r["n"], re.I)]
 rows.sort(key=lambda r: -(AUM.get(r["c"]) or 0) if AUM.get(r["c"]) else 1e12 - (r.get("y3") or 0))
 rows = rows[:N]
 
@@ -74,10 +74,15 @@ def build(m):
         o["rs"] = {k: v for k, v in rs[0].items() if isinstance(v, (str, int, float)) and k != "scheme_code"}
     return o
 
+def fresh(f):
+    """Judged by the date inside the file. The file's own time cannot be used: every GitHub run downloads the repo again, so every file looks new."""
+    try: return (NOW - dt.datetime.strptime(json.load(open(f))["at"], "%Y-%m-%d")).days < 6
+    except Exception: return False
+
 ok = skip = miss = fail = 0; streak = 0; sample = True
 for i, r in enumerate(rows):
     f = f"{OUT}/{r['c']}.json"
-    if os.path.exists(f) and time.time() - os.path.getmtime(f) < 6 * 86400: skip += 1; continue
+    if fresh(f): skip += 1; continue
     time.sleep(1.2 + random.random() * 0.8)
     resp = fetch("https://groww.in/mutual-funds/" + slug(r["n"]))
     m = page_data(resp) if resp else None
