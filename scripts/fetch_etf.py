@@ -1,5 +1,6 @@
 """NSE-listed ETFs -> data/mf/etf.json. List from NSE (eq_etfseclist.csv), prices from Yahoo Finance.
 One row per ETF: price, returns, volatility, average daily traded value, 120-day sparkline."""
+import bisect, calendar
 import csv, io, json, math, os, re, sys, datetime as dt
 import pandas as pd
 import requests
@@ -60,6 +61,38 @@ for s_, o in etfs.items():
 log.append(f"matched to an official name: {sum(1 for o in etfs.values() if o['matched'])} of {len(etfs)}")
 syms = sorted(etfs)
 rows = []
+# Yahoo sometimes returns no price for the latest few days of most ETFs (18, 21 and 22 Dec 2026), which would make a 1-day change span a week.
+# NSE's own daily files for the last 12 weekdays fill the days that are missing.
+NSE = {}
+try:
+    from fetch_nse_bhav import download as nse_file, parse_bhav
+    miss = []
+    for k in range(1, 17):
+        day = dt.date.today() - dt.timedelta(days=k)
+        if day.weekday() > 4: continue
+        t = nse_file(day, miss)
+        d_, recs = parse_bhav(t) if t else (None, {})
+        if d_: NSE[dt.date.fromisoformat(d_)] = {q: (x["c"], x["v"] or 0) for q, x in recs.items() if x["c"]}
+    log.append(f"NSE daily files read: {len(NSE)}, newest {max(NSE) if NSE else 'none'}")
+except Exception as e:
+    log.append(f"NSE daily files failed: {e!r}"[:160])
+filled = [0, 0]
+
+
+def fill(s, idx, c, v):
+    """add the days NSE has and Yahoo left out (not before Yahoo's first day); a price far from its neighbour is left out"""
+    have = set(idx); new = []
+    for d in sorted(NSE):
+        q = NSE[d].get(s)
+        if d in have or not q or not idx or d < idx[0]: continue
+        j = bisect.bisect_right(idx, d) - 1
+        if 0.75 < q[0] / c[j] < 1.33: new.append((d, q[0], q[1]))
+    if not new: return idx, c, v
+    filled[0] += 1; filled[1] += len(new)
+    z = sorted(list(zip(idx, c, v)) + new)
+    return [a for a, _, _ in z], [b for _, b, _ in z], [e for _, _, e in z]
+
+
 for i in range(0, len(syms), 40):
     b = syms[i:i + 40]
     tk = [s + ".NS" for s in b]
@@ -73,27 +106,35 @@ for i in range(0, len(syms), 40):
             sub = sub.dropna(subset=["Close"])
             if len(sub) < 5: continue
             c = [float(x) for x in sub["Close"]]; v = [float(x) if pd.notna(x) else 0 for x in sub["Volume"]]
+            idx, c, v = fill(s, [x.date() for x in sub.index], c, v)
             r = lambda k: round((c[-1] / c[-1 - k] - 1) * 100, 2) if len(c) > k and c[-1 - k] else None
-            r3 = round(((c[-1] / c[-757]) ** (1 / 3) - 1) * 100, 2) if len(c) > 757 and c[-757] else None
             lr = [math.log(c[j] / c[j - 1]) for j in range(max(1, len(c) - 252), len(c)) if c[j - 1] > 0 and c[j] > 0]
             vol = None
             if len(lr) > 30:
                 m = sum(lr) / len(lr); vol = round((sum((x - m) ** 2 for x in lr) / (len(lr) - 1)) ** 0.5 * math.sqrt(252) * 100, 2)
             tv = round(sum(c[j] * v[j] for j in range(len(c) - 63, len(c))) / 63 / 1e7, 2) if len(c) > 63 else None
-            idx = [x.date() for x in sub.index]
+            def ago(months):
+                """return from the same calendar day so many months ago (the close on that day or the last one before it); over a year: annualised"""
+                y, mo = divmod(idx[-1].year * 12 + idx[-1].month - 1 - months, 12)
+                t = dt.date(y, mo + 1, min(idx[-1].day, calendar.monthrange(y, mo + 1)[1])); j = bisect.bisect_right(idx, t) - 1
+                if j < 0 or (t - idx[j]).days > 10 or not c[j]: return None
+                g = c[-1] / c[j]
+                return round((g ** (365 / (idx[-1] - t).days) - 1) * 100, 2) if months > 12 else round((g - 1) * 100, 2)
             E0 = dt.date(2000, 1, 1)
             keep = {}
             for j, (dd, cc) in enumerate(zip(idx, c)):
                 keep[j if j >= len(c) - 260 else dd.isocalendar()[:2]] = (dd, cc)
             pts = sorted(keep.values())
             json.dump({"s": s, "d": [(dd - E0).days for dd, _ in pts], "c": [round(cc, 3) for _, cc in pts]}, open(f"data/mf/etf/{s}.json", "w"), separators=(",", ":"))
-            rows.append({"s": s, "n": etfs[s]["fn"] or etfs[s]["n"], "u": etfs[s]["u"], "g": etfs[s]["g"], "ix": etfs[s]["ix"], "c": etfs[s]["code"], "px": round(c[-1], 2), "d": str(sub.index[-1])[:10], "chg": r(1), "r1m": r(21), "r6m": r(126),
-                         "r1y": r(252), "r3y": r3, "vol": vol, "tv": tv, "y": [round(x, 2) for x in c[-120:]]})
+            rows.append({"s": s, "n": etfs[s]["fn"] or etfs[s]["n"], "u": etfs[s]["u"], "g": etfs[s]["g"], "ix": etfs[s]["ix"], "c": etfs[s]["code"], "px": round(c[-1], 2), "d": idx[-1].isoformat(), "chg": r(1), "r1m": ago(1), "r6m": ago(6),
+                         "r1y": ago(12), "r3y": ago(36), "vol": vol, "tv": tv, "y": [round(x, 2) for x in c[-120:]]})
         except Exception:
             continue
 rows.sort(key=lambda x: -(x["tv"] or 0))
 json.dump({"at": NOW, "rows": rows}, open("data/mf/etf.json", "w"), separators=(",", ":"))
-log.append(f"etf.json: {len(rows)} ETFs with prices")
+log.append(f"days filled from NSE: {filled[1]} in {filled[0]} ETFs")
+from collections import Counter
+log.append(f"etf.json: {len(rows)} ETFs with prices; latest day {Counter(r['d'] for r in rows).most_common(3)}")
 log.append("unclassified: " + "; ".join(f"{r['s']}={r['n']}" for r in rows if r["g"] == "Other")[:1500])
 open("data/mf/etf_log.txt", "w").write(NOW + " UTC\n" + "\n".join(log) + "\n")
 print("\n".join(log))
