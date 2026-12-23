@@ -4,8 +4,11 @@ Writes: data/mf/index.json            one compact row per scheme (name, fund hou
         data/mf/c_<n>.json            NAV history for every scheme of one category, thinned for charts: daily for the last 100 days, weekly up to 2 years,
                                       monthly up to 5 years (dates as days since 2000-01-01). Returns are always computed from the full history, not the thinned one.
 MODE=full   (default) download every scheme's history from mfapi.in (slow, run weekly); recomputes everything
-MODE=daily  fast: reads AMFI's latest NAV and refreshes NAV, 1-day change, 1-month and 3-month return in index.json (longer returns refresh weekly)
-Env: LIMIT=N for a test run. Returns over 1 year are annualised (CAGR)."""
+MODE=daily  fast: reads AMFI's latest NAV and refreshes the NAV and EVERY return in index.json. The start NAVs of the 6-month to 5-year returns come from
+            bz.json, which the full run writes for the next WINDOW days (the saved chart history is too thin to look them up). Volatility, drawdown
+            and the risk ratios refresh with the full run.
+Returns run between calendar dates (22 Dec 2025 to 22 Dec 2026), from the NAV on the start date or the last one before it. Over 1 year they are
+annualised on the exact number of days. Env: LIMIT=N for a test run."""
 import json, math, os, re, time, csv, bisect, statistics, datetime as dt
 from concurrent.futures import ThreadPoolExecutor
 import requests
@@ -346,15 +349,44 @@ def at_last(pts, d):
     return best if best and (d - best[0]).days <= 10 else None
 
 
+PERIODS = (("r1", 1), ("r3", 3), ("r6", 6), ("y1", 12), ("y2", 24), ("y3", 36), ("y4", 48), ("y5", 60))      # months
+LONG = PERIODS[2:]      # start NAVs saved in bz.json, in this order
+WINDOW = 16             # days a full run stays good for: it runs weekly, so one missed run is covered
+
+
+def back(d, months):
+    """the same calendar day, so many months earlier (the last day of that month when it is shorter)"""
+    y, m = divmod(d.year * 12 + d.month - 1 - months, 12)
+    end = ((dt.date(y + (m == 11), (m + 1) % 12 + 1, 1)) - dt.timedelta(days=1)).day
+    return dt.date(y, m + 1, min(d.day, end))
+
+
+def ret(nav, v0, last, months):
+    t = nav / v0
+    return round((t ** (365 / (last - back(last, months)).days) - 1) * 100, 2) if months > 12 else round((t - 1) * 100, 2)
+
+
+def start_navs(pts):
+    """[last date, [[start NAV of each LONG period] for a latest NAV 0, 1, ... WINDOW-1 days after the last date]]"""
+    ds = [d for d, _ in pts]; last = ds[-1]; out = []
+    for i in range(WINDOW):
+        row = []
+        for _, months in LONG:
+            t = back(last + dt.timedelta(days=i), months); j = bisect.bisect_right(ds, t) - 1
+            row.append(pts[j][1] if j >= 0 and (t - ds[j]).days <= 10 else None)
+        out.append(row)
+    return [last.isoformat(), out]
+
+
 def stats(pts):
     if len(pts) < 5: return {}
     last, nav = pts[-1]
     o = {}
-    for k, days in (("w1", 7), ("r1", 30), ("r3", 91), ("r6", 182), ("y1", 365), ("y2", 365 * 2), ("y3", 365 * 3), ("y4", 365 * 4), ("y5", 365 * 5)):
-        v0 = at(pts, last - dt.timedelta(days=days))
-        if v0 and v0 > 0:
-            tot = nav / v0
-            o[k] = round((tot ** (365 / days) - 1) * 100, 2) if days > 365 else round((tot - 1) * 100, 2)
+    v0 = at(pts, last - dt.timedelta(days=7))
+    if v0 and v0 > 0: o["w1"] = round((nav / v0 - 1) * 100, 2)
+    for k, months in PERIODS:
+        v0 = at(pts, back(last, months))
+        if v0 and v0 > 0: o[k] = ret(nav, v0, last, months)
     b = at_last(pts, dt.date(last.year - 1, 12, 31))
     if b and b[1] > 0:
         o["yb"] = [b[0].isoformat(), b[1]]
@@ -467,7 +499,9 @@ def main():
     if MODE == "daily":
         store, idx = load_cat_files()
         if not idx: raise SystemExit("no saved index yet: run mode full first")
-        n = 0
+        n = 0; nolong = 0
+        try: BZ = json.load(open(f"{OUT}/bz.json"))["z"]
+        except Exception: BZ = {}
         for r in idx["rows"]:
             x = meta.get(r["c"]); s = store.get(r["c"])
             if not x or not s: continue
@@ -481,6 +515,13 @@ def main():
             r["d1"] = round((h[-1][1] / prev - 1) * 100, 2) if prev else None
             for k in ("w1", "r1", "r3"):
                 if k in st: r[k] = st[k]
+            z = BZ.get(r["c"]); last, nav = h[-1]
+            off = (last - dt.date.fromisoformat(z[0])).days if z else -1
+            if 0 <= off < len(z[1] if z else []):
+                for (k, months), v0 in zip(LONG, z[1][off]):
+                    if v0 and v0 > 0: r[k] = ret(nav, v0, last, months)
+                    else: r.pop(k, None)
+            else: nolong += 1
             yb = r.get("yb")
             if yb and int(yb[0][:4]) == h[-1][0].year - 1 and yb[1] > 0:
                 r["ytd"] = round((h[-1][1] / yb[1] - 1) * 100, 2)
@@ -490,7 +531,7 @@ def main():
         tidy(idx["rows"], meta)
         idx["at"] = NOW
         json.dump(idx, open(f"{OUT}/index.json", "w"), separators=(",", ":"))
-        LOG.append(f"daily update: NAV, 1-day, 1-week, 1-month and 3-month return refreshed for {n} schemes")
+        LOG.append(f"daily update: NAV and all returns refreshed for {n - nolong} of {n} schemes" + (f"; 6-month to 5-year returns NOT refreshed for {nolong}: run mode full" if nolong else ""))
         return
     probe = hist(rows[0]["c"]) if rows else None
     LOG.append(f"mfapi probe (scheme {rows[0]['c']}): {len(probe) if probe else 'FAILED, ' + LASTERR[0]} points")
@@ -501,14 +542,17 @@ def main():
         return x, p
     cats, index, done, skipped = {}, [], 0, 0
     ROLLB = {}      # rolling returns of schemes whose plan AMFI left blank: saved after tidy() if they turn out to be direct
-    RISK = {}; load_bm(); os.makedirs(f"{OUT}/roll", exist_ok=True); nroll = 0
+    BASES = {}; RISK = {}; load_bm(); os.makedirs(f"{OUT}/roll", exist_ok=True); nroll = 0
     with ThreadPoolExecutor(max_workers=4) as ex:
         for x, p in ex.map(job, rows):
             done += 1
             if done % 250 == 0: print(f"{done}/{len(rows)}", flush=True)
             try:
                 p = [(d, v) for d, v in (p or []) if v and v > 0]
+                nd = dt.date.fromisoformat(x["d"])
+                if p and nd > p[-1][0]: p.append((nd, x["nav"]))        # mfapi.in can be a day behind AMFI
                 if len(p) < 10: skipped += 1; continue
+                BASES[x["c"]] = start_navs(p)
                 st = stats(p); small = thin(p)
                 prev = p[-2][1] if len(p) > 1 else None
                 row = {"c": x["c"], "n": x["n"], "a": x["a"], "k": x["k"], "p": x["p"], "nav": p[-1][1], "d": p[-1][0].isoformat(), "i": x["isin"], "inc": p[0][0].isoformat(),
@@ -545,6 +589,7 @@ def main():
     for fn in os.listdir(OUT):
         if re.match(r"c_\d+\.json$", fn) and fn[:-5] not in keep: os.remove(f"{OUT}/{fn}")
     json.dump({"at": NOW, "n": len(index), "cats": clist, "rows": index}, open(f"{OUT}/index.json", "w"), separators=(",", ":"))
+    json.dump({"at": NOW, "z": BASES}, open(f"{OUT}/bz.json", "w"), separators=(",", ":"))
     BMS = {}
     for key, bpts in BMK.items():
         try:
