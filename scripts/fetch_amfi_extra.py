@@ -1,6 +1,6 @@
 """Expense ratio (TER), fund size (AUM) and tracking error from AMFI's own site. Writes data/mf/extra.json and data/mf/extra_log.txt.
 TER and tracking error are keyed by a normalised scheme name, fund size by AMFI scheme code. Requests are spaced out because AMFI rate-limits (HTTP 429)."""
-import re, json, time, requests, datetime as dt, calendar
+import os, re, json, time, requests, datetime as dt, calendar
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36", "Accept": "application/json,*/*"}
 B = "https://www.amfiindia.com"
 LOG = [f"{dt.datetime.utcnow():%Y-%m-%d %H:%M} UTC"]
@@ -37,6 +37,21 @@ while page < 80:
     pc = ((j or {}).get("meta") or {}).get("pageCount")
     if pc and page >= int(pc): break
     page += 1
+# the "All" list can leave out whole fund houses (HDFC, ICICI, Kotak, Nippon and DSP on 3 Dec 2026): ask for each missing house by its number
+seen = {str(x.get("MF_ID")) for x in rows if x.get("MF_ID") is not None}
+if rows and seen:
+    added, blocked = [], 0
+    for mid in range(1, 91):
+        if str(mid) in seen: continue
+        for pg in range(1, 15):
+            j = get("/api/populate-te-rdata-revised", {"MF_ID": mid, "strCat": "-1", "strType": "-1", "page": pg, "pageSize": 100}, quiet=True)
+            if j is None: blocked += 1
+            d = [dict(x, MF_ID=x.get("MF_ID") or mid) for x in ((j or {}).get("data") or [])]
+            rows += d
+            if d and pg == 1: added.append(mid)
+            if len(d) < 100: break
+        if blocked >= 3: LOG.append("house by house: stopped after 3 refused calls"); break
+    LOG.append(f"house by house: {len(added)} more fund houses found {added}")
 for x in rows:
     k = norm(x.get("Scheme_Name"))
     if k and k not in OUT["ter"]:
@@ -130,6 +145,32 @@ if use:
 LOG.append(f"tracking error: {len(OUT['te'])} schemes" + (f" as of {use}" if use else " (no month-end returned data)"))
 j = get("/api/tracking-difference", {"MF_ID": (idx_ids or [0])[0], "date": (use or dates[0]).title()}, quiet=True)
 LOG.append(f"tracking difference probe: {json.dumps(j)[:300]}")
+
+# 4. never replace good figures with a failed download: a part that comes back much smaller than last time keeps last time's figures
+try: OLD = json.load(open("data/mf/extra.json"))
+except Exception: OLD = {}
+oldter = {k: v for k, v in (OLD.get("ter") or {}).items() if not v.get("s")}
+if len(OUT["ter"]) < 0.6 * len(oldter): LOG.append(f"expense ratios: only {len(OUT['ter'])} came back, kept the earlier {len(oldter)}"); OUT["ter"] = oldter
+if len(OUT["te"]) < 0.6 * len(OLD.get("te") or {}): LOG.append("tracking error: kept the earlier figures"); OUT["te"] = OLD["te"]
+if len(OUT["aumc"]) < 0.6 * len(OLD.get("aumc") or {}) or (OLD.get("aumc_plan") and not OUT.get("aumc_plan")):
+    LOG.append("fund size: kept the earlier figures")
+    for k in ("aumc", "aumc_plan", "aum_period"):
+        if k in OLD: OUT[k] = OLD[k]
+
+# 5. funds AMFI has no expense ratio for: the direct plan's ratio from the fund page we already saved (data/mf/g). Marked s="g" with its date.
+try:
+    filled = 0
+    for r in json.load(open("data/mf/index.json"))["rows"]:
+        k = norm(r["n"])
+        if r.get("p") != "D" or r.get("x") or (OUT["ter"].get(k) or {}).get("D") is not None: continue
+        p = f"data/mf/g/{r['c']}.json"
+        if not os.path.exists(p): continue
+        g = json.load(open(p)); v = num((g.get("m") or {}).get("expense_ratio"))
+        if v is None or not 0 <= v <= 4: continue
+        OUT["ter"][k] = {**(OUT["ter"].get(k) or {"n": r["n"], "k": r["k"], "R": None}), "D": v, "s": "g", "at": g.get("at")}; filled += 1
+    LOG.append(f"expense ratio filled from saved fund pages: {filled} direct plans")
+except Exception as e:
+    LOG.append(f"expense ratio fill failed: {e!r}"[:300])
 
 json.dump(OUT, open("data/mf/extra.json", "w"), separators=(",", ":"))
 open("data/mf/extra_log.txt", "w").write("\n".join(LOG) + "\n")
