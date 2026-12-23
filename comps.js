@@ -58,13 +58,15 @@ window.COMPS=(()=>{
   function rowsOf(J,id){
     const K=J.keys,mk=(c,r,o)=>({c,n:r[0+o],g:r[2+o],d:r[3+o],nav:r[4+o],v:Object.fromEntries(K.map((k,i)=>[k,r[5+o][i]])),x:(J.facts||{})[c]||{}});
     const L=J.rows.filter(r=>r[2]===id).map(r=>mk(r[0],r,1));
-    const b=J.bm&&J.bm[id],bm=b?{c:'',n:b[0],g:'',d:b[1],nav:b[2],v:Object.fromEntries(K.map((k,i)=>[k,b[3][i]])),x:{},bm:1}:null;
-    return {L,bm};
+    const O=v=>Object.fromEntries(K.map((k,i)=>[k,v[i]]));
+    let ix=((J.bm||{})[id]||[]).map(b=>Array.isArray(b)?{c:'',n:b[0],g:'',d:b[1],nav:null,v:O(b[3]),x:{},bm:1,k:b[4]}:null).filter(Boolean);
+    ((S.bm||{})[J.asof.slice(0,7)]||{})[id]?.forEach(([n,v])=>ix.push({c:'',n:n+' *',g:'',d:'',nav:null,v,x:{},bm:1,wb:1}));     // CRISIL rows of that month's workbook
+    return {L,bm:ix[0]||null,ix};
   }
   const fm=(x,z)=>x==null?'':z==='i'||z==='r'||z==='q'?Math.round(x).toLocaleString('en-IN'):z==='1'?x.toFixed(1):x.toFixed(2);
 
   function table(J,h){
-    const {esc}=h,sh=J.sheets.find(s=>s[0]===S.sheet)||J.sheets[0],lay=sh[3],eq=lay==='eq'||lay==='eqd',{L,bm}=rowsOf(J,sh[0]);
+    const {esc}=h,sh=J.sheets.find(s=>s[0]===S.sheet)||J.sheets[0],lay=sh[3],eq=lay==='eq'||lay==='eqd',{L,bm,ix}=rowsOf(J,sh[0]);
     if(!L.length)return `<div class="cmp-w" style="min-height:0"><p class="mut" style="padding:18px;margin:0">No ${esc(sh[1])} fund is in this month's file yet.</p></div>`;
     const all=blocks(lay,J.asof,!!J.facts&&L.some(f=>Object.keys(f.x).length>1)),B=all.filter(b=>!S.off[b[0]]),q=S.q.toLowerCase();
     const cols=[];B.forEach((b,i)=>{if(i)cols.push(null);b[1].forEach(c=>cols.push(c))});
@@ -77,7 +79,7 @@ window.COMPS=(()=>{
     const shown=(g,f,c,op)=>{
       if(c[2]==='r'||c[2]==='q'){const r=rankOf(g,f,c);return r==null?null:c[2]==='r'?r:Math.ceil(r*4/rank(g,c).length)}
       const v=val(f,c);if(!op)return v;const b=bm?val(bm,c):null;return v==null||b==null?null:v-b};
-    const so=S.sort[S.sheet],arrange=(g,op)=>{const A=[...g.L],nm=(a,b)=>a.n.toLowerCase()<b.n.toLowerCase()?-1:1;if(bm&&eq)A.push(bm);
+    const so=S.sort[S.sheet],arrange=(g,op)=>{const A=[...g.L],nm=(a,b)=>a.n.toLowerCase()<b.n.toLowerCase()?-1:1;if(eq)A.push(...ix);
       const c=so&&so.i!=='n'&&all[so.b]&&all[so.b][1][so.i];if(!c)return A.sort((a,b)=>(so&&so.up?-1:1)*nm(a,b));
       return A.sort((a,b)=>{const x=shown(g,a,c,op),y=shown(g,b,c,op);return x==null?(y==null?nm(a,b):1):y==null?-1:typeof x==='string'?(so.up?1:-1)*(x<y?-1:x>y?1:0):so.up?x-y:y-x})};
     const cell=(g,f,c,op,m)=>{if(!c)return '<td class="sp"></td>';
@@ -98,15 +100,17 @@ window.COMPS=(()=>{
       for(const op of kinds)body+=arrange(g,op).map(f=>line(g,f,op,m)).join('');
       if(!eq&&!q)body+=stats(g,0);
     }
+    if(!eq&&ix.length)body+=`<tr class="sec"><td class="n">Indices</td><td colspan="${w-1}"></td></tr>`+ix.map(f=>line(G[0],f,0,null)).join('');
     const arrow=(b,i)=>so&&so.b===b&&so.i===i?(so.up?' ▲':' ▼'):'';
     const g1=B.map((b,i)=>(i?'<th class="sp"></th>':'')+`<th colspan="${b[1].length}">${esc(b[0])}</th>`).join(''),g2=B.map((b,i)=>{const bi=all.indexOf(b);return (i?'<th class="sp"></th>':'')+b[1].map((c,j)=>`<th data-b="${bi}" data-i="${j}">${esc(c[0])}${arrow(bi,j)}</th>`).join('')}).join('');
     return `<div class="cmp-blk"><span>Columns:</span>${all.map(b=>`<button data-blk="${esc(b[0])}" class="${S.off[b[0]]?'':'on'}">${esc(b[0])}</button>`).join('')}</div>
-      <div class="cmp-w"><table class="cmp-t"><thead><tr class="g"><th class="n">${esc(sh[1])} (${L.length} funds)</th>${eq?'<th></th>':''}${g1}</tr><tr class="h"><th class="n" data-b="n" data-i="n">Scheme Name${so&&so.i==='n'?(so.up?' ▼':' ▲'):''}</th>${eq?'<th>Type</th>':''}${g2}</tr></thead><tbody>${body}</tbody></table></div>${notes(J,lay,bm,h)}`;
+      <div class="cmp-w"><table class="cmp-t"><thead><tr class="g"><th class="n">${esc(sh[1])} (${L.length} funds)</th>${eq?'<th></th>':''}${g1}</tr><tr class="h"><th class="n" data-b="n" data-i="n">Scheme Name${so&&so.i==='n'?(so.up?' ▼':' ▲'):''}</th>${eq?'<th>Type</th>':''}${g2}</tr></thead><tbody>${body}</tbody></table></div>${notes(J,lay,bm,h,ix)}`;
   }
-  function notes(J,lay,bm,h){
+  function notes(J,lay,bm,h,ix){
     const ann=/^(arb|on|liq|mm|debt|tmf)$/.test(lay),eq=lay==='eq'||lay==='eqd',N=[];
-    if(eq)N.push(bm?`<i style="background:#fff2cc;border:1px solid #d9c98a"></i>Benchmark: <b>${h.esc(bm.n)}</b>. OP/UP is the fund's return minus the benchmark's.${/TRI$/.test(bm.n)?'':' This is an exchange traded fund that follows the index.'}`:'No benchmark is loaded for this sheet, so OP/UP is blank.');
+    if(eq)N.push(bm?`<i style="background:#fff2cc;border:1px solid #d9c98a"></i>Benchmark: <b>${h.esc(bm.n)}</b>. OP/UP is the fund's return minus the benchmark's.${bm.wb?'':` Worked out from the NAVs of ${bm.k} fund${bm.k===1?'':'s'} that cop${bm.k===1?'ies':'y'} the index, ${/after cost/.test(bm.n)?'whose expense ratio is not known, so their cost is still in the figures.':'with their expense ratio added back. It is an estimate, not the published index: usually within about 0.1% a year up to 5 years, and up to about 0.5% for older periods.'}`}`:'No benchmark is loaded for this sheet, so OP/UP is blank.');
     else N.push((lay==='arb'?'':'<i style="background:#d99694"></i>At or above the category median. ')+(lay==='arb'?'':`<i style="background:#614a7b"></i>Ranked 1 or 2.${lay==='tmf'?'':' <i style="background:#00b25b"></i>Top quartile. <i style="background:#fdff00"></i>Second quartile.'}`));
+    if(!eq&&bm&&!bm.wb)N.push('Index rows are worked out from the NAVs of funds that copy the index, with their expense ratio added back.');if(ix.some(f=>f.wb))N.push('* CRISIL index from the team workbook of that month: CRISIL does not publish it freely.');
     N.push(`Regular plan, growth option. Returns over 1 year are CAGR; up to 1 year they are ${ann?'simple annualised':'absolute'}.`);
     N.push('Rolling returns (RR) move one day at a time. '+(lay==='liq'||lay==='mm'?'They cover the last 1 year.':(lay==='arb'?'6 month and 1 year RR cover the last 3 years, ':'')+'3 year RR covers the last 5 years'+(/^(debt|tmf|fof)$/.test(lay)?'.':', 5 year RR the last 10 years.'))+' Funds younger than that are left blank.');
     if(eq||lay==='hy'||lay==='arb')N.push('SIP returns are XIRR, investing on the first business day of every month. Since Inception starts at launch or April 2006, whichever is later.');
@@ -118,6 +122,7 @@ window.COMPS=(()=>{
     if(!document.getElementById('cmp-css')){const s=document.createElement('style');s.id='cmp-css';s.textContent=CSS;document.head.appendChild(s)}
     if(!S.list)view.innerHTML='<p class="mut">Loading…</p>';
     try{if(!S.list)S.list=await h.get('data/mf/comps/list.json','json')}catch(e){}
+    if(!S.bm)try{S.bm=await h.get('data/mf/comps_bm.json','json')||{}}catch(e){S.bm={}}
     if(!/^#\/comps/.test(location.hash))return;
     if(!Array.isArray(S.list)||!S.list.length){S.list=null;view.innerHTML='<h2 style="margin:4px 0 8px">Monthly Comps</h2><div class="card"><p style="margin:0">The comparison tables are not built yet. In Actions, run <b>Mutual funds and ETFs</b> in <b>full</b> mode.</p></div>';return}
     S.month=S.list.includes(month)?month:S.list.includes(S.month)&&!month?S.month:S.list[0];if(sheet)S.sheet=sheet;
