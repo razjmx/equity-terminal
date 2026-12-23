@@ -1,10 +1,17 @@
 """Expense ratio (TER), fund size (AUM) and tracking error from AMFI's own site. Writes data/mf/extra.json and data/mf/extra_log.txt.
-TER and tracking error are keyed by a normalised scheme name, fund size by AMFI scheme code. Requests are spaced out because AMFI rate-limits (HTTP 429)."""
+TER and tracking error are keyed by a normalised scheme name, fund size by AMFI scheme code. Requests are spaced out because AMFI rate-limits (HTTP 429).
+AMFI's expense ratio list has one row per scheme for EVERY DAY of the current month, 100 rows a page at most: about 460 pages by the third week. The script reads
+them for TER_MIN minutes. If it cannot finish, it saves what it has, keeps last time's figure for the rest, and the next run goes on from the page it stopped at."""
 import os, re, json, time, requests, datetime as dt, calendar
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36", "Accept": "application/json,*/*"}
 B = "https://www.amfiindia.com"
 LOG = [f"{dt.datetime.utcnow():%Y-%m-%d %H:%M} UTC"]
 S = requests.Session(); S.headers.update(UA)
+T0 = time.time(); TER_MIN = float(os.environ.get("TER_MIN", "28")); ALL_MIN = TER_MIN + 10       # the workflow is stopped at 45 minutes
+mins = lambda: (time.time() - T0) / 60
+CALLS = [0]
+try: OLD = json.load(open("data/mf/extra.json"))
+except Exception: OLD = {}
 OUT = {"at": LOG[0], "ter": {}, "te": {}, "aumc": {}}
 
 def norm(n):
@@ -16,10 +23,11 @@ def num(v):
 
 def get(path, params=None, quiet=False):
     """GET with a pause before every call and a back-off when AMFI answers 429."""
-    for wait in (0.7, 8, 25, 60):
-        time.sleep(wait)
+    for wait in (0.5, 8, 25, 60):
+        if mins() > ALL_MIN: return None
+        time.sleep(wait); CALLS[0] += 1
         try:
-            r = S.get(B + path, params=params, timeout=90)
+            r = S.get(B + path, params=params, timeout=40)
             if r.status_code == 200: return r.json()
             if r.status_code == 429: continue
             if not quiet: LOG.append(f"{path} {params}: HTTP {r.status_code} {r.text[:140]!r}")
@@ -29,38 +37,39 @@ def get(path, params=None, quiet=False):
     LOG.append(f"{path} {params}: gave up after rate limits")
     return None
 
-# 1. expense ratio, every page, Regular and Direct on one row
-rows, page = [], 1
-while page < 80:
-    j = get("/api/populate-te-rdata-revised", {"MF_ID": "All", "strCat": "-1", "strType": "-1", "page": page, "pageSize": 100})
+# 1. expense ratio, Regular and Direct on one row. Pages are read from where the last run stopped; the newest day of each scheme counts
+start = int(OLD.get("ter_page") or 1); total = None; page = start; done = 0; failed = 0; rows = {}; houses = set(); idx = set(OLD.get("idx") or [])
+while True:
+    if mins() > TER_MIN: break
+    j = get("/api/populate-te-rdata-revised", {"MF_ID": "All", "strCat": "-1", "strType": "-1", "page": page, "pageSize": 100}, quiet=failed > 2)
     d = (j or {}).get("data") or []
-    if not d: break
-    rows += d
-    pc = ((j or {}).get("meta") or {}).get("pageCount")
-    if pc and page >= int(pc): break
-    page += 1
-# the "All" list can leave out whole fund houses (HDFC, ICICI, Kotak, Nippon and DSP on 3 Dec 2026): ask for each missing house by its number
-seen = {str(x.get("MF_ID")) for x in rows if x.get("MF_ID") is not None}
-if rows and seen:
-    added, blocked = [], 0
-    for mid in range(1, 91):
-        if str(mid) in seen: continue
-        for pg in range(1, 15):
-            j = get("/api/populate-te-rdata-revised", {"MF_ID": mid, "strCat": "-1", "strType": "-1", "page": pg, "pageSize": 100}, quiet=True)
-            if j is None: blocked += 1
-            d = [dict(x, MF_ID=x.get("MF_ID") or mid) for x in ((j or {}).get("data") or [])]
-            rows += d
-            if d and pg == 1: added.append(mid)
-            if len(d) < 100: break
-        if blocked >= 3: LOG.append("house by house: stopped after 3 refused calls"); break
-    LOG.append(f"house by house: {len(added)} more fund houses found {added}")
-for x in rows:
-    k = norm(x.get("Scheme_Name"))
-    if k and k not in OUT["ter"]:
-        OUT["ter"][k] = {"n": x.get("Scheme_Name"), "k": x.get("SchemeCat_Desc"), "R": num(x.get("R_TER")), "D": num(x.get("D_TER")), "m": x.get("Month")}
-LOG.append(f"TER: {len(rows)} rows, {len(OUT['ter'])} distinct schemes; month {rows[0].get('Month') if rows else ''}")
-mf_ids = sorted({x.get("MF_ID") for x in rows if x.get("MF_ID") is not None})
-idx_ids = sorted({x.get("MF_ID") for x in rows if x.get("MF_ID") is not None and re.search(r"index|etf|nifty|sensex", x.get("Scheme_Name") or "", re.I)})
+    pc = int(((j or {}).get("meta") or {}).get("pageCount") or 0)
+    if pc: total = pc
+    if pc and page > pc: page = start = 1; continue          # a new month has fewer pages than the one we stopped at
+    if not d:                                                 # refused or empty: go on with the next page, last time's figures stay for this one
+        failed += 1; page += 1
+        if failed >= 6 or not total and failed >= 3: break
+        continue
+    for x in d:
+        k = norm(x.get("Scheme_Name")); day = str(x.get("TER_Date") or x.get("Month") or "")[:10]
+        if not k: continue
+        if x.get("MF_ID") is not None:
+            houses.add(x["MF_ID"])
+            if re.search(r"index|etf|nifty|sensex", x["Scheme_Name"], re.I): idx.add(x["MF_ID"])
+        if num(x.get("R_TER")) is None and num(x.get("D_TER")) is None: continue
+        if k not in rows or day >= rows[k]["m"]:
+            rows[k] = {"n": x["Scheme_Name"], "k": x.get("SchemeCat_Desc"), "R": num(x.get("R_TER")), "D": num(x.get("D_TER")), "m": day}
+    done += 1; page += 1
+    if total and done + failed >= total: break
+    if total and page > total: page = 1
+full = bool(total) and done + failed >= total
+OUT["ter_page"] = 1 if full else page if rows else start; OUT["idx"] = sorted(idx, key=str)
+cutoff = (dt.date.today() - dt.timedelta(days=150)).isoformat()
+kept = {k: v for k, v in (OLD.get("ter") or {}).items() if not v.get("s") and k not in rows and str(v.get("m") or OLD.get("at") or "")[:10] >= cutoff}
+for v in kept.values(): v["m"] = str(v.get("m") or OLD.get("at") or "")[:10]
+OUT["ter"] = {**kept, **rows}
+LOG.append(f"TER: {done} of {total} pages from page {start}, {len(rows)} schemes read, {len(kept)} kept from earlier; " + ("complete" if full else f"next run goes on at page {OUT['ter_page']}") + f"; {mins():.1f} min, {CALLS[0]} calls, {failed} failed")
+mf_ids = sorted(houses, key=str); idx_ids = OUT["idx"]
 LOG.append(f"fund houses: {len(mf_ids)}; with index/ETF schemes: {len(idx_ids)}")
 
 # 2. fund size: latest period of the newest financial year, scheme-wise by category (keyed by AMFI scheme code)
@@ -143,16 +152,13 @@ if use:
         j = get("/api/tracking-error-data", {"MF_ID": mid, "strdt": use}, quiet=True)
         for x in (j or {}).get("data") or []:
             k = norm(x.get("Scheme_Name"))
+            if k and num(x.get("RegularPercent")) is None and num(x.get("DirectPercent")) is None: continue
             if k: OUT["te"][k] = {"b": x.get("Benchmark"), "R": num(x.get("RegularPercent")), "D": num(x.get("DirectPercent")), "t": use}
 LOG.append(f"tracking error: {len(OUT['te'])} schemes" + (f" as of {use}" if use else " (no month-end returned data)"))
 j = get("/api/tracking-difference", {"MF_ID": (idx_ids or [0])[0], "date": (use or dates[0]).title()}, quiet=True)
 LOG.append(f"tracking difference probe: {json.dumps(j)[:300]}")
 
 # 4. never replace good figures with a failed download: a part that comes back much smaller than last time keeps last time's figures
-try: OLD = json.load(open("data/mf/extra.json"))
-except Exception: OLD = {}
-oldter = {k: v for k, v in (OLD.get("ter") or {}).items() if not v.get("s")}
-if len(OUT["ter"]) < 0.6 * len(oldter): LOG.append(f"expense ratios: only {len(OUT['ter'])} came back, kept the earlier {len(oldter)}"); OUT["ter"] = oldter
 if len(OUT["te"]) < 0.6 * len(OLD.get("te") or {}): LOG.append("tracking error: kept the earlier figures"); OUT["te"] = OLD["te"]
 if len(OUT["aumc"]) < 0.6 * len(OLD.get("aumc") or {}) or (OLD.get("aumc_plan") and not OUT.get("aumc_plan")):
     LOG.append("fund size: kept the earlier figures")
@@ -174,6 +180,7 @@ try:
 except Exception as e:
     LOG.append(f"expense ratio fill failed: {e!r}"[:300])
 
+LOG.append(f"finished in {mins():.1f} minutes, {CALLS[0]} calls")
 json.dump(OUT, open("data/mf/extra.json", "w"), separators=(",", ":"))
 open("data/mf/extra_log.txt", "w").write("\n".join(LOG) + "\n")
 print("\n".join(LOG)[:3500])
