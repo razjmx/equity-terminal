@@ -108,10 +108,17 @@ def canon(k, name):
     return k
 
 
+# AMFI's file files this code (NAV about 61, the regular growth plan of Bandhan Short Term Fund) under the name and category of Medium to Long Term Fund
+WRONG_NAME = {"108768": ("Medium to Long", "Bandhan Short Term Fund", "Debt Scheme - Short Term Fund")}
+
+
 def select(rows):
     today = dt.date.today()
     out = []
     for x in rows:
+        w = WRONG_NAME.get(x["c"])
+        if w and w[0].lower() in x["n"].lower():
+            x["n"], x["cat"] = w[1], f"Open Ended Schemes({w[2]})"; x["f"] = w[1] + " Regular Plan Growth"
         m = re.match(r"(Open Ended|Close Ended|Interval Fund)\s*Schemes?\s*\((.*)\)", x["cat"], re.I)
         if not m or m.group(1).lower() != "open ended": continue
         if BAD.search(plain(x["f"])): continue
@@ -166,10 +173,20 @@ def build_options(all_rows, selected):
 
 
 LASTERR = [""]
+UNITS = (2, 5, 10, 20, 50, 100, 1000)       # usual changes of a unit's face value
 
 
-def clean(pts):
-    """Drop bad NAV points in the source history. 1) a point far from both neighbours that agree with each other is a typo; 2) a lasting level jump of over 40% in a day (unadjusted bonus, merger, scale change) cuts the history there, so returns never span it."""
+def units(q):
+    """(called with new NAV / old NAV) 10 when a NAV fell to about a tenth overnight, 0.1 when it rose ten times, None when the jump does not look like a change of units"""
+    for k in UNITS:
+        if abs(q * k - 1) < (0.03 if k < 10 else 0.06): return k
+        if k >= 10 and abs(q / k - 1) < 0.06: return 1 / k         # a NAV that only doubles is a real gain (a written-off bond that paid), not units
+    return None
+
+
+def clean(pts, code=None):
+    """Drop bad NAV points in the source history. 1) a point far from both neighbours that agree with each other is a typo; 2) a unit split or a change of face value (the NAV drops to a tenth, a hundredth...) rescales the older NAVs, so the history stays whole;
+       3) any other lasting jump of over 40% in a day (merger, wrong scale) cuts the history there, so returns never span it."""
     if len(pts) < 3: return pts
     keep = [pts[0]]
     for i in range(1, len(pts) - 1):
@@ -177,15 +194,20 @@ def clean(pts):
         if a > 0 and c > 0 and b > 0 and (b / a > 1.5 or b / a < 0.67) and 0.8 < c / a < 1.25: continue
         keep.append(pts[i])
     keep.append(pts[-1])
-    cut = 0
-    for i in range(1, len(keep)):
+    cut, f, scaled = 0, 1.0, {}
+    for i in range(len(keep) - 1, 0, -1):
         a, b = keep[i - 1][1], keep[i][1]
-        if a > 0 and b > 0 and (b / a > 1.4 or b / a < 0.71): cut = i
+        if a > 0 and b > 0 and (b / a > 1.4 or b / a < 0.71):
+            u = units(b / a)
+            if not u: cut = i; CUTS.add(str(code)); break
+            f /= u; SPLIT[0] += 1
+        if f != 1.0: scaled[i - 1] = f
+    if scaled: keep = [(d, v * scaled.get(i, 1.0)) for i, (d, v) in enumerate(keep)]
     CLEANED[0] += (len(pts) - len(keep)) > 0 or cut > 0
     return keep[cut:]
 
 
-CLEANED = [0]
+CLEANED = [0]; SPLIT = [0]; CUTS = set(); KIND_OF = {}      # KIND_OF: category mfapi.in gives for each scheme read
 
 
 def hist(code):
@@ -196,15 +218,55 @@ def hist(code):
             if r.status_code == 200:
                 j = r.json()
                 data = j.get("data") or []
+                KIND_OF[str(code)] = (j.get("meta") or {}).get("scheme_category") or ""
                 pts = []
                 for q in data:
                     try: pts.append((dt.datetime.strptime(q["date"], "%d-%m-%Y").date(), float(q["nav"])))
                     except Exception: pass
                 pts.sort()
-                return clean(pts)
+                return clean(pts, code)
         except Exception as e: LASTERR[0] = repr(e)[:160]
         time.sleep(1.5 * (i + 1))
     return None
+
+
+# ---- funds that got a new scheme code when one fund house bought another: the years before are filed under the old code ----
+OLDHOUSE = {"HSBC": r"L ?& ?T", "Sundaram": r"Principal", "LIC": r"IDBI", "Baroda": r"BNP Paribas|Baroda", "Edelweiss": r"JP ?Morgan", "PGIM": r"DHFL|Deutsche|DWS|Pramerica"}
+NAMES = []; PAST = {}; JOINED = []
+
+
+def past(code):
+    if code not in PAST: PAST[code] = hist(code) or []; time.sleep(0.1)
+    return PAST[code]
+
+
+def join_past(x, p):
+    """p with the older years in front. Used only when a history starts late at a NAV that is not a launch price (10, 100, 1000), and only when an old scheme of
+    the bought fund house has the same category and plan, stops within 10 days before, and ends at the same NAV (4% for equity and hybrid, 1% for debt)."""
+    d0, v0 = p[0]
+    if d0 < dt.date(2016, 1, 1) or any(abs(v0 / k - 1) < 0.05 for k in (10, 100, 1000)): return p
+    house = next((v for k, v in OLDHOUSE.items() if x["a"].lower().startswith(k.lower())), None)
+    if not house: return p
+    if not NAMES:
+        r = requests.get("https://api.mfapi.in/mf", headers=UA, timeout=120); r.raise_for_status()
+        NAMES.extend((str(q["schemeCode"]), q["schemeName"] or "") for q in r.json())
+        LOG.append(f"mfapi list of all schemes, old ones included: {len(NAMES)}")
+    direct = x["p"] == "D"; tol = 0.04 if re.search(r"Equity|Hybrid|Solution|Fund of", x["k"]) else 0.01; best = None
+    for c, n in NAMES:
+        if c == x["c"] or not re.match(r"\s*(" + house + r")", n, re.I) or not re.search(r"growth|cumulative", n, re.I): continue
+        if BAD.search(plain(n)) or re.search(r"series|fixed|\bplan [a-z]\b", n, re.I) or bool(re.search(r"direct", n, re.I)) != direct: continue
+        q = past(c)
+        if len(q) < 30: continue
+        gap = (d0 - q[-1][0]).days; off = abs(v0 / q[-1][1] - 1)
+        if not 0 < gap <= 10 or off > tol: continue
+        if canon(re.sub(r"^.*?\((.*)\)$", r"\1", KIND_OF.get(c, "")), n) != x["k"]: continue
+        if best is None or (len(q), -off) > best[0]: best = ((len(q), -off), c, q)
+    if not best: LOST.append(f"{x['n']} {x['p']} ({x['c']})"); x["late"] = True; return p
+    JOINED.append(f"{x['n']} {x['p']} ({x['c']} from {best[1]})")
+    return best[2] + p
+
+
+LOST = []
 
 
 def thin(pts):
@@ -567,6 +629,8 @@ def main():
                 nd = dt.date.fromisoformat(x["d"])
                 if p and nd > p[-1][0]: p.append((nd, x["nav"]))        # mfapi.in can be a day behind AMFI
                 if len(p) < 10: skipped += 1; continue
+                try: p = join_past(x, p)
+                except Exception as e: LOG.append(f"older history {x['c']}: {e!r}"[:160])
                 BASES[x["c"]] = start_navs(p)
                 st = stats(p); small = thin(p)
                 prev = p[-2][1] if len(p) > 1 else None
@@ -587,10 +651,13 @@ def main():
                 except Exception as e:
                     LOG.append(f"risk/rolling {x['c']}: {e!r}"[:140])
                 cats.setdefault(x["k"], []).append({"c": x["c"], **enc(small)})
+                if x["c"] in CUTS: x["late"] = True          # the first NAV kept is not the launch
                 if comps: comps.add(x, p)
             except Exception as e:
                 skipped += 1; LOG.append(f"skipped {x['c']}: {e!r}"[:140])
-    LOG.append(f"NAV history cleaned (bad point removed or cut at a jump): {CLEANED[0]} schemes")
+    LOG.append(f"NAV history cleaned (bad point removed or cut at a jump): {CLEANED[0]} schemes; {SPLIT[0]} unit splits adjusted")
+    LOG.append(f"older history found under a former scheme code: {len(JOINED)}: " + "; ".join(JOINED))
+    if LOST: LOG.append(f"starts late and no older code found: {len(LOST)}: " + "; ".join(LOST))
     LOG.append(f"full: history for {len(index)} of {len(rows)} schemes ({skipped} skipped)")
     tidy(index, meta)
     for r in index:
