@@ -337,9 +337,10 @@ function priceChart(cv,rows,opt){
     const onAxis=(x,y)=>{const m=cv._map,r=cv.getBoundingClientRect();return !!m&&cv._zs&&!!cv._zs.opt.tv&&x-r.left>m.w-m.R&&y-r.top<m.h-m.B};
     cv.addEventListener('touchstart',e=>{if(e.touches.length===1&&onAxis(e.touches[0].clientX,e.touches[0].clientY)&&e.cancelable)e.preventDefault()},{passive:false});   // on a phone a finger on the price numbers works the scale, not the page
     cv.addEventListener('wheel',e=>{const S=cv._zs,m=cv._map;if(!S||!m)return;e.preventDefault();cv._lock();
-      if(S.yr&&onAxis(e.clientX,e.clientY)){   // over the price numbers: the wheel scrolls them up and down; with Shift or Ctrl (or a trackpad pinch) it stretches them
+      if(S.yr&&onAxis(e.clientX,e.clientY)){   // over the price numbers, as in TradingView: wheel forward stretches the scale around its middle, wheel back squeezes it; with Shift the numbers move up or down
         const lg=S.opt.log&&S.yr[0]>0,f=lg?Math.log:v=>v,g=lg?Math.exp:v=>v,A=f(S.yr[0]),B=f(S.yr[1]),dv=(e.deltaY||e.deltaX)*(e.deltaMode===1?33:e.deltaMode===2?400:1),d=Math.max(-240,Math.min(240,dv));
-        if(e.shiftKey||e.ctrlKey){const c=(A+B)/2,hw=(B-A)/2*Math.exp(d/700);S.yr=[g(c-hw),g(c+hw)]}
+        if(!e.shiftKey){const c=(A+B)/2,z=f(Math.max(...S.rows.map(q=>q.h??q.c)))-f(Math.min(...S.rows.map(q=>q.l??q.c)))||1;   // not finer than 0.2% of the whole price range, not wider than 6 times it
+          const hw=Math.max(z*.001,Math.min(z*3,(B-A)/2*Math.exp(d/800)));S.yr=[g(c-hw),g(c+hw)]}
         else{let sh=-d/m.PH*(B-A)*.6,lo=Infinity,hi=-Infinity;for(let i=Math.max(0,Math.floor(S.a));i<Math.min(S.rows.length,S.b);i++){const q=S.rows[i];lo=Math.min(lo,q.l??q.c);hi=Math.max(hi,q.h??q.c)}
           const k=(B-A)*.12;if(sh<0)sh=Math.min(0,Math.max(sh,f(lo)+k-B));else sh=Math.max(0,Math.min(sh,f(hi)-k-A));   // some of the candles always stay in view
           S.yr=[g(A+sh),g(B+sh)]}
@@ -475,7 +476,7 @@ function chartProHtml(){
    <div class="tvwrap"><div class="dtools vert" id="dtools">${toolbarHtml()}</div><canvas id="pc" style="height:600px;touch-action:pan-y;flex:1;min-width:0"></canvas>${floatHtml()}<div class="cnav" id="cnav"><button data-n="out" title="Zoom out">${ic('<path d="M6 12h12"/>')}</button><button data-n="in" title="Zoom in">${ic('<path d="M6 12h12M12 6v12"/>')}</button><button data-n="l" title="Scroll to older bars (hold to keep moving)">${ic('<path d="M14.5 6l-6 6 6 6"/>')}</button><button data-n="r" title="Scroll to newer bars and the empty space ahead (hold to keep moving)">${ic('<path d="M9.5 6l6 6-6 6"/>')}</button><button data-n="reset" title="Reset chart view (Alt+R)">${ic('<path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/>')}</button></div></div>
    <div class="cbot"><span class="range" id="crng" title="Jump to a period. Scrolling or zooming afterwards changes the view freely">${['1M','3M','6M','1Y','2Y','5Y','10Y','All'].map(x=>`<button data-r="${x}">${x}</button>`).join('')}</span></div>
    <div class="k" id="clk" style="margin-top:6px"></div>
-   <div class="k">scroll to zoom · drag to pan, up and down too · scroll over the price numbers to move them up or down, drag them to stretch or squeeze · drag the date axis to stretch it · press Auto to re-fit the price scale · double-click to reset · Esc cancels a drawing · drawings and settings are saved in this browser · daily closing data (no intraday)</div></div>`;
+   <div class="k">scroll to zoom · drag to pan, up and down too · scroll or drag on the price numbers to stretch or squeeze the scale, Shift + scroll there to move it up or down · drag the date axis to stretch it · press Auto to re-fit the price scale · double-click to reset · Esc cancels a drawing · drawings and settings are saved in this browser · daily closing data (no intraday)</div></div>`;
 }
 function chartPro(s,prices,ixo){   // ixo: {name} when s is an index: no rupee sign, no EPS or P/E, volume only where the index has one
   const box=document.getElementById('cpro');if(!box)return;
