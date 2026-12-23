@@ -74,6 +74,7 @@ SECTOR = [("bank", r"\bbank|financial serv|\bbfsi\b"), ("infra", r"infra|economi
 REGION = [("Global commodity funds", r"gold|mining|commodit|agri|energy|natural res"), ("China Domiciled Funds", r"china|hang ?seng|taiwan"), ("Europe Domiciled Funds", r"europe"),
           ("Asia and EM Funds", r"asia|asean|emerging|japan|brazil|\bem\b"), ("US Domiciled Funds", r"\bus\b|u\.s\.|\busa\b|nasdaq|s&p ?500|s ?& ?p|nyse|fang|america|dow jones"),
           ("Global Funds", r"global|world|developed|international|overseas|blockchain|artificial")]
+ABROAD = [("US Domiciled Funds", r"\bus\b|nasdaq|s&p ?500|nyse|fang"), ("Asia and EM Funds", r"japan|taiwan|asian|asean|hang ?seng"), ("China Domiciled Funds", r"china"), ("Global Funds", r"\bmsci (world|eafe)|developed world|overseas")]     # Indian-registered funds that invest abroad but are filed as thematic or index funds
 IMATURE = re.compile(r"\b(20[2-4]\d)\b")
 
 # numbers of one fund, in this order, in the saved file
@@ -86,6 +87,7 @@ KEYS += [k for k, _ in SIPS] + ["sd", "sh"]
 RRUSE = {"eq": {"ry3", "ry5"}, "eqd": {"ry3", "ry5"}, "hy": {"ry3", "ry5"}, "arb": {"rm6", "ry1", "ry3", "ry5"}, "on": {"ry3", "ry5"}, "liq": {"rw1", "rw2", "rm1"},
          "mm": {"rw2", "rm1", "rm3"}, "debt": {"ry3"}, "tmf": {"ry3"}, "fof": {"ry3"}}
 RF = 6.5
+VER = 2          # raise it when a formula or a sheet changes: saved months of an older version are then rebuilt while their NAVs are at hand
 
 
 def month_end(y, m):
@@ -115,7 +117,7 @@ def xirr(cf):
     return (lo + hi) / 2 * 100
 
 
-def measure(pts, asof, layout, launch=None):
+def measure(pts, asof, layout, launch=None, late=False):
     """every number of one fund for one month end; None when it has no NAV in the last 7 days of the month"""
     ds = [d for d, _ in pts]; vs = [v for _, v in pts]
     n = bisect.bisect_right(ds, asof)
@@ -145,7 +147,7 @@ def measure(pts, asof, layout, launch=None):
         if i is not None: o["y%d" % y] = ((nav / vs[i]) ** (365 / (last - ds[i]).days) - 1) * 100
     d0, v0 = ds[0], vs[0]
     if launch and dt.date.fromisoformat(launch[0]) < d0: d0, v0 = dt.date.fromisoformat(launch[0]), launch[1]
-    elif d0 < dt.date(2006, 6, 1): d0 = None          # the NAV history starts in April 2006: the launch is not known
+    elif late or d0 < dt.date(2006, 6, 1): d0 = None          # the NAV history starts in April 2006, or was cut: the launch is not known
     if d0:
         yrs = (last - d0).days / 365
         if yrs >= 1: o["inc"] = ((nav / v0) ** (1 / yrs) - 1) * 100
@@ -164,24 +166,29 @@ def measure(pts, asof, layout, launch=None):
             i = on(t)
             if i is None or i == e: continue
             q = vs[e] / vs[i]
-            r.append((q ** (1 / yrs) - 1) * 100 if yrs > 1 else (q - 1) * 100 * (365 / (ds[e] - t).days if ann else 1))
+            gap = (ds[e] - ds[i]).days          # days between the two NAVs: the start NAV is a few days older when the date falls on a holiday
+            r.append((q ** (365 / gap) - 1) * 100 if yrs > 1 else (q - 1) * 100 * (365 / (gap if -4 < win else (ds[e] - t).days) if ann else 1))
         if len(r) >= 20: o[key + "x"], o[key + "n"], o[key + "a"] = max(r), min(r), sum(r) / len(r)
     firsts = []                                     # first NAV date of every month
     for i in range(n):
         if i == 0 or ds[i].month != ds[i - 1].month: firsts.append(i)
     if ds[0].day > 7: firsts = firsts[1:]
     for key, m in SIPS:
-        if key != "si" and len(firsts) < m: continue
+        if key != "si" and len(firsts) < m or key == "si" and late: continue
         L = firsts[-m:] if m else firsts
         if len(L) < 12: continue
         units = sum(1 / vs[i] for i in L)
         r = xirr([((ds[i] - ds[L[0]]).days, -1) for i in L] + [((last - ds[L[0]]).days, units * nav)])
         if r is not None: o[key] = r
-    me = [on(before(asof, k)) for k in range(36, 0, -1)] + [n - 1]
-    if None not in me:
-        r = [vs[me[i]] / vs[me[i - 1]] - 1 for i in range(1, 37)]; sd = statistics.stdev(r)
-        o["sd"] = sd * math.sqrt(12) * 100
-        if sd > 1e-6: o["sh"] = (sum(r) / 36 - RF / 1200) / sd * math.sqrt(12)
+    s0 = shift(asof, 36)                            # 1-month returns, one ending on every NAV date of the last 3 years
+    if layout == "hy" and on(shift(s0, 1)) is not None:
+        r = []
+        for e in range(n - 1, 0, -1):
+            if ds[e] < s0: break
+            i = on(shift(ds[e], 1))
+            if i is not None and i != e: r.append(vs[e] / vs[i] - 1)
+        sd = statistics.pstdev(r); o["sd"] = sd * math.sqrt(12) * 100
+        if sd > 1e-6: o["sh"] = (sum(r) / len(r) - RF / 1200) / sd
     return [last.isoformat(), nav, [round(o[k], 2) if o.get(k) is not None else None for k in KEYS]]
 
 
@@ -212,6 +219,11 @@ def place(k, name, code, ref):
     if re.search(r"Sectoral|Thematic", k):
         for sid, pat in SECTOR:
             if re.search(pat, n): return [sid, ""]
+        for g, pat in ABROAD:
+            if re.search(pat, n): return ["intl", g]
+    if k == "Index Funds - Equity Funds":
+        for g, pat in ABROAD:
+            if re.search(pat, n): return ["intl", g]
     return None
 
 
@@ -223,22 +235,24 @@ def fetch_tri(names, start, log):
                       "Content-Type": "application/json; charset=UTF-8", "X-Requested-With": "XMLHttpRequest", "Origin": "https://www.niftyindices.com", "Referer": "https://www.niftyindices.com/reports/historical-data"})
     try: s.get("https://www.niftyindices.com/reports/historical-data", timeout=30)
     except Exception as e: log.append(f"comps, TRI: niftyindices.com did not open: {e!r}"[:200]); return out
-    today = dt.date.today()
+    today = dt.date.today(); raw = ""
     for nm in sorted(names):
         P = {}; err = ""
         for y in range(start, today.year + 1):
             a, b = dt.date(y, 1, 1), min(dt.date(y, 12, 31), today)
             info = "{'name':'%s','startDate':'%s','endDate':'%s','indexName':'%s'}" % (nm, a.strftime("%d-%b-%Y"), b.strftime("%d-%b-%Y"), nm)
             try:
-                r = s.post("https://www.niftyindices.com/Backpage.aspx/getTotalReturnIndexString", data=json.dumps({"cinfo": info}), timeout=40)
+                r = s.post("https://www.niftyindices.com/Backpage.aspx/getTotalReturnIndexString", data=json.dumps({"cinfo": info}), timeout=40); raw = r.text
                 for q in json.loads(r.json()["d"]):
                     P[dt.datetime.strptime(q["Date"].strip(), "%d %b %Y").date()] = float(str(q["TotalReturnsIndex"]).replace(",", ""))
             except Exception as e:
-                err = repr(e)[:120]
-                if y == start + 1 and not P: break
+                err = f"HTTP {getattr(r, 'status_code', '?') if raw else '?'}, {e!r}"[:120]
+                if y > start and not P: break
         ok = len(P) > 200 and (today - max(P)).days < 15
         if ok: out[nm] = sorted(P.items())
-        log.append(f"comps, TRI {nm}: {len(P)} days" + ("" if ok else f", NOT used. {err}"))
+        else:
+            log.append(f"comps, TRI {nm}: {len(P)} days, not used, the ETF is the benchmark. {err}; answer starts {raw[:160]!r}")
+            if not out: break             # the site is not answering with data: no point in asking for the other indices
     return out
 
 
@@ -260,9 +274,13 @@ class Comps:
         except Exception: log.append("comps: comps_ref.json not found, sector and FoF sheets use names only")
         t = dt.datetime.now(dt.timezone.utc).date() - dt.timedelta(days=1)       # the last day of a month counts from the 2nd of the next one
         a = month_end(t.year, t.month - 1); redo = os.environ.get("COMPS_REDO") == "1"
-        self.dates = [d for i, d in enumerate(before(a, i) for i in range(months)) if i == 0 or redo or not os.path.exists(f"{self.out}/{d:%Y-%m}.json")]
+        self.dates = [d for i, d in enumerate(before(a, i) for i in range(months)) if i == 0 or redo or self.old(d)]
         self.lay = {s[0]: s[3] for s in SHEETS}; self.got = {d: {} for d in self.dates}; self.bm = {}; self.bad = 0
         self.need = sorted({s[5] for s in SHEETS if s[5]})
+
+    def old(self, d):
+        try: return json.load(open(f"{self.out}/{d:%Y-%m}.json")).get("ver", 1) < VER
+        except Exception: return True
 
     def add(self, x, pts):
         """x: scheme from AMFI's file with c, n, k, p, pk. Regular plans (and schemes whose plan AMFI leaves blank) are measured."""
@@ -276,7 +294,7 @@ class Comps:
             w = place(x["k"], x["n"], x["c"], self.ref)
             if not w or w[0] not in self.lay: return
             for d in self.dates:
-                m = measure(pts, d, self.lay[w[0]], self.launch.get(x["c"]))
+                m = measure(pts, d, self.lay[w[0]], self.launch.get(x["c"]), x.get("late"))
                 if m: self.got[d][x["c"]] = [x["n"], w[0], w[1]] + m
         except Exception as e:
             self.bad += 1
@@ -321,7 +339,7 @@ class Comps:
                 pts, nm = (tri[b], b.title().replace("Nifty", "NIFTY") + " - TRI") if b in tri else (self.bm[b][2], self.bm[b][1]) if b in self.bm else (None, None)
                 m = measure(pts, d, s[3]) if pts else None
                 if m: bms[s[0]] = [nm] + m
-            o = {"asof": d.isoformat(), "at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M"), "keys": KEYS, "sheets": [[s[0], s[1], s[2], s[3]] for s in SHEETS], "rows": rows, "bm": bms}
+            o = {"ver": VER, "asof": d.isoformat(), "at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M"), "keys": KEYS, "sheets": [[s[0], s[1], s[2], s[3]] for s in SHEETS], "rows": rows, "bm": bms}
             if d == max(self.dates):
                 F = self.facts([good[r[0]] for r in rows] + [r for r in index if r["p"] == "D"]); o["facts"] = {r[0]: F[r[0]] for r in rows if F.get(r[0])}
             json.dump(o, open(f"{self.out}/{d:%Y-%m}.json", "w"), separators=(",", ":"), ensure_ascii=False)
