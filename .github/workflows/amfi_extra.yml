@@ -1,6 +1,8 @@
 name: AMFI expense ratio and tracking error
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "0 2 * * 0"    # Sundays 07:30 IST, before the fund managers and holdings job
 
 permissions:
   contents: write
@@ -8,7 +10,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
