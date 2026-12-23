@@ -12,61 +12,62 @@ How the numbers are worked out (checked against the September 2026 workbook):
                             1 year (1-week to 3-month RR). Blank when the fund is younger than those 5, 10, 3 or 1 years
   SIP                       same amount on the first NAV date of every month, XIRR to the month end
   calendar years            31 December to 31 December
+Index rows (Nifty TRI, gold, G-Sec) are worked out here from index-fund NAVs, see INDEX. CRISIL indices cannot be worked out that way.
 data/mf/comps_ref.json (optional) holds the sheet of the sector, overseas and fund-of-funds schemes, and launch dates older than the NAV history (April 2006)."""
 import bisect, datetime as dt, json, math, os, re, statistics
 
 EPOCH = dt.date(2000, 1, 1)
 DEBT = "Debt"; EQ = "Equity"; HY = "Hybrid"; OT = "Overseas, FoF and others"
-# id, tab name, family, layout, category regex (on the joined category name), TRI benchmark
+# id, tab name, family, layout, category regex (on the joined category name)
 SHEETS = [
-    ("large", "Large Cap", EQ, "eq", r"^Equity Scheme - Large Cap", "NIFTY 100"),
-    ("mid", "Mid Cap", EQ, "eq", r"^Equity Scheme - Mid Cap", "NIFTY MIDCAP 150"),
-    ("lm", "Large & Mid", EQ, "eq", r"^Equity Scheme - Large & Mid", "NIFTY LARGEMIDCAP 250"),
-    ("small", "Small Cap", EQ, "eq", r"^Equity Scheme - Small Cap", "NIFTY SMALLCAP 250"),
-    ("flexi", "Flexi Cap", EQ, "eq", r"^Equity Scheme - Flexi", "NIFTY 500"),
-    ("multi", "Multi Cap", EQ, "eq", r"^Equity Scheme - Multi Cap", "NIFTY500 MULTICAP 50:25:25"),
-    ("elss", "ELSS", EQ, "eq", r"^Equity Scheme - ELSS", "NIFTY 500"),
-    ("focused", "Focused", EQ, "eq", r"^Equity Scheme - Focused", "NIFTY 500"),
-    ("bank", "Bank & Financial Services", EQ, "eq", None, "ETF:ICICI Prudential Nifty Bank ETF|Nifty Bank ETF"),
-    ("infra", "Infrastructure", EQ, "eq", None, "ETF:ICICI Prudential Nifty Infra(structure)? ETF|Nifty Infra(structure)? ETF"),
-    ("pharma", "Pharma & Healthcare", EQ, "eq", None, "ETF:Nippon India (ETF )?Nifty Pharma|Nifty Pharma ETF"),
-    ("tech", "Technology", EQ, "eq", None, "ETF:Nippon India (ETF )?Nifty IT|Nifty IT ETF"),
-    ("cons", "Consumption", EQ, "eq", None, "ETF:Nippon India (ETF )?Nifty India Consumption|Nifty India Consumption ETF"),
-    ("mnc", "MNC", EQ, "eq", None, "ETF:Nifty MNC ETF"),
-    ("mfg", "Manufacturing", EQ, "eq", None, "ETF:Mirae Asset Nifty India Manufacturing ETF|Nifty India Manufacturing ETF"),
-    ("value", "Value", EQ, "eq", r"^Equity Scheme - Value", "NIFTY 500"),
-    ("divy", "Dividend Yield", EQ, "eq", r"^Equity Scheme - Dividend", "NIFTY 500"),
-    ("contra", "Contra", EQ, "eq", r"^Equity Scheme - Contra", "NIFTY 500"),
-    ("agg", "Aggressive Hybrid", HY, "eqd", r"^Hybrid Scheme - Aggressive", "NIFTY 500"),
-    ("baf", "Balanced", HY, "hy", r"^Hybrid Scheme - (Dynamic|Balanced)", None),
-    ("esf", "Equity Savings", HY, "hy", r"^Hybrid Scheme - Equity Sav", None),
-    ("arb", "Arbitrage", HY, "arb", r"^Hybrid Scheme - Arbitrage", "NIFTY 50 ARBITRAGE"),
-    ("maaf", "Multi Asset", HY, "hy", r"^Hybrid Scheme - Multi Asset", None),
-    ("chf", "Conservative Hybrid", HY, "hy", r"^Hybrid Scheme - Conservative", None),
-    ("on", "Overnight", DEBT, "on", r"Overnight", None),
-    ("liq", "Liquid", DEBT, "liq", r"^Debt Scheme - Liquid|^Income.* - Liquid", None),
-    ("usd", "Ultra Short", DEBT, "liq", r"Ultra Short (Duration|Term)|Ultra Short$", None),
-    ("mm", "Money Market", DEBT, "mm", r"Money Market", None),
-    ("low", "Low Duration", DEBT, "mm", r"Low Duration|Ultra Short to Short", None),
-    ("short", "Short Duration", DEBT, "debt", r"- Short (Duration|Term)", None),
-    ("bpsu", "Banking & PSU", DEBT, "debt", r"Banking and PSU", None),
-    ("corp", "Corporate Bond", DEBT, "debt", r"Corporate Bond", None),
-    ("gilt", "Gilt", DEBT, "debt", r"- Gilt Fund$", None),
-    ("dyn", "Dynamic Bond", DEBT, "debt", r"^(Debt|Income).* - Dynamic", None),
-    ("med", "Medium Duration", DEBT, "debt", r"- Medium (Duration|Term)", None),
-    ("medl", "Medium to Long", DEBT, "debt", r"- Medium to Long", None),
-    ("long", "Long Duration", DEBT, "debt", r"- Long (Duration|Term)", None),
-    ("gilt10", "Gilt 10 Year", DEBT, "debt", r"10[- ]year", None),
-    ("credit", "Credit Risk", DEBT, "debt", r"Credit Risk", None),
-    ("float", "Floater", DEBT, "debt", r"Float", None),
-    ("tmf", "Target Maturity", DEBT, "tmf", None, None),
-    ("intl", "International", OT, "fof", None, None),
-    ("gold", "Gold & Silver", OT, "fof", None, None),
-    ("dfof", "Domestic FoF", OT, "fof", None, None),
-    ("bbf", "Bharat Bond FoF", OT, "tmf", None, None),
-    ("odebt", "Overseas Debt", OT, "debt", None, None),
-    ("child", "Children's", OT, "fof", r"Child", None),
-    ("ret", "Retirement", OT, "fof", r"Retirement", None),
+    ("large", "Large Cap", EQ, "eq", r"^Equity Scheme - Large Cap"),
+    ("mid", "Mid Cap", EQ, "eq", r"^Equity Scheme - Mid Cap"),
+    ("lm", "Large & Mid", EQ, "eq", r"^Equity Scheme - Large & Mid"),
+    ("small", "Small Cap", EQ, "eq", r"^Equity Scheme - Small Cap"),
+    ("flexi", "Flexi Cap", EQ, "eq", r"^Equity Scheme - Flexi"),
+    ("multi", "Multi Cap", EQ, "eq", r"^Equity Scheme - Multi Cap"),
+    ("elss", "ELSS", EQ, "eq", r"^Equity Scheme - ELSS"),
+    ("focused", "Focused", EQ, "eq", r"^Equity Scheme - Focused"),
+    ("bank", "Bank & Financial Services", EQ, "eq", None),
+    ("infra", "Infrastructure", EQ, "eq", None),
+    ("pharma", "Pharma & Healthcare", EQ, "eq", None),
+    ("tech", "Technology", EQ, "eq", None),
+    ("cons", "Consumption", EQ, "eq", None),
+    ("mnc", "MNC", EQ, "eq", None),
+    ("mfg", "Manufacturing", EQ, "eq", None),
+    ("value", "Value", EQ, "eq", r"^Equity Scheme - Value"),
+    ("divy", "Dividend Yield", EQ, "eq", r"^Equity Scheme - Dividend"),
+    ("contra", "Contra", EQ, "eq", r"^Equity Scheme - Contra"),
+    ("agg", "Aggressive Hybrid", HY, "eqd", r"^Hybrid Scheme - Aggressive"),
+    ("baf", "Balanced", HY, "hy", r"^Hybrid Scheme - (Dynamic|Balanced)"),
+    ("esf", "Equity Savings", HY, "hy", r"^Hybrid Scheme - Equity Sav"),
+    ("arb", "Arbitrage", HY, "arb", r"^Hybrid Scheme - Arbitrage"),
+    ("maaf", "Multi Asset", HY, "hy", r"^Hybrid Scheme - Multi Asset"),
+    ("chf", "Conservative Hybrid", HY, "hy", r"^Hybrid Scheme - Conservative"),
+    ("on", "Overnight", DEBT, "on", r"Overnight"),
+    ("liq", "Liquid", DEBT, "liq", r"^Debt Scheme - Liquid|^Income.* - Liquid"),
+    ("usd", "Ultra Short", DEBT, "liq", r"Ultra Short (Duration|Term)|Ultra Short$"),
+    ("mm", "Money Market", DEBT, "mm", r"Money Market"),
+    ("low", "Low Duration", DEBT, "mm", r"Low Duration|Ultra Short to Short"),
+    ("short", "Short Duration", DEBT, "debt", r"- Short (Duration|Term)"),
+    ("bpsu", "Banking & PSU", DEBT, "debt", r"Banking and PSU"),
+    ("corp", "Corporate Bond", DEBT, "debt", r"Corporate Bond"),
+    ("gilt", "Gilt", DEBT, "debt", r"- Gilt Fund$"),
+    ("dyn", "Dynamic Bond", DEBT, "debt", r"^(Debt|Income).* - Dynamic"),
+    ("med", "Medium Duration", DEBT, "debt", r"- Medium (Duration|Term)"),
+    ("medl", "Medium to Long", DEBT, "debt", r"- Medium to Long"),
+    ("long", "Long Duration", DEBT, "debt", r"- Long (Duration|Term)"),
+    ("gilt10", "Gilt 10 Year", DEBT, "debt", r"10[- ]year"),
+    ("credit", "Credit Risk", DEBT, "debt", r"Credit Risk"),
+    ("float", "Floater", DEBT, "debt", r"Float"),
+    ("tmf", "Target Maturity", DEBT, "tmf", None),
+    ("intl", "International", OT, "fof", None),
+    ("gold", "Gold & Silver", OT, "fof", None),
+    ("dfof", "Domestic FoF", OT, "fof", None),
+    ("bbf", "Bharat Bond FoF", OT, "tmf", None),
+    ("odebt", "Overseas Debt", OT, "debt", None),
+    ("child", "Children's", OT, "fof", r"Child"),
+    ("ret", "Retirement", OT, "fof", r"Retirement"),
 ]
 ANN = {"arb", "on", "liq", "mm", "debt", "tmf"}        # layouts whose returns up to 1 year are annualised
 SECTOR = [("bank", r"\bbank|financial serv|\bbfsi\b"), ("infra", r"infra|economic reform|\bt\.?i\.?g\.?e\.?r\b"), ("pharma", r"pharma|health|life ?science|\bp\.?h\.?d\b"),
@@ -87,7 +88,7 @@ KEYS += [k for k, _ in SIPS] + ["sd", "sh"]
 RRUSE = {"eq": {"ry3", "ry5"}, "eqd": {"ry3", "ry5"}, "hy": {"ry3", "ry5"}, "arb": {"rm6", "ry1", "ry3", "ry5"}, "on": {"ry3", "ry5"}, "liq": {"rw1", "rw2", "rm1"},
          "mm": {"rw2", "rm1", "rm3"}, "debt": {"ry3"}, "tmf": {"ry3"}, "fof": {"ry3"}}
 RF = 6.5
-VER = 2          # raise it when a formula or a sheet changes: saved months of an older version are then rebuilt while their NAVs are at hand
+VER = 4          # raise it when a formula or a sheet changes: saved months of an older version are then rebuilt while their NAVs are at hand
 
 
 def month_end(y, m):
@@ -202,7 +203,7 @@ def place(k, name, code, ref):
     if re.search(r"^(Index Funds|Exchange Traded|Other Scheme - .*(ETF|Index))", k):
         if y and re.search(r"sdl|g-?sec|gilt|bond|psu|crisil|aaa|ibx|nbfc|debt|target|maturity|financial serv", n): return ["tmf", y.group(1)]
         if k == "Index Funds - Debt Funds": return ["tmf", "Constant Duration Debt Index"]
-    for sid, _, _, _, pat, _ in SHEETS:
+    for sid, _, _, _, pat in SHEETS:
         if pat and re.search(pat, k): return [sid, "Balanced Hybrid" if sid == "baf" and "- Balanced Hybrid" in k else ""]
     if code in ref: return ref[code]
     if re.search(r"Gold ETF|Silver ETF", k) or (re.search(r"\b(gold|silver)\b", n) and re.search(r"FoF|Fund of Fund|ETF", k) and not re.search(r"world|mining|equity|multi|nifty", n)):
@@ -227,37 +228,80 @@ def place(k, name, code, ref):
     return None
 
 
-def fetch_tri(names, start, log):
-    """total return index values from niftyindices.com: {name: [(date, value)]}. Whatever fails is left out."""
-    import requests
-    out = {}; s = requests.Session()
-    s.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36", "Accept": "application/json, text/javascript, */*; q=0.01",
-                      "Content-Type": "application/json; charset=UTF-8", "X-Requested-With": "XMLHttpRequest", "Origin": "https://www.niftyindices.com", "Referer": "https://www.niftyindices.com/reports/historical-data"})
-    try: s.get("https://www.niftyindices.com/reports/historical-data", timeout=30)
-    except Exception as e: log.append(f"comps, TRI: niftyindices.com did not open: {e!r}"[:200]); return out
-    today = dt.date.today(); raw = ""
-    for nm in sorted(names):
-        P = {}; err = ""
-        for y in range(start, today.year + 1):
-            a, b = dt.date(y, 1, 1), min(dt.date(y, 12, 31), today)
-            info = "{'name':'%s','startDate':'%s','endDate':'%s','indexName':'%s'}" % (nm, a.strftime("%d-%b-%Y"), b.strftime("%d-%b-%Y"), nm)
-            try:
-                r = s.post("https://www.niftyindices.com/Backpage.aspx/getTotalReturnIndexString", data=json.dumps({"cinfo": info}), timeout=40); raw = r.text
-                for q in json.loads(r.json()["d"]):
-                    P[dt.datetime.strptime(q["Date"].strip(), "%d %b %Y").date()] = float(str(q["TotalReturnsIndex"]).replace(",", ""))
-            except Exception as e:
-                err = f"HTTP {getattr(r, 'status_code', '?') if raw else '?'}, {e!r}"[:120]
-                if y > start and not P: break
-        ok = len(P) > 200 and (today - max(P)).days < 15
-        if ok: out[nm] = sorted(P.items())
-        else:
-            log.append(f"comps, TRI {nm}: {len(P)} days, not used, the ETF is the benchmark. {err}; answer starts {raw[:160]!r}")
-            if not out: break             # the site is not answering with data: no point in asking for the other indices
+# ---- index total returns, worked out from the NAVs of the funds that copy the index ----
+# An index fund earns the index's return, dividends included, less its expense ratio. Adding the expense ratio back day by day gives the total return index (TRI)
+# to within about 0.1% a year (checked against the September 2026 workbook). The median of all funds on an index is taken, so one fund's tracking slip does not count.
+NOTIDX = r"equal|momentum|quality|value|alpha|low[- ]vol|g-?sec|fof|fund of fund|plus|enhanced|shariah|ex[- ]bank|50:50|70:30"
+INDEX = {      # key: (name shown, funds that copy it, words that rule a fund out)
+    "N50": ("NIFTY 50 TRI", r"nifty ?50 (etf|index|plan)|etf nifty 50 bees|nifty ?50 bees", NOTIDX + "|elss|next|arbitrage|midcap|multicap"),
+    "N100": ("NIFTY 100 TRI", r"nifty ?100 (etf|index)|etf nifty ?100$", NOTIDX),
+    "M150": ("NIFTY Midcap 150 TRI", r"nifty ?midcap ?150 (etf|index)|etf nifty ?midcap ?150$", NOTIDX),
+    "S250": ("NIFTY Smallcap 250 TRI", r"nifty ?small ?cap ?250 (etf|index)", NOTIDX),
+    "N500": ("NIFTY 500 TRI", r"nifty ?500 (etf|index)", NOTIDX),
+    "BANK": ("NIFTY Bank TRI", r"nifty bank (etf|index)|nifty bank bees", NOTIDX + "|psu|private"),
+    "INFRA": ("NIFTY Infrastructure TRI", r"nifty infra(structure)? (etf|index)|etf nifty infra", NOTIDX),
+    "PHARMA": ("NIFTY Pharma TRI", r"nifty pharma (etf|index)", NOTIDX),
+    "IT": ("NIFTY IT TRI", r"nifty it (etf|index)|etf nifty it$", NOTIDX),
+    "CONS": ("NIFTY India Consumption TRI", r"nifty india consumption( etf| index|$)", NOTIDX + "|new age"),
+    "MNC": ("NIFTY MNC TRI", r"nifty mnc (etf|index)", NOTIDX),
+    "MFG": ("NIFTY India Manufacturing TRI", r"nifty india manufacturing (etf|index)", NOTIDX),
+    "GS10": ("NIFTY 10 yr Benchmark G-Sec", r"nifty 10 ?yr benchmark g-?sec", r"fof|fund of fund|plus"),
+    "GS813": ("NIFTY 8-13 yr G-Sec", r"nifty 8-13 yr g-?sec", r"fof|fund of fund|plus"),
+    "ON": ("NIFTY 1D Rate (overnight)", r"nifty 1d rate liquid", r"fof|fund of fund"),
+    "GOLD": ("Gold price in India", r"\bgold\b.*\betf|\betf gold|gold (bees|exchange)", r"fof|fund of fund|silver|mining|world|passive"),
+    "SILVER": ("Silver price in India", r"\bsilver\b.*\betf|\betf silver|silver (bees|exchange)", r"fof|fund of fund|gold|passive"),
+}
+# indices that are a fixed mix of others, set back to these weights every quarter: that is how NSE defines them
+MIX = {"LM250": ("NIFTY LargeMidcap 250 TRI", {"N100": .5, "M150": .5}), "MC": ("NIFTY500 Multicap 50:25:25 TRI", {"N100": .5, "M150": .25, "S250": .25})}
+PRICE = {"N500": "NIFTY500"}          # price index files that carry a TRI further back, with the dividend yield seen while both exist
+USE = {"large": ["N100"], "mid": ["M150"], "lm": ["LM250"], "small": ["S250"], "flexi": ["N500"], "multi": ["MC"], "elss": ["N500"], "focused": ["N500"], "value": ["N500"], "divy": ["N500"], "contra": ["N500"],
+       "bank": ["BANK"], "infra": ["INFRA"], "pharma": ["PHARMA"], "tech": ["IT"], "cons": ["CONS"], "mnc": ["MNC"], "mfg": ["MFG"], "agg": ["N500"], "baf": ["N50"], "esf": ["N50"], "maaf": ["N50"], "chf": ["N50"],
+       "on": ["ON"], "liq": ["ON"], "gilt": ["GS10"], "gilt10": ["GS10"], "long": ["GS813"], "gold": ["GOLD", "SILVER"]}
+
+
+def rebuild(funds):
+    """funds: [(points, expense ratio % a year)] -> [(date, level)]: each day's median growth of the funds, with their cost added back"""
+    F = []
+    for pts, ter in funds:
+        pts = [q for q in (pts[20:] if len(pts) > 90 else pts) if q[1] > 0]        # the first weeks of a new fund are partly in cash
+        if len(pts) > 1: F.append((dict(pts), math.log(1 + ter / 100) / 365, pts[0][0], pts[-1][0]))
+    if not F: return []
+    have = {}
+    for m, *_ in F:
+        for d in m: have[d] = have.get(d, 0) + 1
+    out = []
+    for d in sorted(have):
+        if have[d] * 2 < sum(1 for _, _, a, b in F if a <= d <= b): continue       # a date only a few funds report, such as a weekend
+        if not out: out = [(d, 100.0)]; continue
+        d0, v0 = out[-1]; g = (d - d0).days
+        L = [math.log(m[d] / m[d0]) + c * g for m, c, *_ in F if d in m and d0 in m]
+        if L: out.append((d, v0 * math.exp(statistics.median(L))))
+        elif g > 40: out = [(d, 100.0)]          # no fund links the two dates: start again rather than guess
     return out
 
 
-PROXY = {"NIFTY 100": r"nifty 100 (etf|index)|etf nifty 100$", "NIFTY MIDCAP 150": r"nifty ?midcap 150 (etf|index)|etf nifty ?midcap 150$", "NIFTY LARGEMIDCAP 250": r"large ?midcap 250 (etf|index)", "NIFTY SMALLCAP 250": r"nifty ?small ?cap 250 (etf|index)",
-         "NIFTY 500": r"nifty 500 (etf|index)", "NIFTY500 MULTICAP 50:25:25": r"multicap 50:25:25 (etf|index)", "NIFTY 50 ARBITRAGE": r"$^"}
+def mixed(parts):
+    """parts: [(weight, points)], weights restored at the end of every March, June, September and December"""
+    maps = [dict(p) for _, p in parts]; days = sorted(set.intersection(*(set(m) for m in maps))); out = []; lvl = 100.0; base = None
+    for i, d in enumerate(days):
+        if base is None: base = d; b0 = lvl
+        lvl = b0 * sum(w * m[d] / m[base] for (w, _), m in zip(parts, maps)); out.append((d, lvl))
+        if i + 1 < len(days) and d.month in (3, 6, 9, 12) and days[i + 1].month != d.month: base = d; b0 = lvl
+    return out
+
+
+def longer(tri, name):
+    """the years before the first index fund: the price index plus the dividend yield measured over the years when both are known"""
+    import csv
+    P = []
+    for q in csv.DictReader(open(f"data/prices/{name}.csv")):
+        try: P.append((dt.date.fromisoformat(q["Date"][:10]), float(q["Close"])))
+        except Exception: pass
+    P.sort(); m = dict(P); both = [(d, v, m[d]) for d, v in tri if d in m]
+    if len(both) < 24: return tri, None
+    (a, ta, pa), (b, tb, pb) = both[0], both[-1]; y = math.log((tb / ta) / (pb / pa)) / ((b - a).days / 365)
+    if not 0.005 < y < 0.03: return tri, None
+    return [(d, ta * p / pa * math.exp(-y * (a - d).days / 365)) for d, p in P if d < a] + [q for q in tri if q[0] >= a], y
 
 
 def isx(k):
@@ -275,8 +319,17 @@ class Comps:
         t = dt.datetime.now(dt.timezone.utc).date() - dt.timedelta(days=1)       # the last day of a month counts from the 2nd of the next one
         a = month_end(t.year, t.month - 1); redo = os.environ.get("COMPS_REDO") == "1"
         self.dates = [d for i, d in enumerate(before(a, i) for i in range(months)) if i == 0 or redo or self.old(d)]
-        self.lay = {s[0]: s[3] for s in SHEETS}; self.got = {d: {} for d in self.dates}; self.bm = {}; self.bad = 0
-        self.need = sorted({s[5] for s in SHEETS if s[5]})
+        self.lay = {s[0]: s[3] for s in SHEETS}; self.got = {d: {} for d in self.dates}; self.idx = {}; self.bad = 0
+        try: self.ter = {self.nk(k): v for k, v in (json.load(open(out + "/extra.json")).get("ter") or {}).items()}
+        except Exception: self.ter = {}
+
+    def cost(self, code):
+        """expense ratio from the fund's saved page when AMFI's list does not have it"""
+        try: return float(json.load(open(f"{self.root}/g/{code}.json"))["m"]["expense_ratio"])
+        except Exception: return None
+
+    @staticmethod
+    def nk(t): return re.sub(r"[^a-z0-9]", "", re.sub(r"\([^()]*segregated[^()]*\)", "", t or "", flags=re.I).lower())
 
     def old(self, d):
         try: return json.load(open(f"{self.out}/{d:%Y-%m}.json")).get("ver", 1) < VER
@@ -285,11 +338,12 @@ class Comps:
     def add(self, x, pts):
         """x: scheme from AMFI's file with c, n, k, p, pk. Regular plans (and schemes whose plan AMFI leaves blank) are measured."""
         try:
-            etf = [b for b in self.need if (re.search(b[4:], x["n"], re.I) if b.startswith("ETF:") else re.search(PROXY[b], x["n"].strip(), re.I) and not re.search(r"equal|momentum|quality|value|low vol", x["n"], re.I))]
-            if etf:
-                for b in etf:
-                    old = self.bm.get(b); isetf = lambda n: bool(re.search(r"\betf\b", n, re.I)); a = (b.startswith("ETF:") and bool(re.search(b[4:].split("|")[0], x["n"], re.I)), isetf(x["n"]), -pts[0][0].toordinal())    # the workbook's own ETF first, then the longest history
-                    if not old or a > old[0]: self.bm[b] = (a, x["n"], pts)
+            if (x["p"] == "D" or isx(x["k"])) and re.search(r"nifty|gold|silver", x["n"], re.I):
+                t = self.ter.get(self.nk(x["n"])) or {}; ter = t.get("D") or t.get("R")
+                if not ter: ter = self.cost(x["c"])
+                for key, (_, yes, no) in INDEX.items():
+                    if re.search(yes, x["n"].strip(), re.I) and not re.search(no, x["n"], re.I) and not (len(pts) > 40 and len({v for _, v in pts[-40:]}) == 1):
+                        self.idx.setdefault(key, {})[x["c"]] = (x["n"], pts, ter)
             if x["p"] == "D" and x.get("pk") and not isx(x["k"]): return
             w = place(x["k"], x["n"], x["c"], self.ref)
             if not w or w[0] not in self.lay: return
@@ -326,25 +380,39 @@ class Comps:
             F[r["c"]] = {k: v for k, v in f.items() if v not in (None, "")}
         return F
 
+    def indices(self, index):
+        """{key: (name, points, funds used)}"""
+        hide = {q["c"] for q in index if q.get("x")}; out = {}
+        for key, F in self.idx.items():
+            L = [(p, ter) for c, (n, p, ter) in F.items() if c not in hide and ter and 0 < ter < 1.5]
+            nm = INDEX[key][0]
+            if not L: L = [(p, 0) for c, (n, p, ter) in F.items() if c not in hide]; nm = nm.replace(" TRI", "") + " (index funds, after cost)"       # no expense ratio known: shown as it is and named so
+            pts = rebuild(L); y = None
+            if key in PRICE and pts:
+                try: pts, y = longer(pts, PRICE[key])
+                except Exception as e: self.log.append(f"comps index {key}, price file: {e!r}"[:160])
+            if len(pts) > 40: out[key] = (nm, pts, len(L)); self.log.append(f"comps index {nm}: from {len(L)} funds, since {pts[0][0]}" + (f", dividend yield {y * 100:.2f}% used before the first fund" if y else ""))
+        for key, (nm, W) in MIX.items():
+            if all(k in out for k in W): out[key] = (nm, mixed([(w, out[k][1]) for k, w in W.items()]), min(out[k][2] for k in W))
+        return out
+
     def save(self, index):
+        try: IX = self.indices(index)
+        except Exception as e: IX = {}; self.log.append(f"comps indices failed: {e!r}"[:300])
         good = {r["c"]: r for r in index if (r["p"] == "R" or isx(r["k"])) and not r.get("x")}
-        tri = fetch_tri([b for b in self.need if not b.startswith("ETF:")], self.dates[-1].year - 11, self.log)
         for d in self.dates:
             rows = [[c] + v for c, v in self.got[d].items() if c in good]
             if len(rows) < 300 and len(index) > 1000: self.log.append(f"comps {d:%b %Y}: only {len(rows)} funds, not saved"); continue
             bms = {}
             for s in SHEETS:
-                b = s[5]
-                if not b: continue
-                pts, nm = (tri[b], b.title().replace("Nifty", "NIFTY") + " - TRI") if b in tri else (self.bm[b][2], self.bm[b][1]) if b in self.bm else (None, None)
-                m = measure(pts, d, s[3]) if pts else None
-                if m: bms[s[0]] = [nm] + m
+                L = [[IX[k][0]] + m + [IX[k][2]] for k in USE.get(s[0], []) if k in IX for m in [measure(IX[k][1], d, s[3], None, True)] if m]
+                if L: bms[s[0]] = L
             o = {"ver": VER, "asof": d.isoformat(), "at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M"), "keys": KEYS, "sheets": [[s[0], s[1], s[2], s[3]] for s in SHEETS], "rows": rows, "bm": bms}
             if d == max(self.dates):
                 F = self.facts([good[r[0]] for r in rows] + [r for r in index if r["p"] == "D"]); o["facts"] = {r[0]: F[r[0]] for r in rows if F.get(r[0])}
             json.dump(o, open(f"{self.out}/{d:%Y-%m}.json", "w"), separators=(",", ":"), ensure_ascii=False)
             cnt = {}
             for r in rows: cnt[r[2]] = cnt.get(r[2], 0) + 1
-            self.log.append(f"comps {d:%b %Y}: {len(rows)} regular growth plans in {len(cnt)} sheets, {len(bms)} benchmarks; empty sheets: {', '.join(s[1] for s in SHEETS if s[0] not in cnt) or 'none'}")
+            self.log.append(f"comps {d:%b %Y}: {len(rows)} regular growth plans in {len(cnt)} sheets, {len(bms)} sheets with an index; empty sheets: {', '.join(s[1] for s in SHEETS if s[0] not in cnt) or 'none'}")
         L = sorted((f[:-5] for f in os.listdir(self.out) if re.match(r"\d{4}-\d\d\.json$", f)), reverse=True)
         json.dump(L, open(self.out + "/list.json", "w"))
