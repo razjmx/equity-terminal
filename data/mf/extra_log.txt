@@ -1,18 +1,17 @@
-2026-12-23 09:53 UTC
+2026-12-23 10:33 UTC
 /api/populate-te-rdata-revised: ConnectionError(ProtocolError('Connection aborted.', RemoteDisconnected('Remote end closed connection without response')))
 /api/populate-te-rdata-revised: ConnectionError(ProtocolError('Connection aborted.', RemoteDisconnected('Remote end closed connection without response')))
 /api/populate-te-rdata-revised: ConnectionError(ProtocolError('Connection aborted.', RemoteDisconnected('Remote end closed connection without response')))
-/api/populate-te-rdata-revised: ReadTimeout(ReadTimeoutError("HTTPSConnectionPool(host='www.amfiindia.com', port=443): Read timed out. (read timeout=40)"))
-TER: 249 of 463 pages from page 1, 1185 schemes read, 832 kept from earlier; next run goes on at page 250; 28.1 min, 296 calls, 0 failed
-fund houses: 29; with index/ETF schemes: 19
+TER: 249 of 464 pages from page 250, 1194 schemes read, 1021 kept from earlier; next run goes on at page 35; 28.2 min, 274 calls, 0 failed
+fund houses: 36; with index/ETF schemes: 35
 AUM periods: [{"id": 1, "period": "July - September 2026"}, {"id": 2, "period": "April - June 2026"}]
 AUM period names: July - September 2026; April - June 2026
 AUM sample row: {"SchemeNAVName": "360 ONE ELSS Tax Saver Nifty 50 Index Fund - Direct Plan - Growth", "AMFI_Code": 151165, "AverageAumForTheMonth": {"ExcludingFundOfFundsDomesticButIncludingFundOfFundsOverseas": 5044.28, "FundOfFundsDomestic": 0}}
 AUM period July - September 2026: 1207 category rows, 8583 schemes
 AUM scheme totals: 3279 scheme groups; HDFC Defence codes ['151751', '151750', '151748', '151749'] -> [('151751', 811224.54, 1112822.5), ('151750', 293771.84, 1112822.5), ('151748', 4142.33, 1112822.5), ('151749', 3683.79, 1112822.5)]
 AUM: 9447 schemes (average AUM, Rs lakh, period July - September 2026)
-tracking error probe 30-nov-2026 MF_ID=17: 59 rows; first {"Scheme_Name": "Kotak BSE Housing Index Fund", "Benchmark": "BSE Housing TRI", "RegularPercent": 0.08, "DirectPercent": 0.08, "mfId": "17", "date": "30-nov-2026"}
-tracking error: 489 schemes as of 30-nov-2026
+tracking error probe 30-nov-2026 MF_ID=13: 5 rows; first {"Scheme_Name": "quant Nifty 100 Index Fund", "Benchmark": "Nifty 100 TRI", "RegularPercent": 1.22, "DirectPercent": 1.2, "mfId": "13", "date": "30-nov-2026"}
+tracking error: 751 schemes as of 30-nov-2026
 tracking difference probe: {"data": []}
-expense ratio filled from saved fund pages: 125 direct plans
-finished in 30.2 minutes, 323 calls
+expense ratio filled from saved fund pages: 0 direct plans
+finished in 31.7 minutes, 328 calls
