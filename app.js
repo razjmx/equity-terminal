@@ -674,7 +674,7 @@ function route(){
   const h=location.hash||'#/research';const p=h.split('/');
   {const lk=siteLocked();document.body.classList.toggle('sitelock',lk);if(lk){document.title='Analyst Cave';return siteWall()}}
   const key=p[1]==='stock'?'research':(p[1]==='sector'?'market':(p[1]||'research'));
-  {const MK=/^(mf|fundresearch|mfscreener|mfcompare|universe)$/.test(key)?'m':key==='etf'?'e':/^(pms|aif|tracker)$/.test(key)?'a':(/^(research|market|data|fiidii|ipo|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
+  {const MK=/^(mf|fundresearch|mfscreener|mfcompare|universe|comps)$/.test(key)?'m':key==='etf'?'e':/^(pms|aif|tracker)$/.test(key)?'a':(/^(research|market|data|fiidii|ipo|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
   {const hk=key==='mfcompare'?'mfscreener':key;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.dataset.k===hk))}
     try{const on=document.querySelector('#topnav a.on'),pl=document.getElementById('pill');if(on&&pl){pl.style.left=on.offsetLeft+'px';pl.style.width=on.offsetWidth+'px';if(window.matchMedia('(min-width:861px)').matches){pl.style.top=on.offsetTop+'px';pl.style.height=on.offsetHeight+'px'}else{pl.style.top='';pl.style.height=''}pl.style.opacity=1}else if(pl)pl.style.opacity=0}catch(e){}
   if(route.last!==h){window.scrollTo(0,0);route.last=h}
@@ -700,6 +700,7 @@ function route(){
   if(p[1]==='nfo')return nfoPage(p[2]);
   if(p[1]==='mfscreener')return mfScreener();
   if(p[1]==='universe')return universePage();
+  if(p[1]==='comps')return compsPage(p[2],p[3]);
   if(p[1]==='mfcompare')return mfCompare(p[2]);
   if(p[1]==='etf'){MFS.tab='etf';return mfPage()}
   if(p[1]==='pms'||p[1]==='aif'){location.replace('#/tracker/dashboard');return}
@@ -742,6 +743,15 @@ async function aifApi(method,qs,body,prefer){
 }
 function loadAifScript(){
   return window.AIF?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='aif.js?v=5';s.onload=ok;s.onerror=()=>no(new Error('aif.js missing'));document.head.appendChild(s)});
+}
+// Monthly Comps (MF menu): month-end comparison tables in the layout of the team's workbook. The page lives in comps.js
+async function compsPage(sheet,month){
+  if(!window.COMPS){
+    try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='comps.js?v=1';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+    catch(e){view.innerHTML='<div class="card"><p>The Monthly Comps file (comps.js) is not uploaded yet.</p></div>';return}
+    if(!/^#\/comps/.test(location.hash))return;
+  }
+  return COMPS.page(view,{get,esc},sheet,month);
 }
 async function trackerPage(slug){
   if(!(window.TL_AUTH&&window.TL_AUTH.in&&window.TL_AUTH.in())){
