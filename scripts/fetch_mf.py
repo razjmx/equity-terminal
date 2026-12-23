@@ -64,6 +64,38 @@ def parse_amfi():
     return rows
 
 
+# SEBI renamed the fund categories in February 2026 and AMFI's file carries old and new names side by side ("Equity Scheme - Small Cap Fund" and
+# "Equity Schemes - Small Cap Fund"). One name per category, otherwise the funds of one category are split over two lists and two rankings.
+KIND = [(r"^equity schemes?$", "Equity Scheme"), (r"^hybrid schemes?$", "Hybrid Scheme"), (r"^(debt schemes?|income/debt oriented schemes?)$", "Debt Scheme"),
+        (r"^solution oriented schemes?\W*$", "Solution Oriented Scheme")]
+TAIL = [(r"ultra short to short|low duration", "Ultra Short to Short Term Fund"), (r"^ultra short", "Ultra Short Term Fund"), (r"^short (duration|term)", "Short Term Fund"),
+        (r"^medium to long", "Medium to Long Term Fund"), (r"^medium (duration|term)", "Medium Term Fund"), (r"^long (duration|term)", "Long Term Fund"),
+        (r"^dynamic (bond|term)", "Dynamic Term Fund"), (r"^banking and psu", "Banking and PSU Debt Fund"), (r"^float", "Floating Interest Rates Fund"),
+        (r"10.?year constant|constant (maturity|duration)", "10-year Constant Maturity Gilt Fund"),
+        (r"^elss", "ELSS Tax Saver Fund"), (r"balanced advantage|dynamic asset", "Balanced Advantage Fund/ Dynamic Asset Allocation"),
+        (r"^equity savings", "Equity Savings Fund"), (r"^multi asset", "Multi Asset Allocation Fund")]
+DEBTIX = re.compile(r"SDL|G-?\s?SEC|GILT|BOND|IBX|\bAAA\b|T-?BILL|DEBT|LIQUID|1D RATE|MATURITY", re.I)
+MIXIX = re.compile(r"(MIDCAP|SMALLCAP|MOMENTUM|NIFTY ?50|NIFTY ?500).* PLUS .*G-?\s?SEC", re.I)
+
+
+def canon(k, name):
+    head, _, tail = k.partition(" - "); head, tail = head.strip(), tail.strip()
+    if re.search(r"child", k, re.I): return "Solution Oriented Scheme - Children\u2019s Fund"
+    if re.search(r"fund of funds?|\bfof\b", k, re.I): return "Other Scheme - FoF " + ("Overseas" if re.search(r"overseas", k, re.I) else "Domestic")
+    if k == "Other Scheme - Index Funds":       # the old name does not say equity or debt: the index name does
+        return "Index Funds - " + ("Hybrid Fund" if MIXIX.search(name) else "Debt Funds" if DEBTIX.search(name) else "Equity Funds")
+    if re.search(r"\betfs?\b", k, re.I) and head == "Other Scheme":
+        t = "Gold" if re.search(r"gold", k, re.I) else "Silver" if re.search(r"silver", name, re.I) else "Debt" if DEBTIX.search(name) else "Equity"
+        return f"Exchange Traded Funds (ETFs) - {t} ETF"
+    for pat, new in KIND:
+        if re.search(pat, head, re.I):
+            if new == "Equity Scheme" and re.match(r"sectoral|thematic", tail, re.I): return "Equity Scheme - Sectoral/ Thematic"
+            for q, t in TAIL:
+                if re.search(q, tail, re.I): tail = t; break
+            return new + " - " + tail
+    return k
+
+
 def select(rows):
     today = dt.date.today()
     out = []
@@ -72,7 +104,7 @@ def select(rows):
         if not m or m.group(1).lower() != "open ended": continue
         if BAD.search(x["f"]): continue
         if (today - dt.date.fromisoformat(x["d"])).days > 14: continue
-        x["k"] = m.group(2).strip()
+        x["k"] = canon(m.group(2).strip(), x["n"])
         x["p"] = "D" if re.search(r"DIRECT", x["f"], re.I) else "R"
         x["pk"] = bool(re.search(r"DIRECT|REGULAR", x["f"], re.I))    # False: AMFI left the plan blank, see tidy()
         out.append(x)
@@ -406,6 +438,7 @@ def tidy(index, meta):
             for r in S[1:]: r["x"] = 1; extra += 1
     rank(index)
     LOG.append(f"plan worked out for {len(fixed)} direct plans AMFI does not label: " + "; ".join(fixed))
+    LOG.append(f"categories: {len(set(x['cat'] for x in meta.values()))} in AMFI's file, {len(set(r['k'] for r in index))} after joining old and new names")
     LOG.append(f"plan not clear, shown as regular ({len(unsure)}): " + "; ".join(unsure))
     LOG.append(f"extra rows of the same fund and plan, kept out of lists and ranks: {extra}")
 
