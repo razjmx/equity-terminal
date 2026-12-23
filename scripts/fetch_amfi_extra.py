@@ -7,7 +7,9 @@ LOG = [f"{dt.datetime.utcnow():%Y-%m-%d %H:%M} UTC"]
 S = requests.Session(); S.headers.update(UA)
 OUT = {"at": LOG[0], "ter": {}, "te": {}, "aumc": {}}
 
-def norm(n): return re.sub(r"[^a-z0-9]", "", (n or "").lower())
+def norm(n):
+    n = re.sub(r"\s*\([^()]*\bsegregated\b[^()]*\)", "", n or "", flags=re.I)       # AMFI's note on side-pockets is not part of the name
+    return re.sub(r"[^a-z0-9]", "", n.lower())
 def num(v):
     try: return round(float(v), 4)
     except Exception: return None
