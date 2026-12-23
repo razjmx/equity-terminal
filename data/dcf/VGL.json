@@ -12,17 +12,17 @@
   "growth clamped: 2-year -13.9% to -5%",
   "growth gap: 2-year growth differs from 3-year CAGR (-37.8%) by over 10 points",
   "growth path: first-year growth below terminal growth (path rises)",
-  "low return: ROIC 0.3% below WACC 12.1%",
+  "low return: ROIC 0.3% below WACC 12.2%",
   "far from price: model value is 0% of the market price"
  ],
  "assumptions": {
   "rf_pct": 7.2,
   "erp_pct": 6.0,
-  "beta_raw": 0.75,
-  "beta_used": 0.83,
+  "beta_raw": 0.76,
+  "beta_used": 0.84,
   "beta_weeks": 156,
-  "cost_of_equity_pct": 12.19,
-  "wacc_pct": 12.13,
+  "cost_of_equity_pct": 12.24,
+  "wacc_pct": 12.18,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -36,7 +36,7 @@
   "roic_now_pct": 0.3,
   "mid_year": true,
   "roll_forward_years": 0.74,
-  "roll_factor": 1.088
+  "roll_factor": 1.089
  },
  "projection_cr": [
   {
@@ -121,9 +121,9 @@
   }
  ],
  "terminal": {
-  "roic_pct": 12.1,
+  "roic_pct": 12.2,
   "fcff_cr": 0.0,
-  "pv_share_of_ev_pct": -32.7
+  "pv_share_of_ev_pct": -32.5
  },
  "bridge_cr": {
   "enterprise_value": -2.0,
@@ -137,11 +137,11 @@
  },
  "sensitivity": {
   "wacc_pct": [
-   10.13,
-   11.13,
-   12.13,
-   13.13,
-   14.13
+   10.18,
+   11.18,
+   12.18,
+   13.18,
+   14.18
   ],
   "terminal_growth_pct": [
    5.5,
@@ -190,10 +190,10 @@
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 59.6,
+  "implied_ebit_margin_pct": null,
   "implied_discount_rate_pct": null,
   "implied_rate_note": "below 8.6%",
-  "note": "growth outside -10% to 60%"
+  "note": "growth outside -10% to 60%; margin outside 0% to 60%"
  },
  "model": {
   "rev": 62.5,
@@ -201,7 +201,7 @@
   "tax": 0.25,
   "s2c": 0.8432499527780029,
   "g1": -0.05,
-  "wacc": 0.12131812634605826,
+  "wacc": 0.12182054579692507,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -211,7 +211,7 @@
   "invest": 2.4056,
   "minority": 0.0,
   "shares_cr": 12.882169526436785,
-  "roll": 1.0884448694440887,
+  "roll": 1.0888077641542988,
   "mid_year": true
  }
 }
