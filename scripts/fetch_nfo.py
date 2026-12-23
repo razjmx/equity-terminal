@@ -1,7 +1,8 @@
 """New fund offers (NFOs) from AMFI's own NFO portal: the list at portal.amfiindia.com/nfo.aspx and, for each scheme, its detail page
 (nfo.aspx?intId=NNNNN) with the launch and closure dates, offer price, minimum amount, category and a link to the offer document.
 Writes data/mf/nfo.json. The page labels are read by their text (label, then the value after it) so a change in the page layout does not break it;
-the first lines of the log show what was read for the first two schemes. If AMFI returns no schemes at all the old file is kept."""
+the first lines of the log show what was read for the first two schemes. If AMFI returns no schemes at all the old file is kept.
+AMFI takes an offer's page down once it closes, so offers that leave the list are kept here for KEEP_DAYS after closing ("Recently closed" on the site)."""
 import json, os, re, sys, time, datetime as dt
 from html.parser import HTMLParser
 import urllib.request, subprocess, tempfile
@@ -11,6 +12,7 @@ LIST_URL = BASE + "/nfo.aspx"
 OUT = "data/mf/nfo.json"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"
 LOG = []
+KEEP_DAYS = 184      # about 6 months
 
 
 def log(*a):
@@ -214,6 +216,15 @@ def main():
             if iid in old: r = old[iid]
             else: continue                       # no dates, nothing to show
         rows.append(r)
+    # offers no longer on AMFI's list: closed. Keep them for KEEP_DAYS. One that left before its planned closing date closed early (or was withdrawn).
+    cut = (dt.date.today() - dt.timedelta(days=KEEP_DAYS)).isoformat(); yday = (dt.date.today() - dt.timedelta(days=1)).isoformat()
+    have = {r["id"] for r in rows}; kept = 0
+    for iid, o in old.items():
+        if iid in have or iid in ids or not o.get("close") or (o.get("open") or "") > today: continue
+        if o["close"] >= today: o = dict(o, planned_close=o["close"], close=max(yday, o.get("open") or yday))
+        if o["close"] < cut: continue
+        rows.append(o); kept += 1
+    log(f"closed offers kept: {kept}")
     rows.sort(key=lambda r: (r.get("open") or "9999", r["name"]))
     json.dump({"at": dt.datetime.utcnow().isoformat(timespec="seconds") + "Z", "source": "AMFI new fund offer listing", "rows": rows}, open(OUT, "w"), ensure_ascii=False, separators=(",", ":"))
     with_dates = sum(1 for r in rows if r.get("open") and r.get("close"))
