@@ -20,6 +20,14 @@ UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.3
 NOW = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M")
 LOG = []
 BAD = re.compile(r"IDCW|INCOME DISTRIBUTION|DIVIDEND|PAYOUT|REINVEST|BONUS|SEGREGATED|UNCLAIMED|FIXED MATURITY|FMP|INTERVAL|CAPITAL PROTECTION", re.I)
+# Words in a FUND's name that look like something to skip but are not: "Dividend Yield" is a fund category, and AMFI adds a note such as
+# "(Existing Number of Segregated Portfolios - 2)" or "(scheme has Two segregated portfolios)" to the name of the main fund.
+# A real side-pocket ("... Segregated Portfolio 1") carries no such note and is still skipped.
+NOTE = re.compile(r"\s*\((?:[^()]*\b(?:number of|has|with|have|having)\b[^()]*\bsegregated\b[^()]*)\)|\s*-?\s*\b(?:existing )?number of segregated portfolios?\s*[-:]?\s*\d+", re.I)
+YIELD = re.compile(r"dividend\s+yield", re.I)
+
+
+def plain(t): return YIELD.sub("DivYield", NOTE.sub("", t))
 
 
 SAMPLES = []
@@ -105,7 +113,8 @@ def select(rows):
     for x in rows:
         m = re.match(r"(Open Ended|Close Ended|Interval Fund)\s*Schemes?\s*\((.*)\)", x["cat"], re.I)
         if not m or m.group(1).lower() != "open ended": continue
-        if BAD.search(x["f"]): continue
+        if BAD.search(plain(x["f"])): continue
+        x["n"] = NOTE.sub("", x["n"]).strip()
         if (today - dt.date.fromisoformat(x["d"])).days > 14: continue
         x["k"] = canon(m.group(2).strip(), x["n"])
         x["p"] = "D" if re.search(r"DIRECT", x["f"], re.I) else "R"
@@ -119,10 +128,11 @@ OPT_BAD = re.compile(r"SEGREGATED|UNCLAIMED|FIXED MATURITY|FMP|INTERVAL|CAPITAL 
 
 
 def opt_key(x):
-    return x["a"] + "|" + re.sub(r"[^a-z0-9]", "", OPT_NOISE.sub(" ", x["f"].lower()))
+    return x["a"] + "|" + re.sub(r"[^a-z0-9]", "", OPT_NOISE.sub(" ", plain(x["f"]).lower()))
 
 
 def opt_label(f):
+    f = plain(f)
     if re.search(r"BONUS", f, re.I): return "Bonus"
     if re.search(r"IDCW|INCOME DISTRIBUTION|DIVIDEND", f, re.I):
         fr = re.search(r"(daily|weekly|fortnightly|monthly|quarterly|half[- ]?yearly|semi[- ]?annual|annual|yearly)", f, re.I)
@@ -141,7 +151,7 @@ def build_options(all_rows, selected):
     out = {}
     for x in all_rows:
         m = re.match(r"(Open Ended)\s*Schemes?", x["cat"], re.I)
-        if not m or OPT_BAD.search(x["f"] + " " + x["cat"]): continue
+        if not m or OPT_BAD.search(plain(x["f"]) + " " + x["cat"]): continue
         if (today - dt.date.fromisoformat(x["d"])).days > 14: continue
         lab = opt_label(x["f"])
         if not lab: continue
