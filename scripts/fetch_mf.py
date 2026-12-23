@@ -236,7 +236,7 @@ NAMES = []; PAST = {}; JOINED = []
 
 
 def past(code):
-    if code not in PAST: PAST[code] = hist(code) or []; time.sleep(0.1)
+    if code not in PAST: PAST[code] = [q for q in (hist(code) or []) if q[1] and q[1] > 0]; time.sleep(0.1)     # some closed schemes end on a NAV of 0
     return PAST[code]
 
 
