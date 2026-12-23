@@ -47,7 +47,7 @@ window.COMPS=(()=>{
     if(facts){const t=(l,k,z)=>[l,f=>f.x[k]==null?null:f.x[k],z];
       const D=lay==='hy'||lay==='fof';
       B.push(['Portfolio and fund facts',[['Portfolio as on',f=>f.x.pd?dmy(f.x.pd):null,'t'],t('Debt %','de','1'),t('Equity %','eq','1'),...(D?[t('No. of stocks','ns','i'),t('Top 5 sectors %','se','t')]:[]),t('Top 10 holdings %','t10','1'),t('AUM (Rs Cr)','au','i'),t('Expense ratio % (Reg)','te',''),['NAV (Growth)',f=>f.nav,''],['Launch',f=>f.x.la?dmy(f.x.la):null,'t'],
-        ...(D?[['Std deviation %','sd',''],['Sharpe ratio','sh','']]:[]),t('Exit load','lo','t'),t('Fund manager','fm','t')]])}
+        ...(lay==='hy'?[['Std deviation %','sd',''],['Sharpe ratio (monthly)','sh','']]:[]),t('Exit load','lo','t'),t('Fund manager','fm','t')]])}
     return B;
   }
   const val=(f,c)=>typeof c[1]==='function'?c[1](f):f.v[c[1]];
@@ -110,7 +110,7 @@ window.COMPS=(()=>{
     N.push(`Regular plan, growth option. Returns over 1 year are CAGR; up to 1 year they are ${ann?'simple annualised':'absolute'}.`);
     N.push('Rolling returns (RR) move one day at a time. '+(lay==='liq'||lay==='mm'?'They cover the last 1 year.':(lay==='arb'?'6 month and 1 year RR cover the last 3 years, ':'')+'3 year RR covers the last 5 years'+(/^(debt|tmf|fof)$/.test(lay)?'.':', 5 year RR the last 10 years.'))+' Funds younger than that are left blank.');
     if(eq||lay==='hy'||lay==='arb')N.push('SIP returns are XIRR, investing on the first business day of every month. Since Inception starts at launch or April 2006, whichever is later.');
-    if(J.facts&&!eq&&lay!=='arb'||J.facts&&lay==='arb')N.push('AUM is AMFI\'s average for the quarter. Portfolio figures are from the direct plan\'s page of the same fund. Facts are shown for the latest month only.');
+    if(J.facts&&!eq&&lay!=='arb'||J.facts&&lay==='arb')N.push('AUM is AMFI\'s average for the quarter. Portfolio figures are from the direct plan\'s page of the same fund. '+(lay==='hy'?'Standard deviation and Sharpe ratio use 1-month rolling returns of the last 3 years. ':'')+'Facts are shown for the latest month only.');
     return `<div class="cmp-n">${N.filter(Boolean).join('<br>')}</div>`;
   }
 
