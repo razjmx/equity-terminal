@@ -1,6 +1,7 @@
 """Mutual fund NAVs for every open-ended growth scheme in India.
 Sources: AMFI NAVAll.txt (every scheme's latest NAV, category and fund house) and mfapi.in (full NAV history per scheme, free, built on AMFI data).
 Writes: data/mf/index.json            one compact row per scheme (name, fund house, category, plan, NAV, returns, risk) for search, lists and ranking
+        data/mf/comps/<month>.json month-end comparison tables for the Monthly Comps page (full run only, see mf_comps.py)
         data/mf/c_<n>.json            NAV history for every scheme of one category, thinned for charts: daily for the last 100 days, weekly up to 2 years,
                                       monthly up to 5 years (dates as days since 2000-01-01). Returns are always computed from the full history, not the thinned one.
 MODE=full   (default) download every scheme's history from mfapi.in (slow, run weekly); recomputes everything
@@ -553,6 +554,10 @@ def main():
     cats, index, done, skipped = {}, [], 0, 0
     ROLLB = {}      # rolling returns of schemes whose plan AMFI left blank: saved after tidy() if they turn out to be direct
     BASES = {}; RISK = {}; load_bm(); os.makedirs(f"{OUT}/roll", exist_ok=True); nroll = 0
+    try:                       # Monthly Comps page: month-end comparison tables, see mf_comps.py. A fault there never stops the NAV run
+        from mf_comps import Comps
+        comps = Comps(OUT, LOG)
+    except Exception as e: comps = None; LOG.append(f"comps not built: {e!r}"[:200])
     with ThreadPoolExecutor(max_workers=4) as ex:
         for x, p in ex.map(job, rows):
             done += 1
@@ -582,6 +587,7 @@ def main():
                 except Exception as e:
                     LOG.append(f"risk/rolling {x['c']}: {e!r}"[:140])
                 cats.setdefault(x["k"], []).append({"c": x["c"], **enc(small)})
+                if comps: comps.add(x, p)
             except Exception as e:
                 skipped += 1; LOG.append(f"skipped {x['c']}: {e!r}"[:140])
     LOG.append(f"NAV history cleaned (bad point removed or cut at a jump): {CLEANED[0]} schemes")
@@ -600,6 +606,9 @@ def main():
         if re.match(r"c_\d+\.json$", fn) and fn[:-5] not in keep: os.remove(f"{OUT}/{fn}")
     json.dump({"at": NOW, "n": len(index), "cats": clist, "rows": index}, open(f"{OUT}/index.json", "w"), separators=(",", ":"))
     json.dump({"at": NOW, "z": BASES}, open(f"{OUT}/bz.json", "w"), separators=(",", ":"))
+    try:
+        if comps: comps.save(index)
+    except Exception as e: LOG.append(f"comps not saved: {e!r}"[:300])
     BMS = {}
     for key, bpts in BMK.items():
         try:
