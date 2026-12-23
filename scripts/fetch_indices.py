@@ -17,11 +17,17 @@ for name, tickers in WANT.items():
     done = False
     for t in tickers:
         try:
-            df = yf.Ticker(t).history(period="6y", interval="1d", auto_adjust=False)
+            df = yf.Ticker(t).history(start="2010-01-01", interval="1d", auto_adjust=False)     # as far back as the Nifty 50 file
             df = df.dropna(subset=["Close"])
             if len(df) < 200:
                 log.append(f"{name}: {t} too few rows ({len(df)})")
                 continue
+            try: had = sum(1 for _ in open(f"{OUT}/{name}.csv")) - 1
+            except OSError: had = 0
+            if len(df) < 0.8 * had:
+                log.append(f"{name}: {t} sent {len(df)} rows, the saved file has {had}: kept the saved file")
+                done = True
+                break
             df.index = df.index.tz_localize(None) if df.index.tz is not None else df.index
             df.index.name = "Date"
             df[["Open", "High", "Low", "Close", "Volume"]].round(2).to_csv(f"{OUT}/{name}.csv")
