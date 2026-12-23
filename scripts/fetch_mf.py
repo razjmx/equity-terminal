@@ -74,6 +74,7 @@ def select(rows):
         if (today - dt.date.fromisoformat(x["d"])).days > 14: continue
         x["k"] = m.group(2).strip()
         x["p"] = "D" if re.search(r"DIRECT", x["f"], re.I) else "R"
+        x["pk"] = bool(re.search(r"DIRECT|REGULAR", x["f"], re.I))    # False: AMFI left the plan blank, see tidy()
         out.append(x)
     return out
 
@@ -346,6 +347,69 @@ def stats(pts):
     return o
 
 
+def fund_sizes():
+    """AMFI fund size per scheme code (one plan and option), written by fetch_amfi_extra.py"""
+    try: x = json.load(open(f"{OUT}/extra.json"))
+    except Exception: return {}
+    return x.get("aumc_plan") or x.get("aumc") or {}
+
+
+def rank(index):
+    """category medians and rank for 1y, 3y and 5y, within the same plan; extra options of a fund (x) are left out"""
+    by = {}
+    for r in index:
+        for key in ("y1", "y3", "y5"):
+            for t in "rnm": r.pop(key + t, None)
+        if not r.get("x"): by.setdefault((r["k"], r["p"]), []).append(r)
+    for L in by.values():
+        for key in ("y1", "y3", "y5"):
+            v = sorted(r[key] for r in L if r.get(key) is not None)
+            if not v: continue
+            med = v[len(v) // 2]
+            for r in L:
+                if r.get(key) is not None:
+                    r[key + "r"] = 1 + sum(1 for q in v if q > r[key]); r[key + "n"] = len(v); r[key + "m"] = med
+
+
+def tidy(index, meta):
+    """1) AMFI leaves plan and option blank for some schemes (Motilal Oswal Midcap, HSBC Small Cap...), so direct, regular and IDCW all look the same.
+          Of such a group the two largest by fund size are the growth options, and the direct plan is the one with the higher return in EVERY period
+          (it costs less). Checked on 1,364 funds whose labels are known. If the returns are missing, equal or mixed, nothing is guessed.
+       2) A fund listed more than once under the same plan keeps one row; the others get x=1. They stay in the file, because saved portfolios
+          and links use their codes, but lists, averages and ranks skip them.
+       Rows changed or left undecided are named in log.txt."""
+    size = fund_sizes(); A = lambda r: size.get(r["c"]) or 0
+    groups = {}
+    for r in index:
+        r.pop("x", None)
+        x = meta.get(r["c"])
+        if x: r["p"] = x["p"]
+        groups.setdefault((r["a"], re.sub(r"[^a-z0-9]", "", r["n"].lower()), r["k"]), []).append(r)
+    known = lambda r: meta[r["c"]]["pk"] if r["c"] in meta else True
+    growth = lambda r: bool(r["c"] in meta and re.search(r"GROWTH", meta[r["c"]]["f"], re.I))
+    fixed, unsure, extra = [], [], 0
+    for L in groups.values():
+        blank = [r for r in L if not known(r)]
+        if len(blank) >= 2 and not any(r["p"] == "D" for r in L):
+            a, b = sorted(blank, key=A, reverse=True)[:2]
+            gap = [a[k] - b[k] for k in ("y1", "y3", "y5") if a.get(k) is not None and b.get(k) is not None]
+            tot = sum(A(r) for r in blank)
+            ok = gap and A(b) > 0 and (A(a) + A(b)) / tot >= 0.9 and (all(0.03 <= g <= 3 for g in gap) or all(-3 <= g <= -0.03 for g in gap))
+            if not ok:
+                unsure.append(L[0]["n"]); continue
+            d = a if gap[0] > 0 else b
+            d["p"] = "D"; fixed.append(f"{d['n']} ({d['c']})")
+        for p in "DR":
+            S = [r for r in L if r["p"] == p]
+            if len(S) < 2: continue
+            S.sort(key=lambda r: (growth(r), A(r), r.get("y3") or r.get("y1") or -99), reverse=True)
+            for r in S[1:]: r["x"] = 1; extra += 1
+    rank(index)
+    LOG.append(f"plan worked out for {len(fixed)} direct plans AMFI does not label: " + "; ".join(fixed))
+    LOG.append(f"plan not clear, shown as regular ({len(unsure)}): " + "; ".join(unsure))
+    LOG.append(f"extra rows of the same fund and plan, kept out of lists and ranks: {extra}")
+
+
 def load_cat_files():
     store = {}
     try: idx = json.load(open(f"{OUT}/index.json"))
@@ -390,6 +454,7 @@ def main():
             else:
                 r.pop("yb", None); r.pop("ytd", None)
             n += 1
+        tidy(idx["rows"], meta)
         idx["at"] = NOW
         json.dump(idx, open(f"{OUT}/index.json", "w"), separators=(",", ":"))
         LOG.append(f"daily update: NAV, 1-day, 1-week, 1-month and 3-month return refreshed for {n} schemes")
@@ -402,6 +467,7 @@ def main():
         p = hist(x["c"]); time.sleep(0.2)
         return x, p
     cats, index, done, skipped = {}, [], 0, 0
+    ROLLB = {}      # rolling returns of schemes whose plan AMFI left blank: saved after tidy() if they turn out to be direct
     RISK = {}; load_bm(); os.makedirs(f"{OUT}/roll", exist_ok=True); nroll = 0
     with ThreadPoolExecutor(max_workers=4) as ex:
         for x, p in ex.map(job, rows):
@@ -420,7 +486,10 @@ def main():
                     if rs:
                         if bmn and "be" in rs: rs["bm"] = BML[bmn]
                         RISK[x["c"]] = rs
-                    if x["p"] == "D":
+                    if not x["pk"]:
+                        ro = rolling(p)
+                        if ro: ROLLB[x["c"]] = ro
+                    elif x["p"] == "D":
                         ro = rolling(p)
                         if ro: json.dump(ro, open(f"{OUT}/roll/{x['c']}.json", "w"), separators=(",", ":")); nroll += 1
                 except Exception as e:
@@ -430,17 +499,10 @@ def main():
                 skipped += 1; LOG.append(f"skipped {x['c']}: {e!r}"[:140])
     LOG.append(f"NAV history cleaned (bad point removed or cut at a jump): {CLEANED[0]} schemes")
     LOG.append(f"full: history for {len(index)} of {len(rows)} schemes ({skipped} skipped)")
-    # category medians and rank for 1y, 3y and 5y (within the same plan)
-    by = {}
-    for r in index: by.setdefault((r["k"], r["p"]), []).append(r)
-    for L in by.values():
-        for key in ("y1", "y3", "y5"):
-            v = sorted(r[key] for r in L if r.get(key) is not None)
-            if not v: continue
-            med = v[len(v) // 2]
-            for r in L:
-                if r.get(key) is not None:
-                    r[key + "r"] = 1 + sum(1 for q in v if q > r[key]); r[key + "n"] = len(v); r[key + "m"] = med
+    tidy(index, meta)
+    for r in index:
+        if r["p"] == "D" and r["c"] in ROLLB:
+            json.dump(ROLLB[r["c"]], open(f"{OUT}/roll/{r['c']}.json", "w"), separators=(",", ":")); nroll += 1
     clist = []
     for i, (k, L) in enumerate(sorted(cats.items())):
         f = f"c_{i}"
