@@ -176,6 +176,8 @@ function tvCore(cv,rows,opt){
     if(!opt.bpm&&pw*5>=64&&(!step||mp>=300)){let last=-9;RX.forEach((r,i)=>{const d=new Date(r.d+'T00:00:00');if((d.getDay()===1||i===0)&&X(i)-last>=60){ticks.push({i,t:`${d.getDate()} ${MON[d.getMonth()]}`,big:d.getDate()<=7});last=X(i)}});return}
     if(!step)step=120;let prev=-1;
     RX.forEach((r,i)=>{const y=+r.d.slice(0,4),m=+r.d.slice(5,7)-1,k=y*12+m;if(k===prev)return;prev=k;if(m%step!==0&&!(step>12&&m===0&&y%(step/12)===0))return;if(step>=12&&m!==0)return;ticks.push({i,t:m===0?String(y):MON[m],big:m===0})})})();
+  {const Y1=ticks.filter(k=>/^\d{4}$/.test(k.t));      // decades on screen: every 2nd, 5th or 10th year, so the labels never run into each other
+    if(Y1.length===ticks.length&&Y1.length>2){const gap=(X(Y1[Y1.length-1].i)-X(Y1[0].i))/(+Y1[Y1.length-1].t-+Y1[0].t||1),ev=[1,2,5,10,20].find(q=>gap*q>=40)||20;if(ev>1){const keep=ticks.filter(k=>+k.t%ev===0);if(keep.length)ticks.splice(0,ticks.length,...keep)}}}
   const fmtV=(v,d)=>T.fmt(v,d);
   function draw(hov,my){
     ctx.clearRect(0,0,w,h);ctx.textBaseline='alphabetic';
@@ -493,7 +495,7 @@ function chartPro(s,prices,ixo){   // ixo: {name} when s is an index: no rupee s
   const save=()=>{try{localStorage.setItem('acd_cprefs',JSON.stringify(T0?Object.assign({},P,{type:T0}):P))}catch(e){}};
   const OV=[['sma20','SMA 20','#e08a1e'],['sma50','SMA 50','#2f6fdb'],['sma100','SMA 100','#16a085'],['sma200','SMA 200','#9b59d0'],['ema9','EMA 9','#d6336c'],['ema21','EMA 21','#0ca678'],['ema50','EMA 50','#1c7ed6'],['ema200','EMA 200','#7048e8'],['bb','Bollinger Bands (20, 2)','#8b94a3']];
   const PN=[['vol','Volume'],['rsi','RSI (14)'],['macd','MACD (12, 26, 9)']];
-  const MON={'1M':1,'3M':3,'6M':6,'1Y':12,'2Y':24,'5Y':60,'10Y':120};
+  const MON={'1M':1,'3M':3,'6M':6,'1Y':12,'2Y':24,'5Y':60,'10Y':120,'20Y':240};
   const resample=(rows,tf)=>{if(tf==='D')return rows;const out=[];let cur=null,key=null;
     rows.forEach(r=>{let k;if(tf==='W'){const t=new Date(r.d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()-((t.getUTCDay()+6)%7));k=t.toISOString().slice(0,10)}else k=r.d.slice(0,7);
       if(k!==key){cur={d:r.d,o:r.o,h:r.h,l:r.l,c:r.c,v:r.v||0};out.push(cur);key=k}else{cur.d=r.d;if(r.h!=null)cur.h=cur.h==null?r.h:Math.max(cur.h,r.h);if(r.l!=null)cur.l=cur.l==null?r.l:Math.min(cur.l,r.l);cur.c=r.c;cur.v+=r.v||0}});return out};
@@ -504,6 +506,7 @@ function chartPro(s,prices,ixo){   // ixo: {name} when s is an index: no rupee s
   const macd=a=>{const e1=ema(a,12),e2=ema(a,26),ln=a.map((_,i)=>e1[i]!=null&&e2[i]!=null?e1[i]-e2[i]:null),i0=ln.findIndex(v=>v!=null),sg=Array(a.length).fill(null);
     if(i0>=0){const s9=ema(ln.slice(i0),9);s9.forEach((v,j)=>{sg[i0+j]=v})}return{ln,sg,hist:ln.map((v,i)=>v!=null&&sg[i]!=null?v-sg[i]:null)}};
   const haRows=r=>{const o=[];r.forEach((x,i)=>{if(x.o==null||x.h==null||x.l==null){o.push(x);return}const c=(x.o+x.h+x.l+x.c)/4,op=i&&o[i-1].o!=null?(o[i-1].o+o[i-1].c)/2:(x.o+x.c)/2;o.push({d:x.d,o:op,c,h:Math.max(x.h,op,c),l:Math.min(x.l,op,c),v:x.v})});return o};
+  if(ixo&&+D1[D1.length-1].d.slice(0,4)-+D1[0].d.slice(0,4)>20){const a=box.querySelector('#crng button[data-r="All"]');if(a)a.insertAdjacentHTML('beforebegin','<button data-r="20Y">20Y</button>')}else if(P.range==='20Y')P.range='All';
   let EPS=null,lastVt=null;
   const $c=id=>box.querySelector(id);
   const cv=$c('#pc');
@@ -3652,10 +3655,42 @@ function mcard(id,title,o={}){
 // Six main indices have daily open, high, low and close (data/prices); every other NSE index has about a year of closes (data/nse_indices_hist.json)
 const IXF={'Nifty 50':'NIFTY50','Bank Nifty':'BANKNIFTY','Sensex':'SENSEX','Nifty Midcap 150':'NIFTYMID150','Nifty Smallcap 250':'NIFTYSML250','Nifty 500':'NIFTY500'};
 const ixHref=n=>'#/index/'+encodeURIComponent(/^nifty bank$/i.test(n)?'Bank Nifty':n).replace(/'/g,'%27');
+// Older history kept apart from the nightly files (data/index_long): Nifty 50 daily from 1990 plus a few special sessions, Nifty 500 month ends from 2000. Both are price levels
+const IXL={'Nifty 50':'NIFTY50.csv'},IXMO={'Nifty 500':'NIFTY500_month.csv'};
+let IXALL=false;
+// month-end closes -> monthly heatmap and rolling returns of an index
+function ixMonths(rows,old){
+  const m=new Map();rows.forEach(r=>{const c=T.num(r.Close);if(c!=null)m.set(r.Date.slice(0,7),c)});
+  (old||[]).forEach(r=>{const c=T.num(r.Close);if(c!=null)m.set(r.Month,c)});
+  return [...m.entries()].sort((a,b)=>a[0]<b[0]?-1:1)}
+const ixMi=k=>+k.slice(0,4)*12+ +k.slice(5,7)-1;
+function ixHeat(M,end){
+  const by=new Map(M.map(x=>[ixMi(x[0]),x[1]])),MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],y0=+M[0][0].slice(0,4),y1=+M[M.length-1][0].slice(0,4),last=ixMi(M[M.length-1][0]);
+  const g=(a,b)=>by.has(a)&&by.has(b)?(by.get(b)/by.get(a)-1)*100:null;
+  const c=(v,b)=>v==null?'<td class="hx"></td>':`<td class="${v>8?'h3':v>4?'h2':v>1?'h1':v<-4?'l2':v<-1?'l1':'h0'}${b?' hy':''}">${v>=0?'+':''}${T.fmt(v,2)}</td>`;
+  const Y=[];for(let y=y1;y>=y0;y--)Y.push(y);
+  const col=j=>Y.map(y=>y*12+j).filter(i=>i<last||new Date(end+'T00:00:00Z').getUTCDate()>=28).map(i=>g(i-1,i)).filter(v=>v!=null);     // the running month is left out of the averages
+  const cols=MN.map((_,j)=>col(j)),avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null,N=15,vis=IXALL?Y:Y.slice(0,N);
+  return `<div class="card"><h3 style="margin-top:0">Monthly returns <span class="mut" style="font-weight:400;font-size:12px">%, price index, from ${y0}</span></h3><div class="scroll"><table class="ixmh"><thead><tr><th>Year</th>${MN.map(x=>`<th>${x}</th>`).join('')}<th>Year</th></tr></thead><tbody>
+   ${vis.map(y=>`<tr><th>${y}</th>${MN.map((_,j)=>c(g(y*12+j-1,y*12+j))).join('')}${c(y===y1?g(y*12-1,last):g(y*12-1,y*12+11),1)}</tr>`).join('')}
+   <tr class="hs"><th>Average</th>${cols.map(a=>`<td>${avg(a)==null?'':(avg(a)>=0?'+':'')+T.fmt(avg(a),2)}</td>`).join('')}<td></td></tr>
+   <tr class="hs"><th>Months up</th>${cols.map(a=>`<td>${a.length?T.fmt(a.filter(v=>v>0).length/a.length*100,0)+'%':''}</td>`).join('')}<td></td></tr></tbody></table></div>
+   ${Y.length>N?`<p style="margin:10px 0 0"><button class="btn" id="ixall">${IXALL?'Show the last '+N+' years':'Show all '+Y.length+' years'}</button></p>`:''}
+   <div class="k ixlg" style="margin-top:8px"><span><i class="l2"></i>below -4</span><span><i class="l1"></i>-4 to -1</span><span><i class="h0"></i>-1 to +1</span><span><i class="h1"></i>+1 to +4</span><span><i class="h2"></i>+4 to +8</span><span><i class="h3"></i>above +8</span></div>
+   <p class="mut" style="font-size:12px;margin:6px 0 0">${y1} is the year so far, and its latest month may still be running. Average and Months up use every full month from ${y0}, not only the years on screen.</p></div>`}
+function ixRoll(M){
+  const by=new Map(M.map(x=>[ixMi(x[0]),x[1]])),ks=[...by.keys()].slice(0,-1);     // full months only
+  const L=[1,3,5,7,10,15,20].map(y=>{const o=[];ks.forEach(k=>{const a=by.get(k-12*y);if(a)o.push([((by.get(k)/a)**(1/y)-1)*100,k])});return o.length>=12?{y,o}:null}).filter(Boolean);if(!L.length)return '';
+  const mn=k=>new Date(Date.UTC(Math.floor(k/12),k%12,1)).toLocaleDateString('en-IN',{month:'short',year:'numeric',timeZone:'UTC'}),p=v=>`<span class="${cls(v)}">${v>=0?'+':''}${T.fmt(v,2)}%</span>`;
+  return `<div class="card"><h3 style="margin-top:0">Rolling returns <span class="mut" style="font-weight:400;font-size:12px">% a year, one start every month end</span></h3><div class="scroll"><table class="peer"><thead><tr><th style="text-align:left">Held for</th><th class="num">Average</th><th class="num">Median</th><th class="num">Best</th><th class="num">Worst</th><th class="num">Ended in a loss</th><th class="num">Above 10% a year</th><th class="num">Periods</th></tr></thead><tbody>${L.map(({y,o})=>{const s=o.map(x=>x[0]).sort((a,b)=>a-b),n=s.length,B=o.reduce((a,b)=>b[0]>a[0]?b:a),W=o.reduce((a,b)=>b[0]<a[0]?b:a),q=x=>T.fmt(x/n*100,0)+'%',rg=k=>`<div class="k">${mn(k-12*y)} to ${mn(k)}</div>`;
+    return `<tr><td style="text-align:left"><b>${y} year${y>1?'s':''}</b></td><td class="num">${p(s.reduce((a,b)=>a+b,0)/n)}</td><td class="num">${p(n%2?s[n>>1]:(s[n/2-1]+s[n/2])/2)}</td><td class="num">${p(B[0])}${rg(B[1])}</td><td class="num">${p(W[0])}${rg(W[1])}</td><td class="num">${q(s.filter(v=>v<0).length)}</td><td class="num">${q(s.filter(v=>v>10).length)}</td><td class="num">${n}</td></tr>`}).join('')}</tbody></table></div><p class="mut" style="font-size:12px;margin:8px 0 0">Month ends from ${mn(ks[0])} to ${mn(ks[ks.length-1])}. Price index, so dividends are not included. Past returns do not predict future returns.</p></div>`}
 async function indexPage(q){
   const here=location.hash;view.innerHTML=SKEL;
   let n=Object.keys(IXF).find(k=>k.toLowerCase()===q.toLowerCase())||(/^nifty bank$/i.test(q)?'Bank Nifty':null),rows=[];
   if(n){const t=await get(`data/prices/${IXF[n]}.csv`);rows=t?T.parseCSV(t).filter(r=>T.num(r.Close)!=null):[]}
+  let oldM=null;
+  if(rows.length>5&&IXL[n]){const t=await get('data/index_long/'+IXL[n]);if(t){const have=new Set(rows.map(r=>r.Date)),x=T.parseCSV(t).filter(r=>T.num(r.Close)!=null&&!have.has(r.Date));rows=x.concat(rows).sort((a,b)=>a.Date<b.Date?-1:1)}}
+  if(rows.length>5&&IXMO[n]){const t=await get('data/index_long/'+IXMO[n]);if(t)oldM=T.parseCSV(t)}
   const main=rows.length>5;
   if(!main){const H=await get('data/nse_indices_hist.json','json'),k=H&&H.idx&&Object.keys(H.idx).find(x=>x.toLowerCase()===(n==='Bank Nifty'?'nifty bank':q.toLowerCase()));
     if(k){n=n||k;rows=H.dates.map((d,i)=>({Date:d,Close:H.idx[k][i]})).filter(r=>r.Close!=null)}}
@@ -3678,14 +3713,17 @@ async function indexPage(q){
   const ret=(m,d)=>{const i=ago(m,d);if(i==null)return null;const g=px/C[i];return m>12?(g**(365/((new Date(end)-new Date(rows[i].Date))/864e5))-1)*100:(g-1)*100};
   const ytd=(()=>{let i=N-1;const y=end.slice(0,4);while(i>=0&&rows[i].Date.slice(0,4)===y)i--;return i<0?null:(px/C[i]-1)*100})();
   const i52=ago(12),W=rows.slice(i52==null?0:i52),hi=Math.max(...W.map(r=>T.num(r.High)??T.num(r.Close))),lo=Math.min(...W.map(r=>T.num(r.Low)??T.num(r.Close)));
+  const M=main?ixMonths(rows,oldM):[],MB=new Map(M.map(x=>[ixMi(x[0]),x[1]])),full=M.length>1?ixMi(M[M.length-2][0]):0;
+  const longR=y=>ret(12*y)??(MB.has(full-12*y)?((MB.get(full)/MB.get(full-12*y))**(1/y)-1)*100:null);     // month ends when daily prices do not reach back that far
   const sg=v=>(v>=0?'+':'')+T.fmt(v,2)+'%',st=(k,v)=>`<div class="stat"><div class="k">${k}</div><div class="sv ${v==null?'':cls(v)}">${v==null?'–':sg(v)}</div></div>`,st0=(k,v)=>`<div class="stat"><div class="k">${k}</div><div class="sv">${v}</div></div>`;
   const dl=d=>new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
   view.innerHTML=`<div class="subtabs" id="ixsw">${Object.keys(IXF).map(k=>`<button data-n="${esc(k)}"${k===n?' style="background:var(--brand2);color:var(--brand);border-color:var(--brand)"':''}>${esc(k)}</button>`).join('')}</div>${crumb}
    <div class="card"><h1 style="margin:0 0 2px">${esc(n)}</h1><div class="pricerow"><div><span class="bigp">${T.fmt(px,2)}</span><span class="chg ${cls(ch)}">${ch>=0?'+':''}${T.fmt(ch,2)} (${sg(ch/pc*100)})</span></div>
-    <div class="stats">${st('1 week',ret(0,7))}${st('1 month',ret(1))}${st('3 months',ret(3))}${st('6 months',ret(6))}${st('YTD',ytd)}${st('1 year',ret(12))}${main?st('3 years, a year',ret(36))+st('5 years, a year',ret(60))+st('10 years, a year',ret(120)):''}${i52==null?'':st0('52-week high',T.fmt(hi,0))+st0('52-week low',T.fmt(lo,0))}</div></div>
+    <div class="stats">${st('1 week',ret(0,7))}${st('1 month',ret(1))}${st('3 months',ret(3))}${st('6 months',ret(6))}${st('YTD',ytd)}${st('1 year',ret(12))}${main?st('3 years, a year',ret(36))+st('5 years, a year',ret(60))+st('10 years, a year',ret(120))+[15,20,25,30,35].map(y=>{const v=longR(y);return v==null?'':st(y+' years, a year',v)}).join(''):''}${i52==null?'':st0('52-week high',T.fmt(hi,0))+st0('52-week low',T.fmt(lo,0))}</div></div>
     <div class="pnote k">${live?`<b class="pos">Live</b> as of ${esc(live)} IST, ${esc(dl(end))}. The last bar on the chart is today so far`:'As of '+esc(dl(end))+' (daily close)'}${main?' · price index, dividends not included':''}</div></div>
-   ${chartProHtml()}${main?'':`<p class="mut" style="font-size:12.5px">For this index only closing levels are saved, from ${esc(dl(rows[0].Date))}, so candles are not available. One day is added each weekday.</p>`}`;
+   ${chartProHtml()}${main?'':`<p class="mut" style="font-size:12.5px">For this index only closing levels are saved, from ${esc(dl(rows[0].Date))}, so candles are not available. One day is added each weekday.</p>`}<div id="ixht">${M.length>13?ixHeat(M,end):''}</div>${M.length>13?ixRoll(M):''}${IXL[n]&&rows[0].Date<'2000'?`<p class="mut" style="font-size:12px;margin:0 0 14px">Prices before 2010 are from a saved history file. Until November 1996 most days have a closing level only, and 1990 to 1993 has gaps, so use those years for long-term returns, not day-to-day reading.</p>`:''}`;
   view.querySelectorAll('#ixsw button').forEach(b=>b.onclick=()=>{location.hash=ixHref(b.dataset.n)});
+  const hw=()=>{const b=document.getElementById('ixall');if(b)b.onclick=()=>{IXALL=!IXALL;document.getElementById('ixht').innerHTML=ixHeat(M,end);hw()}};hw();
   chartPro('ix_'+(IXF[n]||n),rows,{name:n});
 }
 async function market(){
