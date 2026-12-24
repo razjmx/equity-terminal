@@ -88,7 +88,7 @@ KEYS += [k for k, _ in SIPS] + ["sd", "sh"]
 RRUSE = {"eq": {"ry3", "ry5"}, "eqd": {"ry3", "ry5"}, "hy": {"ry3", "ry5"}, "arb": {"rm6", "ry1", "ry3", "ry5"}, "on": {"ry3", "ry5"}, "liq": {"rw1", "rw2", "rm1"},
          "mm": {"rw2", "rm1", "rm3"}, "debt": {"ry3"}, "tmf": {"ry3"}, "fof": {"ry3"}}
 RF = 6.5
-VER = 9          # raise it when a formula or a sheet changes: saved months of an older version are then rebuilt while their NAVs are at hand
+VER = 10          # raise it when a formula or a sheet changes: saved months of an older version are then rebuilt while their NAVs are at hand
 
 
 def month_end(y, m):
@@ -318,7 +318,7 @@ EST = {k for k, f in OFFICIAL.items() if f.endswith("_est")}
 
 
 # sector indices: the last 5 years come from index funds, older years from the same kind of estimate (its dividend level is measured on the funds)
-OLDER = {"IT": "NIFTYIT_TRI_est", "PHARMA": "NIFTYPHARMA_TRI_est", "MNC": "NIFTYMNC_TRI_est", "INFRA": "NIFTYINFRA_TRI_est", "CONS": "NIFTYCONSUMPTION_TRI_est"}
+OLDER = {"IT": "NIFTYIT_TRI_est", "PHARMA": "NIFTYPHARMA_TRI_est", "MNC": "NIFTYMNC_TRI_est", "INFRA": "NIFTYINFRA_TRI_est", "CONS": "NIFTYCONSUMPTION_TRI_est", "BANK": "BANKNIFTY_TRI_est"}
 
 
 def older(key, pts):
