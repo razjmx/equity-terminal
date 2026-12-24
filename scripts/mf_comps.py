@@ -88,7 +88,7 @@ KEYS += [k for k, _ in SIPS] + ["sd", "sh"]
 RRUSE = {"eq": {"ry3", "ry5"}, "eqd": {"ry3", "ry5"}, "hy": {"ry3", "ry5"}, "arb": {"rm6", "ry1", "ry3", "ry5"}, "on": {"ry3", "ry5"}, "liq": {"rw1", "rw2", "rm1"},
          "mm": {"rw2", "rm1", "rm3"}, "debt": {"ry3"}, "tmf": {"ry3"}, "fof": {"ry3"}}
 RF = 6.5
-VER = 6          # raise it when a formula or a sheet changes: saved months of an older version are then rebuilt while their NAVs are at hand
+VER = 7          # raise it when a formula or a sheet changes: saved months of an older version are then rebuilt while their NAVs are at hand
 
 
 def month_end(y, m):
@@ -311,6 +311,18 @@ def longer(tri, name):
     return [(d, ta * p / pa * math.exp(-y * (a - d).days / 365)) for d, p in P if d < a] + [q for q in tri if q[0] >= a], y
 
 
+OFFICIAL = {"N500": "NIFTY500_TRI", "N50": "NIFTY50_TRI"}      # TRI history files in data/index_long, used in place of the worked-out index up to their last date
+
+
+def official(key, pts):
+    """TRI history file, carried on after its last date by the growth of the worked-out index -> (points, last date in the file)"""
+    import csv
+    F = sorted((dt.date.fromisoformat(q["Date"][:10]), float(q["Close"])) for q in csv.DictReader(open(f"data/index_long/{OFFICIAL[key]}.csv")))
+    if len(F) < 250: return pts, None
+    d0, v0 = F[-1]; b = [v for d, v in pts if d <= d0]
+    return F + ([(d, v0 * v / b[-1]) for d, v in pts if d > d0] if b else []), d0
+
+
 def isx(k):
     """an exchange traded fund: it has one plan only, which AMFI marks direct for some fund houses"""
     return bool(re.search(r"^Exchange Traded|^Other Scheme - .*ETF", k))
@@ -326,7 +338,7 @@ class Comps:
         t = dt.datetime.now(dt.timezone.utc).date() - dt.timedelta(days=1)       # the last day of a month counts from the 2nd of the next one
         a = month_end(t.year, t.month - 1); redo = os.environ.get("COMPS_REDO") == "1"
         self.dates = [d for i, d in enumerate(before(a, i) for i in range(months)) if i == 0 or redo or self.old(d)]
-        self.lay = {s[0]: s[3] for s in SHEETS}; self.got = {d: {} for d in self.dates}; self.idx = {}; self.bad = 0
+        self.lay = {s[0]: s[3] for s in SHEETS}; self.got = {d: {} for d in self.dates}; self.idx = {}; self.bad = 0; self.last = {}
         try: self.ter = {self.nk(k): v for k, v in (json.load(open(out + "/extra.json")).get("ter") or {}).items()}
         except Exception: self.ter = {}
 
@@ -399,6 +411,11 @@ class Comps:
             if key in PRICE and pts:
                 try: pts, y = longer(pts, PRICE[key])
                 except Exception as e: self.log.append(f"comps index {key}, price file: {e!r}"[:160])
+            if key in OFFICIAL:
+                try:
+                    pts, end = official(key, pts)
+                    if end: self.last[key] = end; nm = INDEX[key][0]; y = None; self.log.append(f"comps index {nm}: TRI history file up to {end}, index funds after that")
+                except Exception as e: self.log.append(f"comps index {key}, TRI file: {e!r}"[:160])
             if len(pts) > 40: out[key] = (nm, pts, len(L)); self.log.append(f"comps index {nm}: from {len(L)} funds, since {pts[0][0]}" + (f", dividend yield {y * 100:.2f}% used for years older than 5" if y else ""))
         for key, (nm, W) in MIX.items():
             if all(k in out for k in W): out[key] = (nm, mixed([(w, out[k][1]) for k, w in W.items()]), min(out[k][2] for k in W))
@@ -413,7 +430,7 @@ class Comps:
             if len(rows) < 300 and len(index) > 1000: self.log.append(f"comps {d:%b %Y}: only {len(rows)} funds, not saved"); continue
             bms = {}
             for s in SHEETS:
-                L = [[IX[k][0]] + m + [IX[k][2]] for k in USE.get(s[0], []) if k in IX for m in [measure(IX[k][1], d, s[3], None, True)] if m]
+                L = [[IX[k][0]] + m + [IX[k][2] if k not in self.last else 0 if d <= self.last[k] else -IX[k][2]] for k in USE.get(s[0], []) if k in IX for m in [measure(IX[k][1], d, s[3], None, True)] if m]
                 if L: bms[s[0]] = L
             o = {"ver": VER, "asof": d.isoformat(), "at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M"), "keys": KEYS, "sheets": [[s[0], s[1], s[2], s[3]] for s in SHEETS], "rows": rows, "bm": bms}
             if d == max(self.dates):
