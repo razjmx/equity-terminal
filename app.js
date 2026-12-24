@@ -763,7 +763,7 @@ function loadAifScript(){
 // Monthly Comps (MF menu): month-end comparison tables in the layout of the team's workbook. The page lives in comps.js
 async function compsPage(sheet,month){
   if(!window.COMPS){
-    try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='comps.js?v=4';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+    try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='comps.js?v=5';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
     catch(e){view.innerHTML='<div class="card"><p>The Monthly Comps file (comps.js) is not uploaded yet.</p></div>';return}
     if(!/^#\/comps/.test(location.hash))return;
   }
