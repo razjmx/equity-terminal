@@ -88,7 +88,7 @@ KEYS += [k for k, _ in SIPS] + ["sd", "sh"]
 RRUSE = {"eq": {"ry3", "ry5"}, "eqd": {"ry3", "ry5"}, "hy": {"ry3", "ry5"}, "arb": {"rm6", "ry1", "ry3", "ry5"}, "on": {"ry3", "ry5"}, "liq": {"rw1", "rw2", "rm1"},
          "mm": {"rw2", "rm1", "rm3"}, "debt": {"ry3"}, "tmf": {"ry3"}, "fof": {"ry3"}}
 RF = 6.5
-VER = 4          # raise it when a formula or a sheet changes: saved months of an older version are then rebuilt while their NAVs are at hand
+VER = 5          # raise it when a formula or a sheet changes: saved months of an older version are then rebuilt while their NAVs are at hand
 
 
 def month_end(y, m):
@@ -280,6 +280,12 @@ def rebuild(funds):
     return out
 
 
+def growing(pts):
+    """pts from the day a liquid ETF stopped paying its income out: while it did, its NAV stood still and showed no return"""
+    k = max((i for i in range(10, len(pts)) if pts[i][1] == pts[i - 10][1]), default=None)
+    return pts if k is None else pts[k:]
+
+
 def mixed(parts):
     """parts: [(weight, points)], weights restored at the end of every March, June, September and December"""
     maps = [dict(p) for _, p in parts]; days = sorted(set.intersection(*(set(m) for m in maps))); out = []; lvl = 100.0; base = None
@@ -387,6 +393,7 @@ class Comps:
             L = [(p, ter) for c, (n, p, ter) in F.items() if c not in hide and ter and 0 < ter < 1.5]
             nm = INDEX[key][0]
             if not L: L = [(p, 0) for c, (n, p, ter) in F.items() if c not in hide]; nm = nm.replace(" TRI", "") + " (index funds, after cost)"       # no expense ratio known: shown as it is and named so
+            if key == "ON": L = [(p, t) for p, t in ((growing(p), t) for p, t in L) if len(p) > 40]
             pts = rebuild(L); y = None
             if key in PRICE and pts:
                 try: pts, y = longer(pts, PRICE[key])
