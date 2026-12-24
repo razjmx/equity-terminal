@@ -3,9 +3,9 @@ Sources: AMFI NAVAll.txt (every scheme's latest NAV, category and fund house) an
 Writes: data/mf/index.json            one compact row per scheme (name, fund house, category, plan, NAV, returns, risk) for search, lists and ranking
         data/mf/comps/<month>.json month-end comparison tables for the Monthly Comps page (full run only, see mf_comps.py)
         data/mf/c_<n>.json            NAV history for every scheme of one category, thinned for charts: daily for the last 100 days, weekly up to 2 years,
-                                      monthly up to 5 years (dates as days since 2000-01-01). Returns are always computed from the full history, not the thinned one.
+                                      monthly up to 10 years (dates as days since 2000-01-01). Returns are always computed from the full history, not the thinned one.
 MODE=full   (default) download every scheme's history from mfapi.in (slow, run weekly); recomputes everything
-MODE=daily  fast: reads AMFI's latest NAV and refreshes the NAV and EVERY return in index.json. The start NAVs of the 6-month to 5-year returns come from
+MODE=daily  fast: reads AMFI's latest NAV and refreshes the NAV and EVERY return in index.json. The start NAVs of the 6-month to 10-year returns come from
             bz.json, which the full run writes for the next WINDOW days (the saved chart history is too thin to look them up). Volatility, drawdown
             and the risk ratios refresh with the full run.
 Returns run between calendar dates (22 Dec 2025 to 22 Dec 2026), from the NAV on the start date or the last one before it. Over 1 year they are
@@ -270,17 +270,21 @@ LOST = []
 
 
 def thin(pts):
-    """daily for the last 100 days, weekly (last point of the ISO week) up to 2 years, monthly (last point of the month) up to 5 years"""
+    """daily for the last 100 days, weekly (last point of the ISO week) up to 2 years, monthly (last point of the month) up to 10 years,
+    plus the NAV each yearly return starts from, so the chart and the SIP back-test start on the right day"""
     if not pts: return pts
-    last = pts[-1][0]
-    keep, wk, mo = [], {}, {}
+    last = pts[-1][0]; ds = [d for d, _ in pts]
+    keep, wk, mo, start = [], {}, {}, {}
+    for m in (24, 36, 48, 60, 84, 120):
+        t = back(last, m); j = bisect.bisect_right(ds, t) - 1
+        if j >= 0 and (t - ds[j]).days <= 10: start[ds[j]] = pts[j][1]
     for d, v in pts:
         age = (last - d).days
-        if age > 365 * 5 + 10: continue
+        if age > 3653 + 45: continue
         if age <= 100: keep.append((d, v))
         elif age <= 730: wk[d.isocalendar()[:2]] = (d, v)
         else: mo[(d.year, d.month)] = (d, v)
-    return sorted(mo.values()) + sorted(wk.values()) + keep
+    return sorted({**start, **dict(mo.values()), **dict(wk.values()), **dict(keep)}.items())
 
 
 EPOCH = dt.date(2000, 1, 1)
@@ -385,7 +389,7 @@ def risk_stats(p, bm):
 def rolling(p):
     ds = [d for d, _ in p]; vs = [v for _, v in p]; out = {}
     me = mends(p)
-    for N in (1, 3, 5):
+    for N in (1, 3, 5, 7, 10):
         vals, days = [], []
         for k, (d, v) in me:
             try: t = d.replace(year=d.year - N)
@@ -422,7 +426,7 @@ def at_last(pts, d):
     return best if best and (d - best[0]).days <= 10 else None
 
 
-PERIODS = (("r1", 1), ("r3", 3), ("r6", 6), ("y1", 12), ("y2", 24), ("y3", 36), ("y4", 48), ("y5", 60))      # months
+PERIODS = (("r1", 1), ("r3", 3), ("r6", 6), ("y1", 12), ("y2", 24), ("y3", 36), ("y4", 48), ("y5", 60), ("y7", 84), ("y10", 120))      # months (add new ones at the end: bz.json keeps this order)
 LONG = PERIODS[2:]      # start NAVs saved in bz.json, in this order
 WINDOW = 16             # days a full run stays good for: it runs weekly, so one missed run is covered
 
@@ -492,14 +496,14 @@ def fund_sizes():
 
 
 def rank(index):
-    """category medians and rank for 1y, 3y and 5y, within the same plan; extra options of a fund (x) are left out"""
+    """category medians and rank for 1, 3, 5, 7 and 10 years, within the same plan; extra options of a fund (x) are left out"""
     by = {}
     for r in index:
-        for key in ("y1", "y3", "y5"):
+        for key in ("y1", "y3", "y5", "y7", "y10"):
             for t in "rnm": r.pop(key + t, None)
         if not r.get("x"): by.setdefault((r["k"], r["p"]), []).append(r)
     for L in by.values():
-        for key in ("y1", "y3", "y5"):
+        for key in ("y1", "y3", "y5", "y7", "y10"):
             v = sorted(r[key] for r in L if r.get(key) is not None)
             if not v: continue
             med = v[len(v) // 2]
@@ -604,7 +608,7 @@ def main():
         tidy(idx["rows"], meta)
         idx["at"] = NOW
         json.dump(idx, open(f"{OUT}/index.json", "w"), separators=(",", ":"))
-        LOG.append(f"daily update: NAV and all returns refreshed for {n - nolong} of {n} schemes" + (f"; 6-month to 5-year returns NOT refreshed for {nolong}: run mode full" if nolong else ""))
+        LOG.append(f"daily update: NAV and all returns refreshed for {n - nolong} of {n} schemes" + (f"; 6-month to 10-year returns NOT refreshed for {nolong}: run mode full" if nolong else ""))
         return
     probe = hist(rows[0]["c"]) if rows else None
     LOG.append(f"mfapi probe (scheme {rows[0]['c']}): {len(probe) if probe else 'FAILED, ' + LASTERR[0]} points")
