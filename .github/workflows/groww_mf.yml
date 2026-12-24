@@ -25,16 +25,23 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
+      - name: Keep the month already saved
+        continue-on-error: true
+        run: python scripts/mf_moves.py
       - name: Fetch fund pages
         env:
           N: ${{ github.event.inputs.n || '2500' }}
         run: python scripts/fetch_groww_mf.py
+      - name: File the new month and compare
+        if: always()
+        continue-on-error: true
+        run: python scripts/mf_moves.py
       - name: Commit data
         if: always()
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add data/mf/g data/mf/g_log.txt
+          git add data/mf/g data/mf/g_log.txt data/mf/hold
           git commit -m "Fund managers and holdings" || echo "No changes"
           for i in 1 2 3 4 5; do
             git pull --rebase && git push && break
