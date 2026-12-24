@@ -2,15 +2,16 @@
  "symbol": "SHREECEM",
  "latest_fy": "2026-03-31",
  "status": "ok",
- "reliability": "indicative",
- "price": 22175.0,
- "fair_value": 5546.5,
- "fair_low": 5236.3,
- "fair_high": 5920.0,
- "upside_pct": -75.0,
+ "reliability": "low confidence",
+ "price": 22280.0,
+ "fair_value": 5546.3,
+ "fair_low": 5236.1,
+ "fair_high": 5919.7,
+ "upside_pct": -75.1,
  "flags": [
   "growth path: first-year growth below terminal growth (path rises)",
-  "low return: ROIC 8.4% below WACC 12.2%"
+  "low return: ROIC 8.4% below WACC 12.2%",
+  "far from price: model value is 25% of the market price"
  ],
  "assumptions": {
   "rf_pct": 7.2,
@@ -119,18 +120,18 @@
  ],
  "terminal": {
   "roic_pct": 12.2,
-  "fcff_cr": 960.0,
+  "fcff_cr": 961.0,
   "pv_share_of_ev_pct": 48.0
  },
  "bridge_cr": {
-  "enterprise_value": 11682.0,
+  "enterprise_value": 11681.0,
   "debt": 1868.0,
   "cash": 8599.0,
   "investments": 0.0,
   "minority": 47.0,
   "equity_value": 18366.0,
   "shares_cr": 3.608,
-  "market_cap": 80009.0
+  "market_cap": 80388.0
  },
  "sensitivity": {
   "wacc_pct": [
@@ -149,45 +150,45 @@
   ],
   "fair_value": [
    [
-    6361.1,
-    6368.5,
-    6376.3,
-    6384.5,
-    6393.0
+    6360.7,
+    6368.1,
+    6375.9,
+    6384.1,
+    6392.6
    ],
    [
-    5917.0,
-    5918.3,
-    5920.0,
-    5921.8,
-    5924.0
+    5916.7,
+    5918.0,
+    5919.7,
+    5921.5,
+    5923.7
    ],
    [
-    5552.5,
-    5549.4,
-    5546.5,
-    5543.8,
-    5541.1
+    5552.3,
+    5549.2,
+    5546.3,
+    5543.5,
+    5540.9
    ],
    [
-    5248.9,
-    5242.6,
-    5236.3,
-    5230.1,
-    5224.1
+    5248.7,
+    5242.4,
+    5236.1,
+    5229.9,
+    5223.8
    ],
    [
-    4992.8,
-    4984.1,
-    4975.4,
-    4966.7,
-    4958.0
+    4992.7,
+    4983.9,
+    4975.2,
+    4966.5,
+    4957.9
    ]
   ]
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 36.5,
+  "implied_ebit_margin_pct": 36.7,
   "implied_discount_rate_pct": null,
   "implied_rate_note": "below 8.6%",
   "note": "growth outside -10% to 60%"
@@ -198,7 +199,7 @@
   "tax": 0.25,
   "s2c": 1.2414756264272615,
   "g1": 0.012272355318611039,
-  "wacc": 0.12221978447913366,
+  "wacc": 0.12222730968978861,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -207,8 +208,8 @@
   "cash": 8598.92,
   "invest": 0.0,
   "minority": 46.58,
-  "shares_cr": 3.6080749232121465,
-  "roll": 1.089609638267375,
+  "shares_cr": 3.6080749232121456,
+  "roll": 1.089610838208455,
   "mid_year": true
  }
 }

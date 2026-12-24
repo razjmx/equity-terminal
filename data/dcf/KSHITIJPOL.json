@@ -1,19 +1,19 @@
 {
  "symbol": "KSHITIJPOL",
  "latest_fy": "2026-03-31",
- "status": "not meaningful",
- "reliability": "not meaningful",
- "price": 3.48,
- "fair_value": null,
- "fair_low": null,
- "fair_high": null,
- "upside_pct": null,
+ "status": "ok",
+ "reliability": "low confidence",
+ "price": 3.4,
+ "fair_value": 0.0,
+ "fair_low": -0.1,
+ "fair_high": 0.1,
+ "upside_pct": -99.9,
  "flags": [
   "growth clamped: 2-year -13.2% to -5%",
   "growth gap: 2-year growth differs from 3-year CAGR (9.6%) by over 10 points",
   "growth path: first-year growth below terminal growth (path rises)",
   "low return: ROIC 2.9% below WACC 11.2%",
-  "not meaningful: negative equity value"
+  "far from price: model value is 0% of the market price"
  ],
  "assumptions": {
   "rf_pct": 7.2,
@@ -21,8 +21,8 @@
   "beta_raw": 0.89,
   "beta_used": 0.93,
   "beta_weeks": 156,
-  "cost_of_equity_pct": 12.77,
-  "wacc_pct": 11.21,
+  "cost_of_equity_pct": 12.78,
+  "wacc_pct": 11.19,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -123,7 +123,7 @@
  "terminal": {
   "roic_pct": 11.2,
   "fcff_cr": 1.0,
-  "pv_share_of_ev_pct": 49.1
+  "pv_share_of_ev_pct": 49.2
  },
  "bridge_cr": {
   "enterprise_value": 16.0,
@@ -131,17 +131,17 @@
   "cash": 0.0,
   "investments": 2.0,
   "minority": 0.0,
-  "equity_value": -0.0,
+  "equity_value": 0.0,
   "shares_cr": 15.424,
-  "market_cap": 54.0
+  "market_cap": 52.0
  },
  "sensitivity": {
   "wacc_pct": [
-   9.21,
-   10.21,
-   11.21,
-   12.21,
-   13.21
+   9.19,
+   10.19,
+   11.19,
+   12.19,
+   13.19
   ],
   "terminal_growth_pct": [
    5.5,
@@ -168,7 +168,7 @@
    [
     0.0,
     0.0,
-    -0.0,
+    0.0,
     -0.0,
     -0.0
    ],
@@ -190,9 +190,9 @@
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 24.0,
+  "implied_ebit_margin_pct": 23.5,
   "implied_discount_rate_pct": null,
-  "implied_rate_note": "not meaningful",
+  "implied_rate_note": "below 8.6%",
   "note": "growth outside -10% to 60%"
  },
  "model": {
@@ -201,7 +201,7 @@
   "tax": 0.25,
   "s2c": 0.5434387054513695,
   "g1": -0.05,
-  "wacc": 0.11208345575742232,
+  "wacc": 0.11186493510072193,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -210,8 +210,8 @@
   "cash": 0.2516,
   "invest": 2.4937,
   "minority": 0.0,
-  "shares_cr": 15.424488727272722,
-  "roll": 1.0925987566155897,
+  "shares_cr": 15.424488727272724,
+  "roll": 1.092648912514325,
   "mid_year": true
  }
 }
