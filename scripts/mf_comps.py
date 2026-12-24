@@ -88,7 +88,7 @@ KEYS += [k for k, _ in SIPS] + ["sd", "sh"]
 RRUSE = {"eq": {"ry3", "ry5"}, "eqd": {"ry3", "ry5"}, "hy": {"ry3", "ry5"}, "arb": {"rm6", "ry1", "ry3", "ry5"}, "on": {"ry3", "ry5"}, "liq": {"rw1", "rw2", "rm1"},
          "mm": {"rw2", "rm1", "rm3"}, "debt": {"ry3"}, "tmf": {"ry3"}, "fof": {"ry3"}}
 RF = 6.5
-VER = 8          # raise it when a formula or a sheet changes: saved months of an older version are then rebuilt while their NAVs are at hand
+VER = 9          # raise it when a formula or a sheet changes: saved months of an older version are then rebuilt while their NAVs are at hand
 
 
 def month_end(y, m):
@@ -311,10 +311,21 @@ def longer(tri, name):
     return [(d, ta * p / pa * math.exp(-y * (a - d).days / 365)) for d, p in P if d < a] + [q for q in tri if q[0] >= a], y
 
 
-OFFICIAL = {"N500": "NIFTY500_TRI", "N50": "NIFTY50_TRI", "M150": "NIFTYMID150_TRI_est", "S250": "NIFTYSML250_TRI_est"}      # TRI history files in data/index_long, used in place of the worked-out index up to their last date
-# _est: no TRI file is at hand, so it is the price index plus the Nifty 500's dividend yield of each day, times 0.72 for Midcap 150 and 0.75 for Smallcap 250
+OFFICIAL = {"N500": "NIFTY500_TRI", "N50": "NIFTY50_TRI", "M150": "NIFTYMID150_TRI_est", "S250": "NIFTYSML250_TRI_est", "N100": "NIFTY100_TRI_est"}      # TRI history files in data/index_long, used in place of the worked-out index up to their last date
+# _est: no TRI file is at hand, so it is the price index plus the Nifty 500's dividend yield of each day, times 0.72 for Midcap 150, 0.75 for Smallcap 250 and 1.09 for Nifty 100
 # (their 10-year average yield against the Nifty 500's). Within 0.2% a year of the September 2026 workbook on every period
 EST = {k for k, f in OFFICIAL.items() if f.endswith("_est")}
+
+
+# sector indices: the last 5 years come from index funds, older years from the same kind of estimate (its dividend level is measured on the funds)
+OLDER = {"IT": "NIFTYIT_TRI_est", "PHARMA": "NIFTYPHARMA_TRI_est", "MNC": "NIFTYMNC_TRI_est", "INFRA": "NIFTYINFRA_TRI_est", "CONS": "NIFTYCONSUMPTION_TRI_est"}
+
+
+def older(key, pts):
+    import csv
+    E = sorted((dt.date.fromisoformat(q["Date"][:10]), float(q["Close"])) for q in csv.DictReader(open(f"data/index_long/{OLDER[key]}.csv"))); m = dict(E)
+    a, v = next(q for q in pts if q[0] in m and q[0] >= shift(pts[-1][0], 60))
+    return [(d, v * x / m[a]) for d, x in E if d < a] + [q for q in pts if q[0] >= a]
 
 
 def official(key, pts):
@@ -414,6 +425,9 @@ class Comps:
             if key in PRICE and pts:
                 try: pts, y = longer(pts, PRICE[key])
                 except Exception as e: self.log.append(f"comps index {key}, price file: {e!r}"[:160])
+            if key in OLDER and pts:
+                try: pts = older(key, pts); self.log.append(f"comps index {nm}: years older than 5 from the price index plus estimated dividends")
+                except Exception as e: self.log.append(f"comps index {key}, older years: {e!r}"[:160])
             if key in OFFICIAL:
                 try:
                     pts, end = official(key, pts)
