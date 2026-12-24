@@ -692,7 +692,7 @@ function route(){
   const h=location.hash||'#/research';const p=h.split('/');
   {const lk=siteLocked();document.body.classList.toggle('sitelock',lk);if(lk){document.title='Analyst Cave';return siteWall()}}
   const key=p[1]==='stock'?'research':(p[1]==='sector'||p[1]==='index'?'market':(p[1]||'research'));
-  {const MK=/^(mf|fundresearch|mfscreener|mfcompare|universe|comps|overlap)$/.test(key)?'m':key==='etf'?'e':/^(pms|aif|tracker)$/.test(key)?'a':(/^(research|market|data|fiidii|ipo|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
+  {const MK=/^(mf|fundresearch|mfscreener|mfcompare|universe|comps|overlap|moves)$/.test(key)?'m':key==='etf'?'e':/^(pms|aif|tracker)$/.test(key)?'a':(/^(research|market|data|fiidii|ipo|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
   {const hk=key==='mfcompare'?'mfscreener':key;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.dataset.k===hk))}
     try{const on=document.querySelector('#topnav a.on'),pl=document.getElementById('pill');if(on&&pl){pl.style.left=on.offsetLeft+'px';pl.style.width=on.offsetWidth+'px';if(window.matchMedia('(min-width:861px)').matches){pl.style.top=on.offsetTop+'px';pl.style.height=on.offsetHeight+'px'}else{pl.style.top='';pl.style.height=''}pl.style.opacity=1}else if(pl)pl.style.opacity=0}catch(e){}
   if(route.last!==h){window.scrollTo(0,0);route.last=h}
@@ -721,6 +721,7 @@ function route(){
   if(p[1]==='universe')return universePage();
   if(p[1]==='comps')return compsPage(p[2],p[3]);
   if(p[1]==='overlap')return overlapPage(p[2]);
+  if(p[1]==='moves')return movesPage(p[2],p[3]);
   if(p[1]==='mfcompare')return mfCompare(p[2]);
   if(p[1]==='etf'){MFS.tab='etf';return mfPage()}
   if(p[1]==='pms'||p[1]==='aif'){location.replace('#/tracker/dashboard');return}
@@ -781,6 +782,15 @@ async function overlapPage(codes){
     if(!/^#\/overlap/.test(location.hash))return;
   }
   return OVERLAP.page(view,{get,esc,T},codes);
+}
+// Fund Buys & Sells (MF menu). The page lives in moves.js
+async function movesPage(kind,id){
+  if(!window.MOVES){
+    try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='moves.js?v=1';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+    catch(e){view.innerHTML='<div class="card"><p>The Fund Buys and Sells file (moves.js) is not uploaded yet.</p></div>';return}
+    if(!/^#\/moves/.test(location.hash))return;
+  }
+  return MOVES.page(view,{get,esc,T},kind,id);
 }
 async function trackerPage(slug){
   if(!(window.TL_AUTH&&window.TL_AUTH.in&&window.TL_AUTH.in())){
@@ -2953,7 +2963,7 @@ async function mfScheme(code,tab,ocode){
     return `<div class="ov"><div><div class="card"><h3>Asset allocation <span class="mut" style="font-weight:400;font-size:12px">${pd?'as on '+pd:''}</span></h3>${al.map(x=>bar(x[0],x[1],100)).join('')}${rest>=0.05?bar('Cash and others',rest,100):''}</div>
       <div class="card"><h3>Sector weights</h3>${sec.length?sec.map(x=>bar(x[0],x[1],smx)).join(''):'<p class="mut" style="margin:0">No sector data.</p>'}</div></div>
       <div><div class="card"><h3>Concentration</h3><div class="tiles">${tile('Holdings',H.length+(H.length===80&&tot<97?'+':''))}${tile('Top 5 holdings',T.fmt(top(5),1)+'%')}${tile('Top 10 holdings',T.fmt(top(10),1)+'%')}</div></div>${capCard}</div></div>
-      <div class="card"><h3>Top holdings <a class="link" style="font-size:12.5px;font-weight:500" href="#/overlap/${dcode}">Compare holdings with another fund ›</a></h3><div class="scroll"><table class="peer"><thead><tr><th style="text-align:left">Company</th><th style="text-align:left">Sector</th><th style="text-align:left">Type</th><th style="text-align:left">Cap</th><th class="num">% of assets</th></tr></thead><tbody>${ph}</tbody></table></div><p class="mut" style="font-size:12px;margin:8px 0 0">Holdings as disclosed by the fund house${pd?' on '+pd:''}. Portfolio data is collected from Groww, a public page, and may lag the fund house factsheet.</p></div>`+(catDesc?soon('What this category does',esc(catDesc)+' (SEBI category rule)'):'');
+      <div class="card"><h3>Top holdings <a class="link" style="font-size:12.5px;font-weight:500" href="#/overlap/${dcode}">Compare holdings with another fund ›</a> <a class="link" style="font-size:12.5px;font-weight:500" href="#/moves/fund/${dcode}">What it bought and sold ›</a></h3><div class="scroll"><table class="peer"><thead><tr><th style="text-align:left">Company</th><th style="text-align:left">Sector</th><th style="text-align:left">Type</th><th style="text-align:left">Cap</th><th class="num">% of assets</th></tr></thead><tbody>${ph}</tbody></table></div><p class="mut" style="font-size:12px;margin:8px 0 0">Holdings as disclosed by the fund house${pd?' on '+pd:''}. Portfolio data is collected from Groww, a public page, and may lag the fund house factsheet.</p></div>`+(catDesc?soon('What this category does',esc(catDesc)+' (SEBI category rule)'):'');
   })();
   const rk2=(k,l,v,d,fmt)=>v==null?'':tile(l,`<span>${fmt(v)}</span>${d?`<div class="k" style="font-size:11px;font-weight:400">${d}</div>`:''}`);
   const RW=K&&K.nm&&K.nm<36?K.nm+' months':'3 years';
