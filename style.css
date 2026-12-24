@@ -1348,3 +1348,11 @@ table.peer.mfu tr.row:hover td{background:var(--hv);background-image:none}
 .sxtog:hover{color:var(--brand);border-color:var(--brand)}
 
 .sxv .sxpm{flex:none;width:64px;border-left:1px solid var(--edge);border-radius:0;padding-left:8px;margin-left:4px}
+/* index page: monthly returns heatmap */
+.ixmh{width:100%;min-width:860px;border-collapse:separate;border-spacing:2px;font-size:12px;font-variant-numeric:tabular-nums}
+.ixmh th{color:var(--m);font-weight:600;padding:5px 6px;text-align:center}.ixmh tbody th{text-align:left;color:var(--t);white-space:nowrap}
+.ixmh td{text-align:center;padding:6px 4px;border-radius:4px;color:var(--t)}.ixmh td.hy{font-weight:700}.ixmh tr.hs td{color:var(--m)}.ixmh td.hx{background:transparent}
+.ixmh td.h0,.ixlg i.h0{background:rgba(127,127,127,.13)}.ixmh td.h1,.ixlg i.h1{background:#86e3ab;color:#06351f}.ixmh td.h2,.ixlg i.h2{background:#00875a;color:#fff}.ixmh td.h3,.ixlg i.h3{background:#005c3a;color:#fff}
+.ixmh td.l1,.ixlg i.l1{background:#fba5a5;color:#4a0808}.ixmh td.l2,.ixlg i.l2{background:#b91c1c;color:#fff}
+.ixlg{display:flex;gap:14px;flex-wrap:wrap}.ixlg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+@media(max-width:700px){#crng{flex-wrap:wrap}}
