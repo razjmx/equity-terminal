@@ -88,7 +88,7 @@ KEYS += [k for k, _ in SIPS] + ["sd", "sh"]
 RRUSE = {"eq": {"ry3", "ry5"}, "eqd": {"ry3", "ry5"}, "hy": {"ry3", "ry5"}, "arb": {"rm6", "ry1", "ry3", "ry5"}, "on": {"ry3", "ry5"}, "liq": {"rw1", "rw2", "rm1"},
          "mm": {"rw2", "rm1", "rm3"}, "debt": {"ry3"}, "tmf": {"ry3"}, "fof": {"ry3"}}
 RF = 6.5
-VER = 7          # raise it when a formula or a sheet changes: saved months of an older version are then rebuilt while their NAVs are at hand
+VER = 8          # raise it when a formula or a sheet changes: saved months of an older version are then rebuilt while their NAVs are at hand
 
 
 def month_end(y, m):
@@ -311,7 +311,10 @@ def longer(tri, name):
     return [(d, ta * p / pa * math.exp(-y * (a - d).days / 365)) for d, p in P if d < a] + [q for q in tri if q[0] >= a], y
 
 
-OFFICIAL = {"N500": "NIFTY500_TRI", "N50": "NIFTY50_TRI"}      # TRI history files in data/index_long, used in place of the worked-out index up to their last date
+OFFICIAL = {"N500": "NIFTY500_TRI", "N50": "NIFTY50_TRI", "M150": "NIFTYMID150_TRI_est", "S250": "NIFTYSML250_TRI_est"}      # TRI history files in data/index_long, used in place of the worked-out index up to their last date
+# _est: no TRI file is at hand, so it is the price index plus the Nifty 500's dividend yield of each day, times 0.72 for Midcap 150 and 0.75 for Smallcap 250
+# (their 10-year average yield against the Nifty 500's). Within 0.2% a year of the September 2026 workbook on every period
+EST = {k for k, f in OFFICIAL.items() if f.endswith("_est")}
 
 
 def official(key, pts):
@@ -430,7 +433,7 @@ class Comps:
             if len(rows) < 300 and len(index) > 1000: self.log.append(f"comps {d:%b %Y}: only {len(rows)} funds, not saved"); continue
             bms = {}
             for s in SHEETS:
-                L = [[IX[k][0]] + m + [IX[k][2] if k not in self.last else 0 if d <= self.last[k] else -IX[k][2]] for k in USE.get(s[0], []) if k in IX for m in [measure(IX[k][1], d, s[3], None, True)] if m]
+                L = [[IX[k][0]] + m + ["m" if k in MIX else "e" if k in EST and k in self.last else IX[k][2] if k not in self.last else 0 if d <= self.last[k] else -IX[k][2]] for k in USE.get(s[0], []) if k in IX for m in [measure(IX[k][1], d, s[3], None, True)] if m]
                 if L: bms[s[0]] = L
             o = {"ver": VER, "asof": d.isoformat(), "at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M"), "keys": KEYS, "sheets": [[s[0], s[1], s[2], s[3]] for s in SHEETS], "rows": rows, "bm": bms}
             if d == max(self.dates):
