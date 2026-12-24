@@ -387,24 +387,29 @@ def risk_stats(p, bm):
 
 
 def rolling(p):
-    ds = [d for d, _ in p]; vs = [v for _, v in p]; out = {}
-    me = mends(p)
+    """rolling returns of one plan: one window ending on every NAV date, (end NAV / start NAV) ^ (365 / days) - 1, the same way as Monthly Comps.
+    The chart keeps month ends only. "k" is what Monthly Comps shows: windows ending in the last 3, 5 or 10 years up to the last completed month end."""
+    ds = [d for d, _ in p]; vs = [v for _, v in p]; out = {}; last = ds[-1]
+    ends = {d for _, (d, _) in mends(p)}
+    asof = last.replace(day=1) - dt.timedelta(days=1)
     for N in (1, 3, 5, 7, 10):
-        vals, days = [], []
-        for k, (d, v) in me:
-            try: t = d.replace(year=d.year - N)
-            except ValueError: t = d.replace(year=d.year - N, day=28)
-            i = bisect.bisect_right(ds, t) - 1
-            if i < 0 or (t - ds[i]).days > 7: continue
-            c = ((v / vs[i]) ** (1 / N) - 1) if N > 1 else (v / vs[i] - 1)
-            vals.append(c * 100); days.append((d - EPOCH).days)
-        if len(vals) < 12: continue
+        vals, days, ser, cm = [], [], [], []
+        look = {1: 36, 3: 60, 5: 120}.get(N); s0 = back(asof, look) if look else None
+        for e, (d, v) in enumerate(p):
+            t = back(d, 12 * N); i = bisect.bisect_right(ds, t) - 1
+            if i < 0 or i == e or (t - ds[i]).days > 10: continue
+            c = ((v / vs[i]) ** (365 / (d - ds[i]).days) - 1) * 100 if N > 1 else (v / vs[i] - 1) * 100
+            vals.append(c)
+            if d in ends: days.append((d - EPOCH).days); ser.append(round(c, 1))
+            if s0 and s0 <= d <= asof: cm.append(c)
+        if len(ser) < 12: continue
         sv = sorted(vals); n = len(sv)
         edges = [0, 8, 12, 15, 20]; b = [0] * 6
         for x in vals: b[sum(1 for e in edges if x >= e)] += 1
-        o = {"n": n, "min": round(sv[0], 1), "max": round(sv[-1], 1), "med": round(sv[n // 2], 1), "avg": round(sum(vals) / n, 1),
-             "pos": round(100 * sum(1 for x in vals if x > 0) / n, 1), "b": [round(100 * x / n, 1) for x in b]}
-        if N > 1: o["d"] = days; o["v"] = [round(x, 1) for x in vals]
+        o = {"n": n, "min": round(sv[0], 2), "max": round(sv[-1], 2), "med": round(sv[n // 2], 2), "avg": round(sum(vals) / n, 2),
+             "pos": round(100 * sum(1 for x in vals if x > 0) / n, 1), "b": [round(100 * x / n, 1) for x in b], "day": 1}
+        if s0 and ds[0] <= s0 + dt.timedelta(days=10) and len(cm) >= 20: o["k"] = [round(sum(cm) / len(cm), 2), round(max(cm), 2), round(min(cm), 2), asof.isoformat(), look // 12]
+        if N > 1: o["d"] = days; o["v"] = ser
         out["w%d" % N] = o
     return out
 
@@ -618,7 +623,6 @@ def main():
         p = hist(x["c"]); time.sleep(0.2)
         return x, p
     cats, index, done, skipped = {}, [], 0, 0
-    ROLLB = {}      # rolling returns of schemes whose plan AMFI left blank: saved after tidy() if they turn out to be direct
     BASES = {}; RISK = {}; load_bm(); os.makedirs(f"{OUT}/roll", exist_ok=True); nroll = 0
     try:                       # Monthly Comps page: month-end comparison tables, see mf_comps.py. A fault there never stops the NAV run
         from mf_comps import Comps
@@ -646,12 +650,8 @@ def main():
                     if rs:
                         if bmn and "be" in rs: rs["bm"] = BML[bmn]
                         RISK[x["c"]] = rs
-                    if not x["pk"]:
-                        ro = rolling(p)
-                        if ro: ROLLB[x["c"]] = ro
-                    elif x["p"] == "D":
-                        ro = rolling(p)
-                        if ro: json.dump(ro, open(f"{OUT}/roll/{x['c']}.json", "w"), separators=(",", ":")); nroll += 1
+                    ro = rolling(p)
+                    if ro: json.dump(ro, open(f"{OUT}/roll/{x['c']}.json", "w"), separators=(",", ":")); nroll += 1
                 except Exception as e:
                     LOG.append(f"risk/rolling {x['c']}: {e!r}"[:140])
                 cats.setdefault(x["k"], []).append({"c": x["c"], **enc(small)})
@@ -664,9 +664,6 @@ def main():
     if LOST: LOG.append(f"starts late and no older code found: {len(LOST)}: " + "; ".join(LOST))
     LOG.append(f"full: history for {len(index)} of {len(rows)} schemes ({skipped} skipped)")
     tidy(index, meta)
-    for r in index:
-        if r["p"] == "D" and r["c"] in ROLLB:
-            json.dump(ROLLB[r["c"]], open(f"{OUT}/roll/{r['c']}.json", "w"), separators=(",", ":")); nroll += 1
     clist = []
     for i, (k, L) in enumerate(sorted(cats.items())):
         f = f"c_{i}"
@@ -687,7 +684,7 @@ def main():
             if bs: BMS[BML[key]] = bs
         except Exception as e: LOG.append(f"benchmark stats {key}: {e!r}"[:120])
     json.dump({"at": NOW, "rf": RF, "rows": RISK, "bms": BMS}, open(f"{OUT}/risk.json", "w"), separators=(",", ":"))
-    LOG.append(f"risk ratios: {len(RISK)} schemes ({sum(1 for v in RISK.values() if 'be' in v)} with beta and alpha); rolling returns: {nroll} direct-plan files")
+    LOG.append(f"risk ratios: {len(RISK)} schemes ({sum(1 for v in RISK.values() if 'be' in v)} with beta and alpha); rolling returns: {nroll} files")
     LOG.append(f"index: {len(index)} schemes in {len(clist)} categories; files {sum(os.path.getsize(f'{OUT}/{c['f']}.json') for c in clist) // 1000} KB")
 
 
