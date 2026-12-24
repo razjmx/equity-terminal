@@ -88,7 +88,7 @@ KEYS += [k for k, _ in SIPS] + ["sd", "sh"]
 RRUSE = {"eq": {"ry3", "ry5"}, "eqd": {"ry3", "ry5"}, "hy": {"ry3", "ry5"}, "arb": {"rm6", "ry1", "ry3", "ry5"}, "on": {"ry3", "ry5"}, "liq": {"rw1", "rw2", "rm1"},
          "mm": {"rw2", "rm1", "rm3"}, "debt": {"ry3"}, "tmf": {"ry3"}, "fof": {"ry3"}}
 RF = 6.5
-VER = 5          # raise it when a formula or a sheet changes: saved months of an older version are then rebuilt while their NAVs are at hand
+VER = 6          # raise it when a formula or a sheet changes: saved months of an older version are then rebuilt while their NAVs are at hand
 
 
 def month_end(y, m):
@@ -253,7 +253,7 @@ INDEX = {      # key: (name shown, funds that copy it, words that rule a fund ou
 }
 # indices that are a fixed mix of others, set back to these weights every quarter: that is how NSE defines them
 MIX = {"LM250": ("NIFTY LargeMidcap 250 TRI", {"N100": .5, "M150": .5}), "MC": ("NIFTY500 Multicap 50:25:25 TRI", {"N100": .5, "M150": .25, "S250": .25})}
-PRICE = {"N500": "NIFTY500"}          # price index files that carry a TRI further back, with the dividend yield seen while both exist
+PRICE = {"N500": "NIFTY500", "S250": "NIFTYSML250"}          # price index files that carry a TRI further back, with the dividend yield seen while both exist
 USE = {"large": ["N100"], "mid": ["M150"], "lm": ["LM250"], "small": ["S250"], "flexi": ["N500"], "multi": ["MC"], "elss": ["N500"], "focused": ["N500"], "value": ["N500"], "divy": ["N500"], "contra": ["N500"],
        "bank": ["BANK"], "infra": ["INFRA"], "pharma": ["PHARMA"], "tech": ["IT"], "cons": ["CONS"], "mnc": ["MNC"], "mfg": ["MFG"], "agg": ["N500"], "baf": ["N50"], "esf": ["N50"], "maaf": ["N50"], "chf": ["N50"],
        "on": ["ON"], "liq": ["ON"], "gilt": ["GS10"], "gilt10": ["GS10"], "long": ["GS813"], "gold": ["GOLD", "SILVER"]}
@@ -297,7 +297,7 @@ def mixed(parts):
 
 
 def longer(tri, name):
-    """the years before the first index fund: the price index plus the dividend yield measured over the years when both are known"""
+    """years older than 5: the price index plus the dividend yield measured over the last 5 years"""
     import csv
     P = []
     for q in csv.DictReader(open(f"data/prices/{name}.csv")):
@@ -305,8 +305,9 @@ def longer(tri, name):
         except Exception: pass
     P.sort(); m = dict(P); both = [(d, v, m[d]) for d, v in tri if d in m]
     if len(both) < 24: return tri, None
-    (a, ta, pa), (b, tb, pb) = both[0], both[-1]; y = math.log((tb / ta) / (pb / pa)) / ((b - a).days / 365)
-    if not 0.005 < y < 0.03: return tri, None
+    (b, tb, pb) = both[-1]; a, ta, pa = next(q for q in both if q[0] >= shift(b, 60))      # join 5 years back: before that only one or two funds copied these indices, and they lagged
+    y = math.log((tb / ta) / (pb / pa)) / ((b - a).days / 365)
+    if not 0.003 < y < 0.03: return tri, None
     return [(d, ta * p / pa * math.exp(-y * (a - d).days / 365)) for d, p in P if d < a] + [q for q in tri if q[0] >= a], y
 
 
@@ -398,7 +399,7 @@ class Comps:
             if key in PRICE and pts:
                 try: pts, y = longer(pts, PRICE[key])
                 except Exception as e: self.log.append(f"comps index {key}, price file: {e!r}"[:160])
-            if len(pts) > 40: out[key] = (nm, pts, len(L)); self.log.append(f"comps index {nm}: from {len(L)} funds, since {pts[0][0]}" + (f", dividend yield {y * 100:.2f}% used before the first fund" if y else ""))
+            if len(pts) > 40: out[key] = (nm, pts, len(L)); self.log.append(f"comps index {nm}: from {len(L)} funds, since {pts[0][0]}" + (f", dividend yield {y * 100:.2f}% used for years older than 5" if y else ""))
         for key, (nm, W) in MIX.items():
             if all(k in out for k in W): out[key] = (nm, mixed([(w, out[k][1]) for k, w in W.items()]), min(out[k][2] for k in W))
         return out
