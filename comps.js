@@ -19,6 +19,8 @@ window.COMPS=(()=>{
 .cmp-t tbody tr:hover td{box-shadow:inset 0 0 0 999px var(--hl)}
 .cmp-t tr.st td{font-weight:700;color:#0066cc;background:var(--p)}[data-theme=dark] .cmp-t tr.st td{color:#6cb2ff}
 .cmp-t tr.bm td{background:#fff2cc;color:#3a2f00;font-weight:700}.cmp-t tr.bm td.n a{color:#3a2f00}
+.cmp-t thead tr.bm td{position:sticky;top:var(--bt,54px);z-index:3;border-bottom:2px solid #d9b84a}.cmp-t thead tr.bm td.n{z-index:5;background:#fff2cc}.cmp-t thead tr.bm td.neg{color:#b91c1c}
+.cmp-t td.o2{background:#00875a;color:#fff;font-weight:600}.cmp-t td.o1{background:#86e3ab;color:#06351f}.cmp-t td.u1{background:#fba5a5;color:#4a0808}.cmp-t td.u2{background:#b91c1c;color:#fff;font-weight:600}
 .cmp-t tr.sec td{background:var(--brand2);color:var(--brand);font-weight:700;text-align:left}
 .cmp-t td.md{background:#d99694;color:#2a0f0e}.cmp-t td.r2{background:#614a7b;color:#fff;font-weight:700}.cmp-t td.q1{background:#00b25b;color:#00260f;font-weight:700}.cmp-t td.q2{background:#fdff00;color:#333200}
 .cmp-t td.neg{color:var(--r)}.cmp-t td.md.neg{color:#8c0d0d}.cmp-t td.tx{text-align:left;max-width:260px;overflow:hidden;text-overflow:ellipsis}.cmp-t td.sp,.cmp-t th.sp{padding:0;min-width:8px;width:8px;background:var(--bg);border-color:var(--bg)}
@@ -63,6 +65,8 @@ window.COMPS=(()=>{
     ((S.bm||{})[J.asof.slice(0,7)]||{})[id]?.forEach(([n,v])=>ix.push({c:'',n:n+' *',g:'',d:'',nav:null,v,x:{},bm:1,wb:1}));     // CRISIL rows of that month's workbook
     return {L,bm:ix[0]||null,ix};
   }
+  // OP/UP bands, in points against the benchmark, judged on the two decimals shown: within 1 plain, beyond 1 light, beyond 3 dark
+  const band=v=>{v=Math.round(v*100)/100;return v>3?'o2':v>1?'o1':v<-3?'u2':v<-1?'u1':''};
   const fm=(x,z)=>x==null?'':z==='i'||z==='r'||z==='q'?Math.round(x).toLocaleString('en-IN'):z==='1'?x.toFixed(1):x.toFixed(2);
 
   function table(J,h){
@@ -85,7 +89,7 @@ window.COMPS=(()=>{
     const cell=(g,f,c,op,m)=>{if(!c)return '<td class="sp"></td>';
       if(f.bm&&(c[2]==='r'||c[2]==='q'))return '<td></td>';
       const v=shown(g,f,c,op),k=c[2];if(k==='t'||typeof v==='string')return `<td class="tx" title="${esc(v||'').replace(/"/g,'&quot;')}">${esc(v||'')}</td>`;
-      let cl=v==null?'':k==='r'?(v<=2?'r2':''):k==='q'?(v===1?'q1':v===2?'q2':''):(v<0?'neg':'');
+      let cl=v==null?'':k==='r'?(v<=2?'r2':''):k==='q'?(v===1?'q1':v===2?'q2':''):op?(f.bm||typeof c[1]==='function'?'':band(v)):(v<0?'neg':'');       // a wider Max-Min gap is not a better result, so it gets no colour
       if(v!=null&&!eq&&lay!=='arb'&&k===''&&m&&typeof c[1]==='string'&&!/^(sd|sh)$/.test(c[1])&&v>=m.get(c))cl+=' md';
       return `<td${cl?` class="${cl.trim()}"`:''}>${fm(v,k)}</td>`};
     const line=(g,f,op,m)=>q&&!f.bm&&!f.n.toLowerCase().includes(q)?'':`<tr${f.bm?' class="bm"':''}><td class="n" title="${esc(f.n).replace(/"/g,'&quot;')}">${f.c?`<a href="#/mf/${f.c}">${esc(f.n)}</a>`:esc(f.n)}</td>${eq?`<td>${op?'OP/UP':'Return'}</td>`:''}${cols.map(c=>cell(g,f,c,op,m)).join('')}</tr>`;
@@ -104,11 +108,11 @@ window.COMPS=(()=>{
     const arrow=(b,i)=>so&&so.b===b&&so.i===i?(so.up?' ▲':' ▼'):'';
     const g1=B.map((b,i)=>(i?'<th class="sp"></th>':'')+`<th colspan="${b[1].length}">${esc(b[0])}</th>`).join(''),g2=B.map((b,i)=>{const bi=all.indexOf(b);return (i?'<th class="sp"></th>':'')+b[1].map((c,j)=>`<th data-b="${bi}" data-i="${j}">${esc(c[0])}${arrow(bi,j)}</th>`).join('')}).join('');
     return `<div class="cmp-blk"><span>Columns:</span>${all.map(b=>`<button data-blk="${esc(b[0])}" class="${S.off[b[0]]?'':'on'}">${esc(b[0])}</button>`).join('')}</div>
-      <div class="cmp-w"><table class="cmp-t"><thead><tr class="g"><th class="n">${esc(sh[1])} (${L.length} funds)</th>${eq?'<th></th>':''}${g1}</tr><tr class="h"><th class="n" data-b="n" data-i="n">Scheme Name${so&&so.i==='n'?(so.up?' ▼':' ▲'):''}</th>${eq?'<th>Type</th>':''}${g2}</tr></thead><tbody>${body}</tbody></table></div>${notes(J,lay,bm,h,ix)}`;
+      <div class="cmp-w"><table class="cmp-t"><thead><tr class="g"><th class="n">${esc(sh[1])} (${L.length} funds)</th>${eq?'<th></th>':''}${g1}</tr><tr class="h"><th class="n" data-b="n" data-i="n">Scheme Name${so&&so.i==='n'?(so.up?' ▼':' ▲'):''}</th>${eq?'<th>Type</th>':''}${g2}</tr>${eq&&bm?`<tr class="bm"><td class="n" title="${esc(bm.n)}">${esc(bm.n)}</td><td>Return</td>${cols.map(c=>cell(G[0],bm,c,0,null)).join('')}</tr>`:''}</thead><tbody>${body}</tbody></table></div>${notes(J,lay,bm,h,ix)}`;
   }
   function notes(J,lay,bm,h,ix){
     const ann=/^(arb|on|liq|mm|debt|tmf)$/.test(lay),eq=lay==='eq'||lay==='eqd',N=[];
-    if(eq)N.push(bm?`<i style="background:#fff2cc;border:1px solid #d9c98a"></i>Benchmark: <b>${h.esc(bm.n)}</b>. OP/UP is the fund's return minus the benchmark's.${bm.wb?'':` Worked out from the NAVs of ${bm.k} fund${bm.k===1?'':'s'} that cop${bm.k===1?'ies':'y'} the index, ${/after cost/.test(bm.n)?'whose expense ratio is not known, so their cost is still in the figures.':'with their expense ratio added back. It is an estimate, not the published index: usually within about 0.1% a year up to 5 years, and up to about 0.5% for older periods.'}`}`:'No benchmark is loaded for this sheet, so OP/UP is blank.');
+    if(eq)N.push(bm?`<i style="background:#fff2cc;border:1px solid #d9c98a"></i>Benchmark: <b>${h.esc(bm.n)}</b>. It stays fixed at the top with its own returns. OP/UP is the fund's return minus the benchmark's: ${[['86e3ab','above +1'],['00875a','above +3'],['fba5a5','below -1'],['b91c1c','below -3']].map(([c,l])=>`<i style="background:#${c}"></i>${l}`).join(' &nbsp;')} &nbsp;(no colour from -1 to +1).${bm.wb?'':` Worked out from the NAVs of ${bm.k} fund${bm.k===1?'':'s'} that cop${bm.k===1?'ies':'y'} the index, ${/after cost/.test(bm.n)?'whose expense ratio is not known, so their cost is still in the figures.':'with their expense ratio added back. It is an estimate, not the published index: usually within about 0.1% a year up to 5 years, and up to about 0.5% for older periods.'}`}`:'No benchmark is loaded for this sheet, so OP/UP is blank.');
     else N.push((lay==='arb'?'':'<i style="background:#d99694"></i>At or above the category median. ')+(lay==='arb'?'':`<i style="background:#614a7b"></i>Ranked 1 or 2.${lay==='tmf'?'':' <i style="background:#00b25b"></i>Top quartile. <i style="background:#fdff00"></i>Second quartile.'}`));
     if(!eq&&bm&&!bm.wb)N.push('Index rows are worked out from the NAVs of funds that copy the index, with their expense ratio added back.');if(ix.some(f=>f.wb))N.push('* CRISIL index from the team workbook of that month: CRISIL does not publish it freely.');
     N.push(`Regular plan, growth option. Returns over 1 year are CAGR; up to 1 year they are ${ann?'simple annualised':'absolute'}.`);
@@ -138,7 +142,7 @@ window.COMPS=(()=>{
         <div class="cmp-tabs" id="cmp-fam">${fam.map(f=>`<button data-f="${h.esc(f)}" class="${f===cur[2]?'on':''}">${h.esc(f)}</button>`).join('')}</div>
         <div class="cmp-tabs" id="cmp-sh">${J.sheets.filter(s=>s[2]===cur[2]).map(s=>`<button data-s="${s[0]}" class="${s[0]===S.sheet?'on':''}">${h.esc(s[1])}</button>`).join('')}</div><div id="cmp-b"></div>`;
       const $=s=>view.querySelector(s),box=$('#cmp-b');
-      const body=()=>{const o=box.querySelector('.cmp-w'),x=o?o.scrollLeft:0,y=o?o.scrollTop:0;box.innerHTML=table(J,h);const w=box.querySelector('.cmp-w');if(w){w.scrollLeft=x;w.scrollTop=y}};
+      const body=()=>{const o=box.querySelector('.cmp-w'),x=o?o.scrollLeft:0,y=o?o.scrollTop:0;box.innerHTML=table(J,h);const w=box.querySelector('.cmp-w');if(w){const r=w.querySelector('thead tr.h');if(r)w.style.setProperty('--bt',26+r.offsetHeight+'px');w.scrollLeft=x;w.scrollTop=y}};
       const url=()=>history.replaceState(null,'',`#/comps/${S.sheet}${S.month===S.list[0]?'':'/'+S.month}`);
       url();body();
       $('#cmp-m').onchange=e=>{S.month=e.target.value;draw()};
