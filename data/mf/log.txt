@@ -1,4 +1,4 @@
-2026-12-24 07:16 UTC mode=full
+2026-12-24 10:11 UTC mode=full
 AMFI file: 1542007 bytes, 18426 lines; first lines: ['Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme ', ' ', "Open Ended Schemes(Children’s Fund - Childrens' Fund)"]
 AMFI raw sample lines: 135762;INF846K01WO1;-;Axis Children's Fund;Direct Plan;Growth Option;31.6106;23-Dec-2026 || 152584;INF0GCD01743;-;TRUSTMF Flexi Cap Fund;Direct Plan;Growth;13.79;23-Dec-2026 || 148482;INF205KA1205;INF205KA1221;Invesco India Focused Fund;Direct Plan;IDCW;26.65;23-Dec-2026 || 142037;INF582M01DG4;INF582M01DF6;Union Balanced Advantage Fund;Direct Plan;IDCW Option;20.98;23-Dec-2026 || 119341;INF955L01AD7;-;BARODA BNP PARIBAS GILT FUND;Direct Plan;Growth Option;48.8695;23-Dec-2026 || 105605;-;INF789F01ON2;UTI Ultra Short to Short Term Fund;Regular Plan;Daily IDCW (Reinvestment);1489.5272;23-Dec-2026 || 120309;INF767K01FG0;INF767K01FH8;LIC MF Nifty 50 Index Fund;Direct Plan;IDCW;56.3451;23-Dec-2026 || 131177;INF109KA1Q35;-;ICICI Prudential Capital Protection Oriented Fund - Series VI - 1100 Days Plan H;;;12.8837;21-Sep-2017 || 139362;INF174K014G5;-;Kotak Capital Protection Oriented Scheme Series 4;;;11.91227152;10-Jun-2019 || 144774;INF204KB1H90;-;Reliance Fixed Horizon Fund XXXIX- Series 3;;;10.0000;14-Mar-2019
 AMFI parsed: 14555 schemes; rejected {'short': 0, 'nav': 0, 'date': 0}; newest date 2026-12-23; sample category: "Open Ended Schemes(Children’s Fund - Childrens' Fund)"
@@ -16,22 +16,35 @@ categories: 93 in AMFI's file, 54 after joining old and new names
 plan not clear, shown as regular (10): ICICI Prudential Dynamic Asset Allocation Passive FOF; Navi Multi Asset Omni FoF; UTI Balanced Hybrid Fund; UTI Nifty 500 Index Fund; ICICI Prudential Life Cycle Fund 2036; ICICI Prudential Life Cycle Fund 2041; ICICI Prudential Life Cycle Fund 2031; Motilal Oswal Multi Factor Passive Fund of Funds; Navi Total Stock Market US Specific Equity Passive FoF; Motilal Oswal BSE Midcap 150 Momentum 30 Index Fund
 extra rows of the same fund and plan, kept out of lists and ranks: 153
 comps index NIFTY 10 yr Benchmark G-Sec: from 4 funds, since 2023-01-11
-comps index NIFTY 1D Rate (overnight): from 12 funds, since 2023-02-23
+comps index NIFTY 1D Rate (overnight): from 12 funds, since 2024-02-16
 comps index NIFTY 8-13 yr G-Sec: from 5 funds, since 2015-01-23
 comps index Gold price in India: from 26 funds, since 2007-05-15
-comps index NIFTY 50 TRI: from 44 funds, since 2008-08-14
-comps index NIFTY Bank TRI: from 23 funds, since 2015-01-08
-comps index NIFTY IT TRI: from 15 funds, since 2020-07-28
+comps index NIFTY 50 TRI: TRI history file up to 2026-12-22, index funds after that
+comps index NIFTY 50 TRI: from 44 funds, since 1999-06-30
+comps index NIFTY Bank TRI: years older than 5 from the price index plus estimated dividends
+comps index NIFTY Bank TRI: from 23 funds, since 2000-01-03
+comps index NIFTY IT TRI: years older than 5 from the price index plus estimated dividends
+comps index NIFTY IT TRI: from 15 funds, since 1996-01-01
 comps index Silver price in India: from 20 funds, since 2022-02-23
-comps index NIFTY India Consumption TRI: from 6 funds, since 2014-05-14
+comps index NIFTY India Consumption TRI: years older than 5 from the price index plus estimated dividends
+comps index NIFTY India Consumption TRI: from 6 funds, since 2011-07-12
 comps index NIFTY India Manufacturing TRI: from 6 funds, since 2022-02-25
-comps index NIFTY Midcap 150 TRI: from 22 funds, since 2019-03-01
-comps index NIFTY Smallcap 250 TRI: from 17 funds, since 2019-10-11
-comps index NIFTY 100 TRI: from 9 funds, since 2013-04-26
-comps index NIFTY Pharma TRI: from 4 funds, since 2021-08-04
-comps index NIFTY 500 TRI: from 7 funds, since 2010-01-04, dividend yield 0.83% used before the first fund
-comps index NIFTY Infrastructure TRI: from 2 funds, since 2016-12-06
-comps index NIFTY MNC TRI: from 2 funds, since 2022-09-12
+comps index NIFTY Midcap 150 TRI: TRI history file up to 2026-12-22, index funds after that
+comps index NIFTY Midcap 150 TRI: from 22 funds, since 2005-04-01
+comps index NIFTY Smallcap 250 TRI: TRI history file up to 2026-12-22, index funds after that
+comps index NIFTY Smallcap 250 TRI: from 17 funds, since 2005-04-01
+comps index NIFTY 100 TRI: TRI history file up to 2026-12-22, index funds after that
+comps index NIFTY 100 TRI: from 9 funds, since 2003-01-01
+comps index NIFTY Pharma TRI: years older than 5 from the price index plus estimated dividends
+comps index NIFTY Pharma TRI: from 4 funds, since 2001-01-01
+comps index NIFTY 500 TRI: TRI history file up to 2026-12-22, index funds after that
+comps index NIFTY 500 TRI: from 7 funds, since 1998-11-26
+comps index NIFTY Infrastructure TRI: years older than 5 from the price index plus estimated dividends
+comps index NIFTY Infrastructure TRI: from 2 funds, since 2004-01-01
+comps index NIFTY MNC TRI: years older than 5 from the price index plus estimated dividends
+comps index NIFTY MNC TRI: from 2 funds, since 1995-01-02
 comps Nov 2026: 1438 regular growth plans in 48 sheets, 29 sheets with an index; empty sheets: none
+comps Oct 2026: 1427 regular growth plans in 48 sheets, 29 sheets with an index; empty sheets: none
+comps Sep 2026: 1417 regular growth plans in 48 sheets, 29 sheets with an index; empty sheets: none
 risk ratios: 3563 schemes (1184 with beta and alpha); rolling returns: 1455 direct-plan files
 index: 4048 schemes in 54 categories; files 10355 KB
