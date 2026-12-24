@@ -72,7 +72,7 @@ window.COMPS=(()=>{
   function table(J,h){
     const {esc}=h,sh=J.sheets.find(s=>s[0]===S.sheet)||J.sheets[0],lay=sh[3],eq=lay==='eq'||lay==='eqd',{L,bm,ix}=rowsOf(J,sh[0]);
     if(!L.length)return `<div class="cmp-w" style="min-height:0"><p class="mut" style="padding:18px;margin:0">No ${esc(sh[1])} fund is in this month's file yet.</p></div>`;
-    const all=blocks(lay,J.asof,!!J.facts&&L.some(f=>Object.keys(f.x).length>1)),B=all.filter(b=>!S.off[b[0]]),q=S.q.toLowerCase();
+    const all=blocks(lay,J.asof,!!J.facts&&L.some(f=>Object.keys(f.x).length>1)),op1=eq&&S.type==='OP/UP',B=all.filter(b=>!S.off[b[0]]).map(b=>{const c=b[1].map((x,j)=>[...x,j]);return [b[0],op1?c.filter(x=>x[1]!=='inc'&&x[1]!=='si'):c,b]}),q=S.q.toLowerCase();
     const cols=[];B.forEach((b,i)=>{if(i)cols.push(null);b[1].forEach(c=>cols.push(c))});
     // groups in the workbook's order: the main list, then the named sections (years for target maturity)
     const G=[];L.forEach(f=>{let g=G.find(x=>x.g===f.g);if(!g)G.push(g={g:f.g,L:[]});g.L.push(f)});
@@ -106,7 +106,7 @@ window.COMPS=(()=>{
     }
     if(!eq&&ix.length)body+=`<tr class="sec"><td class="n">Indices</td><td colspan="${w-1}"></td></tr>`+ix.map(f=>line(G[0],f,0,null)).join('');
     const arrow=(b,i)=>so&&so.b===b&&so.i===i?(so.up?' ▲':' ▼'):'';
-    const g1=B.map((b,i)=>(i?'<th class="sp"></th>':'')+`<th colspan="${b[1].length}">${esc(b[0])}</th>`).join(''),g2=B.map((b,i)=>{const bi=all.indexOf(b);return (i?'<th class="sp"></th>':'')+b[1].map((c,j)=>`<th data-b="${bi}" data-i="${j}">${esc(c[0])}${arrow(bi,j)}</th>`).join('')}).join('');
+    const g1=B.map((b,i)=>(i?'<th class="sp"></th>':'')+`<th colspan="${b[1].length}">${esc(b[0])}</th>`).join(''),g2=B.map((b,i)=>{const bi=all.indexOf(b[2]);return (i?'<th class="sp"></th>':'')+b[1].map(c=>`<th data-b="${bi}" data-i="${c[3]}">${esc(c[0])}${arrow(bi,c[3])}</th>`).join('')}).join('');
     return `<div class="cmp-blk"><span>Columns:</span>${all.map(b=>`<button data-blk="${esc(b[0])}" class="${S.off[b[0]]?'':'on'}">${esc(b[0])}</button>`).join('')}</div>
       <div class="cmp-w"><table class="cmp-t"><thead><tr class="g"><th class="n">${esc(sh[1])} (${L.length} funds)</th>${eq?'<th></th>':''}${g1}</tr><tr class="h"><th class="n" data-b="n" data-i="n">Scheme Name${so&&so.i==='n'?(so.up?' ▼':' ▲'):''}</th>${eq?'<th>Type</th>':''}${g2}</tr>${eq&&bm?`<tr class="bm"><td class="n" title="${esc(bm.n)}">${esc(bm.n)}</td><td>Return</td>${cols.map(c=>cell(G[0],bm,c,0,null)).join('')}</tr>`:''}</thead><tbody>${body}</tbody></table></div>${notes(J,lay,bm,h,ix)}`;
   }
@@ -115,6 +115,7 @@ window.COMPS=(()=>{
     if(eq)N.push(bm?`<i style="background:#fff2cc;border:1px solid #d9c98a"></i>Benchmark: <b>${h.esc(bm.n)}</b>. It stays fixed at the top with its own returns. OP/UP is the fund's return minus the benchmark's: ${[['86e3ab','above +1'],['00875a','above +3'],['fba5a5','below -1'],['b91c1c','below -3']].map(([c,l])=>`<i style="background:#${c}"></i>${l}`).join(' &nbsp;')} &nbsp;(no colour from -1 to +1).${bm.wb?'':` Worked out from the NAVs of ${bm.k} fund${bm.k===1?'':'s'} that cop${bm.k===1?'ies':'y'} the index, ${/after cost/.test(bm.n)?'whose expense ratio is not known, so their cost is still in the figures.':'with their expense ratio added back. It is an estimate, not the published index: usually within about 0.1% a year up to 5 years, and up to about 0.5% for older periods.'}`}`:'No benchmark is loaded for this sheet, so OP/UP is blank.');
     else N.push((lay==='arb'?'':'<i style="background:#d99694"></i>At or above the category median. ')+(lay==='arb'?'':`<i style="background:#614a7b"></i>Ranked 1 or 2.${lay==='tmf'?'':' <i style="background:#00b25b"></i>Top quartile. <i style="background:#fdff00"></i>Second quartile.'}`));
     if(!eq&&bm&&!bm.wb)N.push('Index rows are worked out from the NAVs of funds that copy the index, with their expense ratio added back.');if(ix.some(f=>f.wb))N.push('* CRISIL index from the team workbook of that month: CRISIL does not publish it freely.');
+    if(eq)N.push('A blank cell means the fund, or in OP/UP the benchmark, does not have enough history for that period. Inception is not shown in OP/UP, because every fund starts on a different date.');
     N.push(`Regular plan, growth option. Returns over 1 year are CAGR; up to 1 year they are ${ann?'simple annualised':'absolute'}.`);
     N.push('Rolling returns (RR) move one day at a time. '+(lay==='liq'||lay==='mm'?'They cover the last 1 year.':(lay==='arb'?'6 month and 1 year RR cover the last 3 years, ':'')+'3 year RR covers the last 5 years'+(/^(debt|tmf|fof)$/.test(lay)?'.':', 5 year RR the last 10 years.'))+' Funds younger than that are left blank.');
     if(eq||lay==='hy'||lay==='arb')N.push('SIP returns are XIRR, investing on the first business day of every month. Since Inception starts at launch or April 2006, whichever is later.');
