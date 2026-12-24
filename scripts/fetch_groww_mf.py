@@ -66,7 +66,9 @@ def build(m):
     o = {"at": f"{NOW:%Y-%m-%d}", "m": scalar(m)}
     fm = m.get("fund_manager_details") or []
     o["mgr"] = [{k: v for k, v in x.items() if k not in ("scheme_code", "plan_id", "person_id") and v is not None} for x in fm][:6]
-    o["hold"] = [{k: v for k, v in h.items() if k != "scheme_code" and v is not None} for h in (m.get("holdings") or [])][:80]
+    o["hold"] = [{k: v for k, v in h.items() if k != "scheme_code" and v is not None} for h in (m.get("holdings") or [])][:700]
+    for h in o["hold"][80:]:                                   # small holdings: only what the overlap page needs
+        for k in ("portfolio_date", "market_value"): h.pop(k, None)
     for k in ("benchmark", "exit_load", "min_investment_amount", "min_sip_investment", "min_additional_investment", "stamp_duty", "lock_in", "expense_ratio", "aum", "launch_date", "category", "sub_category", "fund_house", "scheme_name", "description", "investment_objective"):
         if k in m and m[k] not in (None, ""): o.setdefault("m", {})[k] = m[k]
     rs = m.get("return_stats") or []
