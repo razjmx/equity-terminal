@@ -3,26 +3,26 @@
  "latest_fy": "2026-03-31",
  "status": "not meaningful",
  "reliability": "not meaningful",
- "price": 8.83,
+ "price": 8.69,
  "fair_value": null,
  "fair_low": null,
  "fair_high": null,
  "upside_pct": null,
  "flags": [
   "margin swing: latest core EBIT margin 6.5% vs 3-year average 13.6% (possible peak or trough)",
-  "investments large: Rs 245 cr is 98% of market cap, verify",
+  "investments large: Rs 245 cr is 100% of market cap, verify",
   "growth gap: 2-year growth differs from 3-year CAGR (-4.2%) by over 10 points",
-  "low return: ROIC 3.3% below WACC 14.1%",
+  "low return: ROIC 3.3% below WACC 14.2%",
   "not meaningful: negative equity value"
  ],
  "assumptions": {
   "rf_pct": 7.2,
   "erp_pct": 6.0,
-  "beta_raw": 1.41,
-  "beta_used": 1.28,
+  "beta_raw": 1.43,
+  "beta_used": 1.29,
   "beta_weeks": 156,
-  "cost_of_equity_pct": 14.86,
-  "wacc_pct": 14.12,
+  "cost_of_equity_pct": 14.92,
+  "wacc_pct": 14.17,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -121,9 +121,9 @@
   }
  ],
  "terminal": {
-  "roic_pct": 14.1,
+  "roic_pct": 14.2,
   "fcff_cr": 25.0,
-  "pv_share_of_ev_pct": -27.5
+  "pv_share_of_ev_pct": -27.3
  },
  "bridge_cr": {
   "enterprise_value": -338.0,
@@ -133,15 +133,15 @@
   "minority": 119.0,
   "equity_value": -225.0,
   "shares_cr": 28.218,
-  "market_cap": 249.0
+  "market_cap": 245.0
  },
  "sensitivity": {
   "wacc_pct": [
-   12.12,
-   13.12,
-   14.12,
-   15.12,
-   16.12
+   12.17,
+   13.17,
+   14.17,
+   15.17,
+   16.17
   ],
   "terminal_growth_pct": [
    5.5,
@@ -152,7 +152,7 @@
   ],
   "fair_value": [
    [
-    -8.2,
+    -8.3,
     -8.5,
     -8.7,
     -9.0,
@@ -182,7 +182,7 @@
    [
     -8.2,
     -8.4,
-    -8.7,
+    -8.6,
     -8.9,
     -9.1
    ]
@@ -201,7 +201,7 @@
   "tax": 0.25,
   "s2c": 0.6717489103226144,
   "g1": 0.2428448832422263,
-  "wacc": 0.14124256865803547,
+  "wacc": 0.1416570054775039,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -211,7 +211,7 @@
   "invest": 245.1422,
   "minority": 118.7034,
   "shares_cr": 28.21847452671041,
-  "roll": 1.107507294355654,
+  "roll": 1.1079160255921507,
   "mid_year": true
  }
 }

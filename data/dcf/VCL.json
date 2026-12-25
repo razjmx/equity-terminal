@@ -3,26 +3,26 @@
  "latest_fy": "2026-03-31",
  "status": "ok",
  "reliability": "low confidence",
- "price": 2.89,
+ "price": 3.03,
  "fair_value": 0.3,
  "fair_low": 0.3,
  "fair_high": 0.3,
- "upside_pct": -90.0,
+ "upside_pct": -90.4,
  "flags": [
   "growth clamped: 2-year -18.0% to -5%",
   "growth gap: 2-year growth differs from 3-year CAGR (-45.0%) by over 10 points",
   "growth path: first-year growth below terminal growth (path rises)",
-  "low return: ROIC 5.3% below WACC 14.0%",
+  "low return: ROIC 5.3% below WACC 13.9%",
   "far from price: model value is 10% of the market price"
  ],
  "assumptions": {
   "rf_pct": 7.2,
   "erp_pct": 6.0,
-  "beta_raw": 1.38,
-  "beta_used": 1.26,
+  "beta_raw": 1.35,
+  "beta_used": 1.24,
   "beta_weeks": 156,
-  "cost_of_equity_pct": 14.74,
-  "wacc_pct": 14.02,
+  "cost_of_equity_pct": 14.63,
+  "wacc_pct": 13.95,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -36,7 +36,7 @@
   "roic_now_pct": 5.3,
   "mid_year": true,
   "roll_forward_years": 0.74,
-  "roll_factor": 1.107
+  "roll_factor": 1.106
  },
  "projection_cr": [
   {
@@ -121,9 +121,9 @@
   }
  ],
  "terminal": {
-  "roic_pct": 14.0,
+  "roic_pct": 13.9,
   "fcff_cr": 1.0,
-  "pv_share_of_ev_pct": 33.5
+  "pv_share_of_ev_pct": 33.7
  },
  "bridge_cr": {
   "enterprise_value": 9.0,
@@ -133,15 +133,15 @@
   "minority": 0.0,
   "equity_value": 5.0,
   "shares_cr": 18.375,
-  "market_cap": 53.0
+  "market_cap": 56.0
  },
  "sensitivity": {
   "wacc_pct": [
-   12.02,
-   13.02,
-   14.02,
-   15.02,
-   16.02
+   11.95,
+   12.95,
+   13.95,
+   14.95,
+   15.95
   ],
   "terminal_growth_pct": [
    5.5,
@@ -201,7 +201,7 @@
   "tax": 0.25,
   "s2c": 0.5,
   "g1": -0.05,
-  "wacc": 0.14019801703144089,
+  "wacc": 0.13945829121510206,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -210,8 +210,8 @@
   "cash": 1.2942,
   "invest": 0.0,
   "minority": 0.0,
-  "shares_cr": 18.375221850220264,
-  "roll": 1.1066468744201448,
+  "shares_cr": 18.37522185022026,
+  "roll": 1.105834742202367,
   "mid_year": true
  }
 }
