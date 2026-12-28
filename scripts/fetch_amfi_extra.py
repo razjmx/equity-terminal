@@ -10,6 +10,7 @@ S = requests.Session(); S.headers.update(UA)
 T0 = time.time(); TER_MIN = float(os.environ.get("TER_MIN", "28")); ALL_MIN = TER_MIN + 10       # the workflow is stopped at 45 minutes
 mins = lambda: (time.time() - T0) / 60
 CALLS = [0]
+HIST_YEARS = 5         # financial years of fund size read back, besides the current one
 try: OLD = json.load(open("data/mf/extra.json"))
 except Exception: OLD = {}
 OUT = {"at": LOG[0], "ter": {}, "te": {}, "aumc": {}}
@@ -124,6 +125,7 @@ try:
                 for c in codes: tot[c] = round(t, 2)
         if tot:
             OUT["aumc_plan"] = OUT["aumc"]; OUT["aumc"] = {**OUT["aumc"], **tot}
+        ALLCODES = {c: codes for codes in grp.values() for c in codes}
         ex = [c for c in grp.get(norm("HDFC Defence Fund"), [])]
         LOG.append(f"AUM scheme totals: {len(grp)} scheme groups; HDFC Defence codes {ex[:8]} -> " + str([(c, OUT.get('aumc_plan', {}).get(c), OUT['aumc'].get(c)) for c in ex[:8]]))
     except Exception as e:
@@ -131,6 +133,44 @@ try:
 except Exception as e:
     LOG.append(f"AUM failed: {e!r}"[:300])
 LOG.append(f"AUM: {len(OUT['aumc'])} schemes (average AUM, Rs lakh, period {OUT.get('aum_period')})")
+
+# 2b. fund size of earlier quarters, for the size and flow history (data/mf/aum_q.json). Each quarter is read once; the newest is read again every run.
+#     A quarter that cannot be read is left for the next run. Sizes are totals of all plans and options, keyed by the direct growth plan.
+try:
+    try: HQ = json.load(open("data/mf/aum_q.json"))
+    except Exception: HQ = {"q": [], "rows": {}}
+    have = {q: {c: v[i] for c, v in HQ["rows"].items() if v[i] is not None} for i, q in enumerate(HQ["q"])}
+    direct = [r["c"] for r in json.load(open("data/mf/index.json"))["rows"] if r.get("p") == "D" and not r.get("x")]
+    MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+    def qend(p):
+        t = (p.get("period") or "").lower(); m = [MON.index(v[:3]) + 1 for v in re.findall(r"[a-z]{3,}", t) if v[:3] in MON]; y = re.findall(r"20\d\d", t)
+        return f"{y[-1]}-{m[-1]:02d}" if len(m) == 2 and y else None
+    newest = None; read = []
+    for f in (fy or {}).get("data", [])[:HIST_YEARS + 1]:
+        if mins() > ALL_MIN - 1.5: break
+        pr = get("/api/average-aum-schemewise", {"fyId": f["id"], "strType": "Categorywise", "MF_ID": 0}, quiet=True)
+        for p in sorted(((pr or {}).get("data") or {}).get("periods") or [], key=lambda p: qend(p) or "", reverse=True):
+            q = qend(p)
+            if not q or (q in have and newest): continue
+            if mins() > ALL_MIN - 1.5: break
+            newest = newest or q
+            j = get("/api/average-aum-schemewise", {"strType": "Categorywise", "fyId": f["id"], "periodId": p["id"], "MF_ID": 0}, quiet=True)
+            V = {}
+            for g in (j or {}).get("data") or []:
+                for sc in g.get("schemes") or []:
+                    a = sc.get("AverageAumForTheMonth") or {}; v = sum((num(a.get(k)) or 0) for k in a)
+                    if sc.get("AMFI_Code") is not None and v: V[str(sc["AMFI_Code"])] = v
+            if len(V) < 1000: LOG.append(f"size history {q}: only {len(V)} schemes, not used"); continue
+            T = {}
+            for c in direct:
+                t = sum(V.get(z, 0) for z in ALLCODES.get(c, [c]))
+                if t: T[c] = round(t, 1)
+            have[q] = T; read.append(f"{q} {len(T)}")
+    qs = sorted(have)
+    if qs and read: json.dump({"at": LOG[0], "unit": "Rs lakh, average of the quarter ending in this month, all plans", "q": qs, "rows": {c: [have[q].get(c) for q in qs] for c in sorted({c for q in qs for c in have[q]})}}, open("data/mf/aum_q.json", "w"), separators=(",", ":"))
+    LOG.append(f"size history: {len(qs)} quarters saved ({qs[0] if qs else '-'} to {qs[-1] if qs else '-'}); read now: {', '.join(read) or 'none'}; {mins():.1f} min")
+except Exception as e:
+    LOG.append(f"size history failed: {e!r}"[:300])
 
 # 3. tracking error: find a month-end that has data for a few index fund houses, then read every index/ETF fund house
 today = dt.date.today(); y, m = today.year, today.month
