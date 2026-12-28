@@ -14,6 +14,8 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 BUDGET = float(os.environ.get("XBRL_BUDGET_MIN", "140")) * 60
 WORKERS = int(os.environ.get("XBRL_WORKERS", "3"))
 KEEP = 8
+TRY = 2          # raise this when the reader is improved: files that could not be read are then downloaded once more
+BAD = []         # why each unread file failed -> data/probe/xbrl_bad.txt
 T0 = time.time()
 LOG = []; LOCK = threading.RLock(); LOCAL = threading.local()
 
@@ -100,7 +102,7 @@ def main():
     todo = []
     for rank, n, d, url, at in jobs:
         s = store[n]
-        if s.get("src", {}).get(d) == at: continue          # already have this exact filing
+        if s.get("src", {}).get(d) == at and not 0 < s.get("bad", {}).get(d, 0) < TRY: continue          # already have this exact filing, or it was tried with this reader
         todo.append((rank, n, d, url, at))
     log(f"stocks {len(meta)}, quarters wanted {len(jobs)}, to download {len(todo)}, budget {BUDGET/60:.0f} min")
     stats = {"ok": 0, "parse_fail": 0, "net_fail": 0, "skipped_time": 0}
@@ -126,10 +128,20 @@ def main():
         except Exception as e:
             q = None
             if shown[1] < 3: shown[1] += 1; log(f"parse error {n} {d}: {type(e).__name__} {str(e)[:120]}")
+        if q is None:
+            try:
+                z = json.load(open(f"data/nsefin/{n}.json")); t = next((x for x in z["q"] if x["d"] == d), None)
+                if t and z.get("unit") == "lakh" and z.get("basis") == meta[n][0]: q = parse_xbrl.parse_by_total(b, d, t)
+                if q: stats["by_total"] = stats.get("by_total", 0) + 1
+            except Exception as e: log(f"second reading failed {n} {d}: {type(e).__name__} {str(e)[:100]}")
+        if q is None:
+            try: why = parse_xbrl.diagnose(b)
+            except Exception as e: why = [f"{type(e).__name__} {str(e)[:150]}; starts {b[:80]!r}"]
+            with LOCK: BAD.append(f"{n} {d} {url[-60:]}\n  " + "\n  ".join(why))
         with LOCK:
             s = store[n]; s.setdefault("src", {}); s.setdefault("bad", {})
             if q is None:
-                stats["parse_fail"] += 1; s["src"][d] = at; s["bad"][d] = 1
+                stats["parse_fail"] += 1; s["src"][d] = at; s["bad"][d] = TRY
                 if shown[1] < 3:
                     shown[1] += 1
                     try:
@@ -150,6 +162,7 @@ def main():
     flush()
     full = sum(1 for s in store.values() if len(s.get("q", [])) >= 5)
     log(f"XBRL results: {stats}; stocks with 5+ quarters stored: {full} of {len(store)}; {(time.time()-T0)/60:.0f} min")
+    if BAD: open(f"{LOGD}/xbrl_bad.txt", "w").write("\n".join(BAD[:120]))
     open(f"{LOGD}/xbrl_log.txt", "w").write("\n".join(LOG[-400:]))
 
 
