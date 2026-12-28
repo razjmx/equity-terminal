@@ -155,6 +155,25 @@ def parse(xml_bytes, want_end=None, annual=False):
     return out
 
 
+def parse_by_total(xml_bytes, want_end, total):
+    """last resort for a file whose periods are written wrongly: try every period in it and keep the one whose profit AND income equal NSE's own summary of the
+    same results (total = {"inc", "pbt", "pat"} in Rs lakh, within 1%). A file typed in lakh or crore instead of rupees is scaled the same way. None if nothing fits."""
+    root = ET.fromstring(xml_bytes); e = _date(want_end); seen = {}
+    for el in root.iter():
+        r = el.get("contextRef")
+        if r is not None and _local(el.tag) in KEYS: seen[r] = seen.get(r, 0) + 1
+    near = lambda a, b: a is not None and b is not None and abs(a - b) <= max(0.01 * abs(b), 0.6)
+    money = ("rev", "oth", "inc", "exp", "fin", "dep", "cogs", "emp", "oexp", "exc", "pbt", "tax", "pat", "own", "nii", "opx", "prov", "ebitda")
+    for r in sorted(seen, key=lambda k: -seen[k]):
+        o = _build(root, {r}, e, False)
+        if not o: continue
+        for k in (1, 1e5, 1e7, 1e3, 1e6):
+            z = {a: (v * k if a in money else v) for a, v in o.items()}
+            if near(z.get("inc"), total.get("inc")) and total.get("inc") and (near(z.get("pbt"), total.get("pbt")) or near(z.get("pat"), total.get("pat"))):
+                return {a: (round(v, 2) if a in money else v) for a, v in z.items()}
+    return None
+
+
 def diagnose(xml_bytes):
     """a few lines saying why a file gave nothing: its contexts and where the profit and loss facts sit"""
     root = ET.fromstring(xml_bytes); ctx = contexts(root); lines = []
