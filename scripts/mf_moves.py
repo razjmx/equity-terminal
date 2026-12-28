@@ -11,7 +11,7 @@ import bisect, csv, datetime as dt, glob, json, math, os, re, statistics
 G, OUT = "data/mf/g", "data/mf/hold"
 KEEP = 24                                   # months
 SHARE = re.compile(r"^(Equity|Foreign - Equity|ADS/ADR|GDR/GDS|Real Estate Investment Trusts|Infrastructure Investment Trust)$", re.I)
-ALIAS = {"zomato-ltd": "ETERNAL", "shriram-transport-finance-company-ltd": "SHRIRAMFIN", "ge-td-india-ltd": "GVT&D", "jindal-steel-power-ltd": "JINDALSTEL", "adani-transmission-ltd": "ADANIENSOL",
+ALIAS = {"skf-india-industrial-ltd": "SKFINDUS", "zomato-ltd": "ETERNAL", "tata-motors-ltd": "TMPV", "tata-motors-ltd-22": "TMCV", "shriram-transport-finance-company-ltd": "SHRIRAMFIN", "ge-td-india-ltd": "GVT&D", "jindal-steel-power-ltd": "JINDALSTEL", "adani-transmission-ltd": "ADANIENSOL",
          "aster-dm-healthcare-ltd": "ASTERDM", "kalpataru-power-transmission-ltd": "KPIL", "lt-finance-holdings-ltd": "LTF", "ajanta-pharma-ltd": "AJANTPHARM", "iifl-wealth-management-ltd-1568865430949": "360ONE",
          "dewan-housing-finance-corporation-ltd": "PIRAMALFIN", "kpr-mill-ltd": "KPRMILL", "sbi-cards-payment-services-ltd": "SBICARD", "kirloskar-oil-engines-ltd": "KIRLOSENG",
          "icici-prudential-life-insurance-company-ltd": "ICICIPRULI", "ami-organics-ltd": "ACUTAAS", "hexaware-technologies-limited": "HEXT", "pvr-ltd": "PVRINOX", "larsen-toubro-infotech-ltd": "LTM",
@@ -106,13 +106,30 @@ def main():
         full = sum(h.get("corpus_per") or 0 for h in H); cut = len(H) == 80 and full < 97
         J["funds"][os.path.basename(f)[:-5]] = {"cut": round(min(v for v, _ in a.values()), 4) if cut else 0, "h": [z for k, (v, w) in sorted(a.items(), key=lambda q: -q[1][0]) for z in (ix[k], round(v, 4), round(w, 3))]}
         seen[mo] = seen.get(mo, 0) + 1
+    # the source gives some shares an id only from a later month: until then they are known by name. Put both under the id, or they would look sold out and bought new
+    ids = {}
+    for J in M.values():
+        for x in J["stocks"]:
+            if not x[0].startswith("x-"): ids.setdefault(nz(x[1]), x[0])
+    for mo, J in M.items():
+        at = {x[0]: i for i, x in enumerate(J["stocks"])}
+        for i, x in enumerate(J["stocks"]):
+            k = ids.get(nz(x[1])) if x[0].startswith("x-") else None
+            if not k: continue
+            j = at.get(k); LOG.append(f"{mo}: {x[1]} joined to its id {k}")
+            if j is None: at[k] = i; x[0] = k; continue
+            for F in J["funds"].values():
+                h, m = F["h"], {}
+                if i not in h[::3]: continue
+                for q in range(0, len(h), 3): y = m.setdefault(j if h[q] == i else h[q], [0, 0]); y[0] += h[q + 1]; y[1] += h[q + 2]
+                F["h"] = [z for n, (v, w) in sorted(m.items(), key=lambda t: -t[1][0]) for z in (n, round(v, 4), round(w, 3))]
     months = sorted(M)[-KEEP:]
     for mo in sorted(M)[:-KEEP]: os.remove(f"{OUT}/{mo}.json")
     prev = None
     for mo in months:
         J = M[mo]; J.pop("_ix", None)
         for s in J["stocks"]:
-            s[3] = s[3] or ALIAS.get(s[0]) or S.get(nz(s[1])) or ""; s[1] = NAME.get(s[3], s[1]); s[4] = Z.get(s[3], ""); p = price(s[3], J["asof"]) if s[3] else None; s[5] = round(p, 3) if p else None; s[6] = 0
+            s[3] = ALIAS.get(s[0]) or s[3] or S.get(nz(s[1])) or ""; s[1] = NAME.get(s[3], s[1]); s[4] = Z.get(s[3], ""); p = price(s[3], J["asof"]) if s[3] else None; s[5] = round(p, 3) if p else None; s[6] = 0
         val = {}      # stock -> {fund: value}
         for c, x in J["funds"].items():
             for i in range(0, len(x["h"]), 3): val.setdefault(J["stocks"][x["h"][i]][0], {})[c] = x["h"][i + 1]
