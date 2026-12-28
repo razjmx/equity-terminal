@@ -692,7 +692,7 @@ function route(){
   const h=location.hash||'#/research';const p=h.split('/');
   {const lk=siteLocked();document.body.classList.toggle('sitelock',lk);if(lk){document.title='Analyst Cave';return siteWall()}}
   const key=p[1]==='stock'?'research':(p[1]==='sector'||p[1]==='index'?'market':(p[1]||'research'));
-  {const MK=/^(mf|fundresearch|mfscreener|mfcompare|universe|comps|overlap|moves|flows)$/.test(key)?'m':key==='etf'?'e':/^(pms|aif|tracker)$/.test(key)?'a':(/^(research|market|data|fiidii|ipo|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
+  {const MK=/^(mf|fundresearch|mfscreener|mfcompare|universe|comps|overlap|moves|flows|xray)$/.test(key)?'m':key==='etf'?'e':/^(pms|aif|tracker)$/.test(key)?'a':(/^(research|market|data|fiidii|ipo|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
   {const hk=key==='mfcompare'?'mfscreener':key;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.dataset.k===hk))}
     try{const on=document.querySelector('#topnav a.on'),pl=document.getElementById('pill');if(on&&pl){pl.style.left=on.offsetLeft+'px';pl.style.width=on.offsetWidth+'px';if(window.matchMedia('(min-width:861px)').matches){pl.style.top=on.offsetTop+'px';pl.style.height=on.offsetHeight+'px'}else{pl.style.top='';pl.style.height=''}pl.style.opacity=1}else if(pl)pl.style.opacity=0}catch(e){}
   if(route.last!==h){window.scrollTo(0,0);route.last=h}
@@ -723,6 +723,7 @@ function route(){
   if(p[1]==='overlap')return overlapPage(p[2]);
   if(p[1]==='moves')return movesPage(p[2],p[3]);
   if(p[1]==='flows')return flowsPage();
+  if(p[1]==='xray')return xrayPage(p[2]);
   if(p[1]==='mfcompare')return mfCompare(p[2]);
   if(p[1]==='etf'){MFS.tab='etf';return mfPage()}
   if(p[1]==='pms'||p[1]==='aif'){location.replace('#/tracker/dashboard');return}
@@ -778,7 +779,7 @@ async function compsPage(sheet,month){
 // Portfolio Overlap (MF menu). The page lives in overlap.js
 async function overlapPage(codes){
   if(!window.OVERLAP){
-    try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='overlap.js?v=1';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+    try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='overlap.js?v=2';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
     catch(e){view.innerHTML='<div class="card"><p>The Portfolio Overlap file (overlap.js) is not uploaded yet.</p></div>';return}
     if(!/^#\/overlap/.test(location.hash))return;
   }
@@ -802,6 +803,14 @@ async function flowsPage(){
   if(!await loadFlows()){view.innerHTML='<div class="card"><p>The Fund Flows file (flows.js) is not uploaded yet.</p></div>';return}
   if(!/^#\/flows/.test(location.hash))return;
   return FLOWS.page(view,{get,esc,T});
+}
+// X-Ray (MF menu): a set of funds as one portfolio. The page lives in xray.js and uses the overlap code of overlap.js
+async function xrayPage(codes){
+  const load=f=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=f;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  try{if(!window.OVERLAP)await load('overlap.js?v=2');if(!window.XRAY)await load('xray.js?v=1')}
+  catch(e){view.innerHTML='<div class="card"><p>The X-Ray files (xray.js, overlap.js) are not uploaded yet.</p></div>';return}
+  if(!/^#\/xray/.test(location.hash))return;
+  return XRAY.page(view,{get,esc,T},codes);
 }
 async function trackerPage(slug){
   if(!(window.TL_AUTH&&window.TL_AUTH.in&&window.TL_AUTH.in())){
