@@ -25,6 +25,7 @@ jobs:
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add data/mf/extra.json data/mf/extra_log.txt
+          if [ -f data/mf/aum_q.json ]; then git add data/mf/aum_q.json; fi
           git commit -m "Update AMFI extras" || echo "No changes"
           for i in 1 2 3 4 5; do
             git pull --rebase && git push && break
