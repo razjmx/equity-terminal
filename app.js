@@ -587,24 +587,53 @@ function chartPro(s,prices,ixo){   // ixo: {name} when s is an index: no rupee s
   drawC();
   epsSeries(s).then(e=>{if(!e||!e.length||!box.isConnected)return;EPS=e;box.querySelectorAll('#cov button').forEach(b=>b.disabled=false);drawC()}).catch(()=>{});
 }
+// EPS on today's share count. Filings keep the EPS of their own day, so every quarter before a split or bonus is divided by its factor, taken from NSE's record (data/corp_actions.json).
+// Where the change falls is read from the filings: profit / EPS is the share count a filing used. Some companies restate early and some late, so the cut is put where the share counts around the
+// ex-date line up best; with nothing to go by (losses, no EPS) the first filing made after the ex-date starts the new count. If the counts show no change at all, the filings were already restated.
+// Returns {q, acts: [{d, f, t}] used, odd: date of a jump that has no record}
+function epsFix(q,rec,filed){
+  const Q=q.map(x=>({...x})),n=Q.length,ap=Q.map(()=>1),day=(a,b)=>(Date.parse(a)-Date.parse(b))/864e5,used=[],miss=[],by={},med=L=>{const v=[...L].sort((a,b)=>a-b);return v.length%2?v[v.length>>1]:(v[v.length/2-1]+v[v.length/2])/2};
+  const im=k=>Q.map(x=>{const e=+x.eps,p=+(x[k]||x.pat);return x.eps!=null&&e&&p&&e*p>0&&Math.abs(e)>=.05?Math.log(p/e):null}),rough=L=>{const v=L.filter(x=>x!=null),d=v.slice(1).map((x,i)=>Math.abs(x-v[i]));return d.length?med(d)+d.reduce((a,x)=>a+Math.min(x,.3),0)/d.length:9};
+  const lp=im('pat'),lo=im('own'),S=rough(lo)<rough(lp)?lo:lp;          // total profit or the owners' share, whichever gives the steadier share count
+  ((rec&&rec.a)||[]).forEach(a=>{const o=by[a.d]||(by[a.d]={d:a.d,f:1,t:[],r:[]});if(o.r.includes(a.s+a.f))return;o.r.push(a.s+a.f);o.f*=a.f;if(!o.t.includes(a.t))o.t.push(a.t)});       // the same line twice in the record is one action
+  Object.values(by).sort((a,b)=>a.d<b.d?1:-1).forEach(E=>{if(Math.abs(E.f-1)<1e-6||!n)return;
+    const lf=Math.log(E.f),fd=x=>filed&&filed[x.d]?day(filed[x.d],E.d):day(x.d,E.d)+35;let def=Q.findIndex(x=>fd(x)>=0);if(def<0)def=n;if(def===0)return;
+    const lo=Math.max(0,def-6),hi=Math.min(n,def+6),W=[];for(let i=lo;i<hi;i++)if(S[i]!=null)W.push([i,S[i]+Math.log(ap[i])]);
+    let cut=def;if(def<n&&W.filter(x=>x[0]<def).length>=2&&W.filter(x=>x[0]>=def).length>=1){
+      const cost=c=>{const v=W.map(([i,x])=>i<c?x+lf:x),m=med(v);return v.reduce((a,x)=>a+Math.min(Math.abs(x-m),1),0)},none=cost(lo);let best=1e9;
+      for(let c=Math.max(1,def-2);c<=Math.min(n,def+5);c++){const g=cost(c)+Math.abs(c-def)*.02;if(g<best){best=g;cut=c}}if(none<=best){if(day(E.d,Q[n-1].d)>0)cut=n;else{miss.push(E);return}}}     // no change to be seen: after the last quarter's end it means the last filing is still on the old count, before it that the record does not fit the filings
+    for(let j=0;j<cut;j++)ap[j]*=E.f;used.push({d:E.d,f:E.f,t:E.t.join(' and ')})});
+  Q.forEach((x,i)=>{if(ap[i]!==1&&x.eps!=null)x.eps=x.eps/ap[i]});
+  // a lasting whole-number step that no record explains: three steady quarters on each side
+  let odd=null;const W=Q.map((x,i)=>S[i]==null?null:[x.d,S[i]+Math.log(ap[i])]).filter(Boolean),flat=L=>Math.max(...L)-Math.min(...L)<.12;
+  for(let k=3;k<=W.length-3;k++){const A=W.slice(k-3,k).map(x=>x[1]),B=W.slice(k,k+3).map(x=>x[1]),r=Math.exp(Math.abs(med(B)-med(A)));if(flat(A)&&flat(B)&&[2,3,4,5,10,20].some(c=>Math.abs(r/c-1)<=.06))odd=W[k][0]}
+  return {q:Q,acts:used.sort((a,b)=>a.d<b.d?-1:1),odd,miss:miss.map(e=>({d:e.d,f:e.f,t:e.t.join(' and ')}))}}
+const filedOf=(...F)=>{const o={};F.forEach(f=>f&&f.src&&Object.entries(f.src).forEach(([d,v])=>{const m=String(v).match(/^(\d{4}-\d\d-\d\d)|(\d\d-[A-Z][a-z]{2}-\d{4})/);if(m&&!o[d]){const t=Date.parse(m[1]||m[2].replace(/-/g,' ')+' UTC');if(isFinite(t))o[d]=new Date(t).toISOString().slice(0,10)}}));return o};
+// every quarter we have, adjusted. NSE's summary and the full results file sometimes give different EPS (one with, one without discontinued business): the one that fits the share count of its neighbours is used
+const _epsQ={};
+function epsQuarters(sym){return _epsQ[sym]||(_epsQ[sym]=(async()=>{
+  const n=sym.replace(/&/g,'_'),J=f=>get(f,'json').catch(()=>null),[nf,xf,hf,C]=await Promise.all([J(`data/nsefin/${n}.json`),J(`data/nsefin_x/${n}.json`),J(`data/nsefin_h/${n}.json`),J('data/corp_actions.json')]);
+  const bs=(nf&&nf.basis)||(xf&&xf.basis),M=new Map(),put=(f,k)=>{if(f&&f.q&&f.unit==='lakh'&&(!f.basis||!bs||f.basis===bs))f.q.forEach(x=>{const o=M.get(x.d)||{d:x.d};if(x.eps!=null&&!(x.eps===0&&x.pat)&&o[k]==null)o[k]=x.eps;['pat','own'].forEach(z=>{if(o[z]==null&&x[z]!=null)o[z]=x[z]});M.set(x.d,o)})};
+  put(xf,'b');put(hf,'b');put(nf,'a');
+  const Q=[...M.values()].filter(x=>x.a!=null||x.b!=null).sort((a,b)=>a.d<b.d?-1:1),im=(x,e)=>{const v=x.pat/e;return e&&x.pat&&v>0?Math.log(v):null};
+  Q.forEach(x=>{x.eps=x.b!=null?x.b:x.a});
+  Q.forEach((x,i)=>{if(x.a==null||x.b==null||Math.abs(x.a-x.b)<=Math.max(.05*Math.abs(x.b),.03))return;
+    const nb=[i-1,i+1,i-2,i+2].map(j=>Q[j]).filter(y=>y&&!(y.a!=null&&y.b!=null&&Math.abs(y.a-y.b)>Math.max(.05*Math.abs(y.b),.03))).map(y=>im(y,y.eps)).filter(v=>v!=null).slice(0,2),A=im(x,x.a),B=im(x,x.b);
+    if(!nb.length||A==null||B==null)return;const d=v=>Math.min(...nb.map(z=>Math.abs(v-z)));if(d(A)<d(B)-.02)x.eps=x.a});
+  // a loss filed with a positive EPS (or the reverse): the sign is corrected when the size fits the share count of the quarters around it
+  Q.forEach((x,i)=>{const p=x.own||x.pat;if(!(x.eps*p<0)||!(x.eps*x.pat<0))return;const nb=[i-1,i+1,i-2,i+2].map(j=>Q[j]).filter(y=>y&&y.eps*(y.own||y.pat)>0).map(y=>Math.log((y.own||y.pat)/y.eps));if(nb.length>=2&&nb.slice(0,3).filter(v=>Math.abs(Math.log(-p/x.eps)-v)<.12).length>=2)x.eps=-x.eps});
+  if(!Q.length)return null;const r=epsFix(Q.map(x=>({d:x.d,eps:x.eps,pat:x.pat,own:x.own})),C&&C[sym],filedOf(xf,hf));r.by={};r.q.forEach(x=>r.by[x.d]=x.eps);r.rec=C&&C[sym];r.latest=nf&&nf.q&&nf.q.length?nf.q[nf.q.length-1]:null;return r})().catch(()=>null))}
+const epsNote=(r,from)=>{const L=r&&r.acts?r.acts.filter(a=>!from||a.d>from):[];return L.length?` EPS before ${L.map(a=>`the ${a.t} of ${new Date(a.d+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})} is divided by ${+a.f.toFixed(4)}`).join(', and before ')}, so every column is on today's share count.`:''};
+const epsMiss=r=>r&&r.miss?r.miss.filter(a=>a.d>'2021-04-01').map(a=>` NSE's record has a ${a.t} on ${new Date(a.d+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}, but the share count in the filings did not change by that much (for example a bonus in preference shares), so EPS is not divided for it.`).join(''):'';
+const epsOdd=r=>r&&r.odd?` The share count implied by the filings jumps around ${new Date(r.odd+'T00:00:00Z').toLocaleDateString('en-IN',{month:'short',year:'numeric',timeZone:'UTC'})} with no split or bonus on NSE's record, so EPS before and after it may not be comparable.`:'';
 // EPS history for the price chart: annual EPS at each fiscal year end, replaced by trailing-twelve-month EPS wherever four consecutive quarters exist
 async function epsSeries(sym){
-  // NSE quarterly filings (Nifty 50, last ~7 quarters) give a trailing-12-month EPS at every quarter end; Yahoo annual EPS fills the years before them
+  // NSE quarterly filings, on today's share count (epsQuarters), give a trailing-12-month EPS at every quarter end; Yahoo annual EPS fills the years without them
   const nf=await get(`data/nsefin/${sym.replace(/&/g,'_')}.json`,'json'),st=await get(`data/statements/${sym}.json`,'json'),nm={};
   const pick=t=>{if(!t||!t.rows||!t.dates)return null;const r=t.rows.find(x=>/^diluted eps$/i.test(x[0]))||t.rows.find(x=>/^basic eps$/i.test(x[0]));if(!r)return null;
     return t.dates.map((d,i)=>[String(d).slice(0,10),r[1][i]]).filter(p=>p[1]!=null&&isFinite(p[1])).sort((a,b)=>a[0]<b[0]?-1:1)};
-  if(nf&&nf.q){const q=nf.q.filter(x=>x.eps!=null).map(x=>({d:x.d,eps:x.eps,pat:x.pat}));
-    // NSE filings are not restated for a later bonus issue or split (HDFC Bank, Kotak, Nestle, Bajaj Finance). Yahoo's share counts are. Shares implied by the filing (profit / EPS) vs Yahoo's share count at that date gives the factor: a clean whole number (2, 5, 10) on the earliest quarters means divide their EPS by it
-    const mult=nf.unit==='lakh'?1e5:nf.unit==='cr'?1e7:0,sm={};
-    if(st&&mult)[st.annual_balance,st.quarterly_balance].forEach(b=>{const r=b&&b.rows&&(b.rows.find(x=>/^ordinary shares number$/i.test(x[0]))||b.rows.find(x=>/^share issued$/i.test(x[0])));if(r&&b.dates)b.dates.forEach((d,i)=>{if(r[1][i])sm[String(d).slice(0,10)]=r[1][i]})});
-    const sd=Object.keys(sm).sort();
-    if(sd.length){const ks=q.map(x=>{if(!(x.pat>0&&x.eps>0))return 1;let u=sd[0];for(const d of sd)if(d<=x.d)u=d;const r=sm[u]/(x.pat*mult/x.eps),k=Math.round(r);return k>=2&&k<=20&&r>=k*0.92&&r<=k*1.08?k:1});
-      let c=-1;ks.forEach((k,i)=>{if(k>1)c=i});
-      // a real bonus or split touches every quarter before it, with the same factor; a single odd quarter must match very closely
-      if(c>=0){const k=ks[c];let ok=true;for(let i=0;i<=c;i++)if(ks[i]!==k)ok=false;
-        if(ok&&c===0){const x=q[0];let u=sd[0];for(const d of sd)if(d<=x.d)u=d;const r=sm[u]/(x.pat*mult/x.eps);ok=Math.abs(r-k)/k<0.03}
-        if(ok)for(let i=0;i<=c;i++)q[i].eps=q[i].eps/k}}
-    nf._adj=q;   // keep the bonus/split-adjusted quarters for the quarterly P&L table
+  const fx=await epsQuarters(sym);
+  if(fx){const q=fx.q;
     for(let i=3;i<q.length;i++){const gap=(new Date(q[i].d)-new Date(q[i-3].d))/864e5;if(gap>250&&gap<290)nm[q[i].d]=q[i].eps+q[i-1].eps+q[i-2].eps+q[i-3].eps}}
   const nks=Object.keys(nm).sort(),first=nks[0];
   if(!st&&!nks.length)return null;
@@ -623,7 +652,7 @@ async function epsSeries(sym){
   const A=pick(st.annual_income)||niEps(),Q=pick(st.quarterly_income)||niQ(),m={};
   A.forEach(p=>m[p[0]]=p[1]);
   for(let i=3;i<Q.length;i++){const gap=(new Date(Q[i][0])-new Date(Q[i-3][0]))/864e5;if(gap>250&&gap<290)m[Q[i][0]]=Q[i][1]+Q[i-1][1]+Q[i-2][1]+Q[i-3][1]}
-  if(first){for(const d of Object.keys(m))if(d>=first)delete m[d];for(const d of nks)m[d]=nm[d]}
+  if(first){for(const d of Object.keys(m))if(d>=first&&nks.some(x=>Math.abs(Date.parse(x)-Date.parse(d))<=45*864e5))delete m[d];for(const d of nks)m[d]=nm[d]}   // Yahoo's year stays where a quarter is missing in the filings
   const out=Object.keys(m).sort().map(d=>[d,m[d]]);return out.length?out:null;
 }
 function countUps(root){
@@ -4540,7 +4569,7 @@ function stmtTable(tb,kind,per){
   const raw=/EPS|Tax Rate|Per Share|margin| %$/i,key=new Set(tb.keyset||STMT_KEY[kind]),gk=new Set(tb.grow||STMT_GROW[kind]);
   const mn=FS.unit==='mn';
   const cr=(n,v)=>{if(v==null)return '–';if(raw.test(n))return T.fmt(v,2);if(mn){const x=v/1e6;return x.toLocaleString('en-US',{maximumFractionDigits:Math.abs(x)<100?1:0,minimumFractionDigits:Math.abs(x)<100?1:0})}return T.fmt(v/1e7,Math.abs(v/1e7)<100?2:0)};
-  const dl=d=>{if(d==='TTM')return 'TTM';const x=new Date(d);return per==='q'?x.toLocaleString('en-GB',{month:'short',year:'2-digit'}):'FY'+String(x.getFullYear()).slice(2)};
+  const dl=d=>{if(d==='TTM')return tb.ttm?`TTM<div class="k" style="font-weight:400;font-size:11px">to ${new Date(tb.ttm+'T00:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'2-digit',timeZone:'UTC'})}</div>`:'TTM';const x=new Date(d);return per==='q'?x.toLocaleString('en-GB',{month:'short',year:'2-digit'}):'FY'+String(x.getFullYear()).slice(2)};
   const ko=STMT_KEY[kind],pos=n=>{if(tb.keyset)return 0;const i=ko.indexOf(n);return i<0?999:i};
   const rows=tb.rows.filter(r=>!FS.keyonly||key.has(r[0])).map((r,i)=>[r,i]).sort((a,b)=>pos(a[0][0])-pos(b[0][0])||a[1]-b[1]).map(x=>x[0]);
   let t=`<table class="stmt"><tr><th class="l">${mn?'₹ million':'₹ crore'}</th>${tb.dates.map(d=>`<th>${dl(d)}</th>`).join('')}</tr>`;
@@ -4619,11 +4648,11 @@ function shareholdingHtml(st,sh){
 // quarterly P&L from NSE's own filings (data/nsefin): the latest 8 quarters the company has filed, with no gaps. NSE's summary carries total income, pre-tax profit, net profit and EPS; Yahoo's table (more lines, fewer quarters) stays below it
 async function nseTable(s,ann){
   if(ann)return null;   // NSE's annual files only carry the March quarter, so the Annual table comes from Yahoo Finance (see yahooPL)
-  if(!ann)await epsSeries(s).catch(()=>null);
+  const EF=ann?null:await epsQuarters(s);
   const nm=s.replace(/&/g,'_'),nf=await get(ann?`data/nsefin_a/${nm}.json`:`data/nsefin/${nm}.json`,'json');if(!nf||!nf.q||nf.q.length<2)return null;
   const mult=nf.unit==='lakh'?1e5:nf.unit==='cr'?1e7:0;if(!mult)return null;
   const xf=ann?nf:await get(`data/nsefin_x/${nm}.json`,'json'),xm={};if(xf&&xf.q)xf.q.forEach(x=>xm[x.d]=x);
-  const ea={};if(!ann)(nf._adj||[]).forEach(x=>ea[x.d]=x.eps);
+  const ea=EF?EF.by:{};
   // older quarters from NSE's older listing (data/nsefin_h), on the same basis as the current ones; the table shows every quarter available
   let hf=null;if(!ann)hf=await get(`data/nsefin_h/${nm}.json`,'json').catch(()=>null);
   const hq=hf&&hf.unit==='lakh'&&hf.q&&hf.q.length&&(!xf||!xf.basis||!hf.basis||xf.basis===hf.basis)?hf.q:[];
@@ -4640,13 +4669,13 @@ async function nseTable(s,ann){
     const opx=q.map((x,i)=>exp[i]!=null&&fin[i]!=null&&dep[i]!=null?exp[i]-fin[i]-dep[i]:null);
     // gross profit: revenue less the raw material line from the NSE file; services companies have no such line, so Yahoo's figure is used for those quarters
     let ysrc=false;const yg={};
-    const cgOk=cogs.filter(v=>v>0).length>cogs.filter(v=>v!=null).length/2;
+    const cgOk=cogs.filter(v=>v>0).length>cogs.filter(v=>v!=null).length/2&&!svcCogs(q.map((x,i)=>({rev:rev[i],cogs:cogs[i]})));
     if(!cgOk){try{const st0=await get(`data/statements/${nm}.json`,'json'),yi=st0&&st0.quarterly_income,yr=yi&&yi.rows&&yi.rows.find(r=>/^gross profit$/i.test(r[0]));if(yr)yi.dates.forEach((d,i)=>{if(yr[1][i]!=null)yg[d]=yr[1][i]})}catch(e){}}
     const gp=q.map((x,i)=>cgOk&&cogs[i]>0&&rev[i]!=null?rev[i]-cogs[i]:(yg[x.d]!=null?(ysrc=true,yg[x.d]):null));
     rows=[['Revenue',rev],['Revenue growth YoY %',yoy(rev)],['Gross profit',gp],['GPM %',ratio(gp,rev)],['Expenses',opx],['Operating profit',ebitda],['OPM %',ratio(ebitda,rev)],['Other income',oth],['Interest expense',fin],['Depreciation',dep],['PBT',pbt],['Tax',tax],['PAT',pat],['PAT growth YoY %',yoy(pat)],['NPM %',ratio(pat,rev)],['EPS',eps]].filter(nz);
     rows2=[['Total income',inc],['Raw material and purchases',cgOk?cogs:cogs.map(()=>null)],['Employee expenses',emp],['Other expenses',oex],['Exceptional items',exc],['Operating profit growth YoY %',yoy(ebitda)],['Pretax margin %',ratio(pbt,inc)],['Net profit to owners of the company',own]].filter(nz);
     keyset=['Revenue','Operating profit','PAT','EPS'];
-    note="Revenue, expenses and operating profit come from the full results file each company files with NSE."+(gp.some(v=>v!=null)?(ysrc?" Gross profit is Yahoo Finance's figure, because this company's NSE file has no raw material line.":" Gross profit is revenue less raw material and purchase costs."):"")+" Operating profit is revenue less all expenses except depreciation and interest, so it leaves out other income. A dash means no full file for that quarter yet.";
+    note="Revenue, expenses and operating profit come from the full results file each company files with NSE."+(gp.some(v=>v!=null)?(ysrc?" Gross profit is Yahoo Finance's figure, because raw material is not a real cost line for this company.":" Gross profit is revenue less raw material and purchase costs."):"")+" Operating profit is revenue less all expenses except depreciation and interest, so it leaves out other income. A dash means no full file for that quarter yet.";
   }else if(nx&&bank){
     const rev=pick('rev'),fin=pick('fin'),nii=pick('nii'),oth=pick('oth'),opx=pick('opx'),prov=pick('prov'),tax=pick('tax'),exp=pick('exp'),exc=pick('exc');
     const bexp=opx.map((v,i)=>v!=null&&prov[i]!=null?v+prov[i]:null),fp=rev.map((v,i)=>v!=null&&fin[i]!=null&&bexp[i]!=null?v-fin[i]-bexp[i]:null);
@@ -4664,6 +4693,7 @@ async function nseTable(s,ann){
   const cut=Math.max(0,q.length-NQ),TR=a=>a.map(r=>[r[0],r[1].slice(cut)]),datesT=dates.slice(cut);   // the extra four quarters before the window are only there for the growth rows
   rows=TR(rows);if(rows2)rows2=TR(rows2);
   const tb2=rows2&&rows2.length?{dates:datesT,rows:rows2,keyset:[],grow:[]}:null;
+  note+=epsNote(EF,dates[Math.max(0,q.length-NQ)])+epsMiss(EF)+epsOdd(EF);
   if(ann)note=note.replace(/quarter/g,'year')+' EPS is as reported for each year, so years before a bonus issue or split are not adjusted.';
   return {tb:{dates:datesT,rows,keyset,grow},tb2,basis:nf.basis||'',n:datesT.length,full:!!nx,note,ann:!!ann,nq:{have:qAll.length}};
 }
@@ -4717,6 +4747,8 @@ function yahooPL(st,isFin){
 
 // Annual table: Yahoo's years, with the latest financial year and a TTM column added up from the four most recent NSE quarterly filings (consolidated).
 // A year is the sum of its four quarters, so revenue, expenses, PBT, tax and PAT match the company's annual figures; EPS is the sum of the quarterly EPS (approximate).
+// a services company: raw material and purchases are under 5% of revenue, so revenue less raw material says nothing about its gross margin
+const svcCogs=Q=>{const v=Q.filter(x=>x&&x.rev>0&&x.cogs!=null).map(x=>x.cogs/x.rev).sort((a,b)=>a-b);return v.length>0&&v[v.length>>1]<.05};
 async function annualAugment(s,y){
   try{
     if(!y||!y.tb)return y;
@@ -4729,6 +4761,7 @@ async function annualAugment(s,y){
     if(hf&&hf.unit==='lakh'&&hf.q&&(!hf.basis||!xf.basis||hf.basis===xf.basis)){const have=new Set(Qr.map(x=>x.d));hf.q.forEach(x=>{if(!have.has(x.d))Qr.push(x)})}
     const Q=Qr.sort((a,b)=>a.d<b.d?-1:1),days=(a,b)=>(Date.parse(a)-Date.parse(b))/864e5;
     if(Q.filter(x=>x.kind==='bank').length>Q.length/2!==bank)return y;
+    const EF=await epsQuarters(s),svc=!bank&&svcCogs(Q);if(EF)Q.forEach((x,i)=>{if(EF.by[x.d]!=null&&x.eps!=null)Q[i]={...x,eps:EF.by[x.d]}});      // EPS on today's share count
     const win=i=>{if(i<3)return null;const w=Q.slice(i-3,i+1);for(let k=1;k<4;k++){const g=days(w[k].d,w[k-1].d);if(g<80||g>100)return null}return w};
     const sum=(w,k)=>w.every(x=>x[k]!=null)?w.reduce((a,x)=>a+x[k],0)*1e5:null;
     const val=w=>{const o={},rev=sum(w,'rev'),exp=sum(w,'exp'),fin=sum(w,'fin'),dep=sum(w,'dep'),eb=sum(w,'ebitda'),pbt=sum(w,'pbt'),cg=sum(w,'cogs');
@@ -4738,9 +4771,10 @@ async function annualAugment(s,y){
         if(o['PBT']==null&&nii!=null&&oth!=null&&ex!=null)o['PBT']=nii+oth-ex;
         if(o['PBT']!=null&&o['Tax']!=null)o['PAT']=o['PBT']-o['Tax']}
       else{o['Revenue']=rev;o['Expenses']=exp!=null&&fin!=null&&dep!=null?exp-fin-dep:null;o['Operating profit']=eb;o['Interest expense']=fin;o['Depreciation']=dep;
-        o['Other income and exceptional items (net)']=pbt!=null&&eb!=null&&fin!=null&&dep!=null?pbt-(eb-dep-fin):null;o['Gross profit']=cg!=null&&cg>0&&rev!=null?rev-cg:null}
+        o['Other income and exceptional items (net)']=pbt!=null&&eb!=null&&fin!=null&&dep!=null?pbt-(eb-dep-fin):null;o['Gross profit']=!svc&&cg!=null&&cg>0&&rev!=null?rev-cg:null}
       return o};
     const dates=y.tb.dates.slice(),rows=y.tb.rows.map(r=>[r[0],r[1].slice()]),rows2=y.tb2?y.tb2.rows.map(r=>[r[0],r[1].slice()]):[],lastD=dates[dates.length-1];
+    const y0={d:dates.slice(),g:(y.tb.rows.find(r=>r[0]==='Gross profit')||[0,[]])[1].slice(),r:(y.tb.rows.find(r=>r[0]==='Revenue')||[0,[]])[1].slice()};
     let did=false;const fromQ=dates.map(()=>false);
     const setCol=(ci,o)=>rows.concat(rows2).forEach(r=>{if(o[r[0]]!=null)r[1][ci]=o[r[0]]});
     // every Yahoo year whose four quarters are all there is rebuilt from them (so it matches the company's annual figures and Screener)
@@ -4755,6 +4789,12 @@ async function annualAugment(s,y){
     if(ttm&&days(Q[Q.length-1].d,lastFY)>30){dates.push('TTM');rows.concat(rows2).forEach(r=>r[1].push(null));fromQ.push(true);setCol(dates.length-1,val(ttm));did=true}
     if(!did)return y;
     const col=n=>{const r=rows.find(x=>x[0]===n);return r?r[1]:null};
+    // Yahoo's years: its EPS is normally on today's share count already. Where it is not, the same splits and bonuses are taken out
+    if(EF&&EF.acts.length){const E=col('EPS'),P=col('PAT'),L=E&&P?dates.map((d,i)=>fromQ[i]&&d!=='TTM'&&E[i]>0&&P[i]>0?[d,P[i]/E[i]]:null).filter(Boolean):[];
+      if(E&&P&&L.length)dates.forEach((d,i)=>{if(fromQ[i]||d==='TTM'||!(E[i]>0&&P[i]>0))return;const f=EF.acts.filter(a=>a.d>d).reduce((p,a)=>p*a.f,1);if(f<=1)return;const n=L.reduce((a,b)=>Math.abs(days(b[0],d))<Math.abs(days(a[0],d))?b:a),r=n[1]/(P[i]/E[i]);if(Math.abs(Math.log(r/f))<Math.abs(Math.log(r)))E[i]=E[i]/f})}
+    // gross profit must mean the same in every column: Yahoo counts more costs in it than the raw material line of the filings
+    if(std){const G=col('Gross profit'),RV=col('Revenue');if(G){if(svc)dates.forEach((d,i)=>{const j=y0.d.indexOf(d);G[i]=j>=0?y0.g[j]:null;if(G[i]!=null&&RV[i]>0&&y0.r[j]>0)G[i]=G[i]/y0.r[j]*RV[i]});
+      else{const df=dates.map((d,i)=>{const j=y0.d.indexOf(d);return fromQ[i]&&j>=0&&G[i]!=null&&y0.g[j]!=null&&y0.r[j]>0&&RV[i]>0?Math.abs(G[i]/RV[i]-y0.g[j]/y0.r[j])*100:null}).filter(v=>v!=null).sort((a,b)=>a-b);if(fromQ.some((q,i)=>q&&G[i]!=null)&&(!df.length||df[df.length>>1]>3))dates.forEach((d,i)=>{if(!fromQ[i])G[i]=null})}}}
     const T0=d=>d==='TTM',yoy=v=>v.map((x,i)=>i>0&&!T0(dates[i])&&!T0(dates[i-1])&&v[i-1]>0&&x!=null&&(!bank||(fromQ[i]&&fromQ[i-1]))?(x/v[i-1]-1)*100:null);   // lenders: growth only between two years built from the filings (Yahoo's years are not comparable)
     const ratio=(a,b)=>a.map((v,i)=>b[i]>0&&v!=null?v/b[i]*100:null);
     const put=(n,v)=>{const r=rows.find(x=>x[0]===n);if(r)r[1]=v};
@@ -4765,8 +4805,10 @@ async function annualAugment(s,y){
       const g2=rows2.find(x=>x[0]==='Net interest income growth YoY %');if(g2&&NI)g2[1]=yoy(NI);
     }
     const tb2=y.tb2?{...y.tb2,dates,rows:rows2}:null;
-    return {...y,tb:{...y.tb,dates,rows},tb2,n:dates.length,aug:true,
-      note:(y.note||'')+(bank?" For lenders, PAT is PBT less tax (before the minority share), the way Screener shows Net Profit. Growth is shown only between two years built from the filings, because Yahoo's years are not comparable for lenders.":'')+" Each financial year is added up from the company's four quarterly filings with NSE (the company's own basis) wherever all four are available, so revenue, expenses, operating profit, PBT, tax and PAT match its annual figures; the TTM column is the latest four quarters. EPS there is the sum of the quarterly EPS, so it is approximate. Other income is shown net of exceptional items. A year with a missing quarter comes from Yahoo Finance."};
+    const tE=dates[dates.length-1]==='TTM'?Q[Q.length-1].d:null,mo=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-IN',{month:'short',year:'numeric',timeZone:'UTC'}),late=tE&&EF&&EF.latest&&days(EF.latest.d,tE)>60?EF.latest.d:null;
+    if(tb2&&tE)tb2.ttm=tE;
+    return {...y,tb:{...y.tb,dates,rows,ttm:tE},tb2,n:dates.length,aug:true,late:late?`${mo(late)} results are out, but their full file could not be read yet, so TTM stops at ${mo(tE)}.`:'',
+      note:(y.note||'')+(bank?" For lenders, PAT is PBT less tax (before the minority share), the way Screener shows Net Profit. Growth is shown only between two years built from the filings, because Yahoo's years are not comparable for lenders.":'')+" Each financial year is added up from the company's four quarterly filings with NSE (the company's own basis) wherever all four are available, so revenue, expenses, operating profit, PBT, tax and PAT match its annual figures; the TTM column is the latest four quarters. EPS there is the sum of the quarterly EPS, so it is approximate. Other income is shown net of exceptional items. A year with a missing quarter comes from Yahoo Finance."+(svc?" Gross profit is Yahoo Finance's figure, because raw material is not a real cost line for this company; a dash means Yahoo does not have that year.":" Gross profit is revenue less raw material and purchases.")+epsNote(EF,new Date(Date.parse(dates[0])-365*864e5).toISOString().slice(0,10))+epsMiss(EF)+epsOdd(EF)};
   }catch(e){return y}
 }
 async function finTabs(s){
@@ -4790,7 +4832,7 @@ async function finTabs(s){
     body.innerHTML=`<div class="fbar"><div class="seg" id="fper"><button data-p="annual" class="${FS.per==='annual'?'on':''}">Annual</button><button data-p="quarterly" class="${FS.per==='quarterly'?'on':''}">${kind==='pl'?'Quarterly':'Half-yearly'}</button></div>
       <div class="seg" id="funit"><button data-u="cr" class="${FS.unit==='cr'?'on':''}">₹ Crore</button><button data-u="mn" class="${FS.unit==='mn'?'on':''}">₹ Million</button></div>
 
-      <label class="chk"><input type="checkbox" id="fkey" ${FS.keyonly?'checked':''}> Key lines only</label><span class="mut" style="margin-left:auto;font-size:12px">${esc(title)} · ${FS.unit==='mn'?'₹ million':'₹ crore'} · ${nse?(nse.src==='yahoo'?(nse.aug?'years added up from NSE quarterly filings, Yahoo Finance where a quarter is missing, TTM from the latest four quarters':'Yahoo Finance annual, same layout')+' · updated '+esc(st.fetched||''):'NSE filings, '+esc(nse.basis)+', latest '+nse.n+(nse.ann?' years':' quarters')):'Yahoo Finance · updated '+esc(st.fetched||'')}</span></div>${pc==='q'&&kind!=='pl'?'<p class="mut" style="max-width:1040px;margin:0 auto 10px;font-size:12px">Indian companies publish the balance sheet and cash flow twice a year (March and September), so this view is half-yearly. Only the Profit & Loss is reported every quarter. Cash flow in the September column normally covers the first six months only.</p>':''}${nse?stmtTable(nse.tb,'pl',pc)+'<p class="mut" style="max-width:1040px;margin:8px auto 10px;font-size:12px">'+(nse.src==='yahoo'?'Source: Yahoo Finance annual statements. ':'Source: the company\'s own results filed with NSE, '+esc(nse.basis)+'. ')+esc(nse.note)+'</p><details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600">More lines (cost breakup, total income, other detail)</summary>'+(nse.tb2?stmtTable(nse.tb2,'pl',pc):'')+'</details>':stmtTable(tb,kind,pc)}${kind==='pl'&&((D.met[s]||{}).type==='financial')?'<p class="mut" style="max-width:1040px;margin:10px auto 0;font-size:12px">For lenders, Yahoo Finance\'s <b>Total Revenue</b> can leave out part of fee and assignment income, so it may be lower than the total income in the company\'s own results or on other sites. Pre-tax income and net income are reported in full and are the better lines to compare.</p>':''}`;
+      <label class="chk"><input type="checkbox" id="fkey" ${FS.keyonly?'checked':''}> Key lines only</label><span class="mut" style="margin-left:auto;font-size:12px">${esc(title)} · ${FS.unit==='mn'?'₹ million':'₹ crore'} · ${nse?(nse.src==='yahoo'?(nse.aug?'years added up from NSE quarterly filings, Yahoo Finance where a quarter is missing, TTM from the latest four quarters':'Yahoo Finance annual, same layout')+' · updated '+esc(st.fetched||''):'NSE filings, '+esc(nse.basis)+', latest '+nse.n+(nse.ann?' years':' quarters')):'Yahoo Finance · updated '+esc(st.fetched||'')}</span></div>${pc==='q'&&kind!=='pl'?'<p class="mut" style="max-width:1040px;margin:0 auto 10px;font-size:12px">Indian companies publish the balance sheet and cash flow twice a year (March and September), so this view is half-yearly. Only the Profit & Loss is reported every quarter. Cash flow in the September column normally covers the first six months only.</p>':''}${nse&&nse.late?`<p class="warn" style="max-width:1040px;margin:0 auto 10px;font-size:13px">${esc(nse.late)}</p>`:''}${nse?stmtTable(nse.tb,'pl',pc)+'<p class="mut" style="max-width:1040px;margin:8px auto 10px;font-size:12px">'+(nse.src==='yahoo'?'Source: Yahoo Finance annual statements. ':'Source: the company\'s own results filed with NSE, '+esc(nse.basis)+'. ')+esc(nse.note)+'</p><details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600">More lines (cost breakup, total income, other detail)</summary>'+(nse.tb2?stmtTable(nse.tb2,'pl',pc):'')+'</details>':stmtTable(tb,kind,pc)}${kind==='pl'&&((D.met[s]||{}).type==='financial')?'<p class="mut" style="max-width:1040px;margin:10px auto 0;font-size:12px">For lenders, Yahoo Finance\'s <b>Total Revenue</b> can leave out part of fee and assignment income, so it may be lower than the total income in the company\'s own results or on other sites. Pre-tax income and net income are reported in full and are the better lines to compare.</p>':''}`;
     $('#fper').querySelectorAll('button').forEach(b=>b.onclick=()=>{FS.per=b.dataset.p;draw()});
     $('#funit').querySelectorAll('button').forEach(b=>b.onclick=()=>{FS.unit=b.dataset.u;draw()});
     $('#fkey').onchange=e=>{FS.keyonly=e.target.checked;draw()};
