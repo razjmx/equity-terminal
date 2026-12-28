@@ -21,9 +21,10 @@ window.OVERLAP=(()=>{
     return {m,eq,mf,cut:H.length===80&&all<97?all:0,d}}
   const over=(A,B)=>{let o=0,wa=0,wb=0;const L=[];A.m.forEach((a,k)=>{const b=B.m.get(k);if(!b)return;const v=Math.min(a.w,b.w);o+=v;wa+=a.w;wb+=b.w;L.push({k,n:a.n,s:a.s,a:a.w,b:b.w,v})});L.sort((x,y)=>y.v-x.v);return {o,wa,wb,L}};
   const dl=d=>d?new Date(d+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'';
+  const css=()=>{if(!document.getElementById('ovl-css')){const s=document.createElement('style');s.id='ovl-css';s.textContent=CSS;document.head.appendChild(s)}};
   async function page(view,h,arg){
     const {get,esc,T}=h,f1=v=>T.fmt(v,1)+'%',f2=v=>T.fmt(v,2)+'%';
-    if(!document.getElementById('ovl-css')){const s=document.createElement('style');s.id='ovl-css';s.textContent=CSS;document.head.appendChild(s)}
+    css();
     const here=()=>/^#\/overlap/.test(location.hash);
     if(!view.querySelector('#ovl'))view.innerHTML='<div id="ovl"><p class="mut">Loading…</p></div>';
     const [IX,UN]=await Promise.all([get('data/mf/index.json','json'),get('data/mf/universe.json','json').catch(()=>null)]);if(!here())return;
@@ -94,5 +95,5 @@ window.OVERLAP=(()=>{
       el.querySelectorAll('[data-a]').forEach(i=>i.oninput=()=>{S.amt[i.dataset.a]=Math.max(0,+i.value||0);together()})};
     draw();
   }
-  return {page};
+  return {page,_shares:shares,_over:over,_short:short,_css:css,_lv:lv,COL,MAX};      // X-Ray (xray.js) uses the same overlap code
 })();
