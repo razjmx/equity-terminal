@@ -392,7 +392,7 @@ def rolling(p):
     ds = [d for d, _ in p]; vs = [v for _, v in p]; out = {}; last = ds[-1]
     ends = {d for _, (d, _) in mends(p)}
     asof = last.replace(day=1) - dt.timedelta(days=1)
-    for N in (1, 3, 5, 7, 10):
+    for N in (1, 2, 3, 4, 5, 7, 10):
         vals, days, ser, cm = [], [], [], []
         look = {1: 36, 3: 60, 5: 120}.get(N); s0 = back(asof, look) if look else None
         for e, (d, v) in enumerate(p):
@@ -501,14 +501,14 @@ def fund_sizes():
 
 
 def rank(index):
-    """category medians and rank for 1, 3, 5, 7 and 10 years, within the same plan; extra options of a fund (x) are left out"""
+    """category medians and rank for 1, 2, 3, 4, 5, 7 and 10 years, within the same plan; extra options of a fund (x) are left out"""
     by = {}
     for r in index:
-        for key in ("y1", "y3", "y5", "y7", "y10"):
+        for key in ("y1", "y2", "y3", "y4", "y5", "y7", "y10"):
             for t in "rnm": r.pop(key + t, None)
         if not r.get("x"): by.setdefault((r["k"], r["p"]), []).append(r)
     for L in by.values():
-        for key in ("y1", "y3", "y5", "y7", "y10"):
+        for key in ("y1", "y2", "y3", "y4", "y5", "y7", "y10"):
             v = sorted(r[key] for r in L if r.get(key) is not None)
             if not v: continue
             med = v[len(v) // 2]
