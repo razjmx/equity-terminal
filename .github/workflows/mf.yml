@@ -38,6 +38,10 @@ jobs:
         if: always()
         continue-on-error: true
         run: python scripts/fetch_etf.py
+      - name: Fund valuation, size and flows
+        if: always()
+        continue-on-error: true
+        run: python scripts/mf_insights.py
       - name: Commit data
         if: always()
         run: |
