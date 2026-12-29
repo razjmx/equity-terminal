@@ -7,7 +7,9 @@
  "dcf_reasons": [
   "core EBIT missing or not positive"
  ],
- "flags": [],
+ "flags": [
+  "EPS in the filings implies 0.50x today's share count; not used for P/E"
+ ],
  "equity_check": {
   "balance_sheet_cr": 16.3,
   "implied_cr": 16.0,
@@ -53,26 +55,26 @@
  "valuation": {
   "pe_reported": null,
   "pe_core": null,
-  "pe_used": 6.89,
+  "pe_used": null,
   "pe_fy": null,
-  "pe_basis": "ttm",
-  "eps_ttm": 0.09,
-  "eps_used": 0.09,
-  "ttm_to": "2026-06-30",
+  "pe_basis": "fy",
+  "eps_ttm": null,
+  "eps_used": null,
+  "ttm_to": null,
   "fx": null,
-  "pb": 0.59,
-  "pb_fy": 0.59,
+  "pb": 0.57,
+  "pb_fy": 0.57,
   "pb_to": "2024-03-31",
   "pb_note": null,
-  "ev_ebitda": 10.09,
-  "ev_ebitda_fy": -39.84,
+  "ev_ebitda": 9.83,
+  "ev_ebitda_fy": -38.83,
   "ev_basis": "ttm",
   "ebitda_cr": 1.2,
   "ebitda_to": "2026-06-30",
   "net_debt_cr": 2.5,
   "net_debt_to": "2024-03-31",
   "fcf_yield_pct": -0.2,
-  "market_cap_cr": 9.6
+  "market_cap_cr": 9.3
  },
  "piotroski": {
   "score": 6,

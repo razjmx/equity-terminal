@@ -5,17 +5,17 @@
  "base": "financial year",
  "status": "ok",
  "reliability": "low confidence",
- "price": 1.53,
+ "price": 1.61,
  "fair_value": 0.1,
  "fair_low": -0.0,
  "fair_high": 0.2,
- "upside_pct": -96.2,
+ "upside_pct": -96.7,
  "flags": [
   "margin swing: latest core EBIT margin 14.0% vs 2-year average 9.4% (possible peak or trough)",
   "growth source: no history, default used",
   "beta: defaulted to 1.0 (short price history)",
-  "low return: ROIC 1.0% below WACC 12.1%",
-  "far from price: model value is 4% of the market price"
+  "low return: ROIC 1.0% below WACC 12.2%",
+  "far from price: model value is 3% of the market price"
  ],
  "assumptions": {
   "rf_pct": 7.2,
@@ -24,7 +24,7 @@
   "beta_used": 1.0,
   "beta_weeks": 34,
   "cost_of_equity_pct": 13.2,
-  "wacc_pct": 12.12,
+  "wacc_pct": 12.16,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -123,9 +123,9 @@
   }
  ],
  "terminal": {
-  "roic_pct": 12.1,
+  "roic_pct": 12.2,
   "fcff_cr": 3.0,
-  "pv_share_of_ev_pct": 183.6
+  "pv_share_of_ev_pct": 184.5
  },
  "bridge_cr": {
   "enterprise_value": 10.0,
@@ -135,15 +135,15 @@
   "minority": 0.0,
   "equity_value": 2.0,
   "shares_cr": 33.24,
-  "market_cap": 51.0
+  "market_cap": 54.0
  },
  "sensitivity": {
   "wacc_pct": [
-   10.12,
-   11.12,
-   12.12,
-   13.12,
-   14.12
+   10.16,
+   11.16,
+   12.16,
+   13.16,
+   14.16
   ],
   "terminal_growth_pct": [
    5.5,
@@ -164,7 +164,7 @@
     0.2,
     0.2,
     0.2,
-    0.2,
+    0.1,
     0.1
    ],
    [
@@ -192,7 +192,7 @@
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 27.6,
+  "implied_ebit_margin_pct": 28.4,
   "implied_discount_rate_pct": null,
   "implied_rate_note": "below 8.6%",
   "note": "growth outside -10% to 60%"
@@ -203,7 +203,7 @@
   "tax": 0.25,
   "s2c": 0.5,
   "g1": 0.08,
-  "wacc": 0.12117782401445247,
+  "wacc": 0.12162910793336669,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
