@@ -1,18 +1,20 @@
 {
  "symbol": "CARBORUNIV",
  "latest_fy": "2026-03-31",
+ "base_date": "2026-09-30",
+ "base": "last four quarters",
  "status": "ok",
  "reliability": "low confidence",
- "price": 1022.5,
- "fair_value": 130.7,
- "fair_low": 119.0,
- "fair_high": 145.0,
- "upside_pct": -87.2,
+ "price": 1016.8,
+ "fair_value": 118.0,
+ "fair_low": 106.2,
+ "fair_high": 132.3,
+ "upside_pct": -88.4,
  "flags": [
-  "margin swing: latest core EBIT margin 6.7% vs 3-year average 9.9% (possible peak or trough)",
+  "margin swing: latest core EBIT margin 6.5% vs 3-year average 9.9% (possible peak or trough)",
   "growth path: first-year growth below terminal growth (path rises)",
-  "low return: ROIC 7.6% below WACC 12.6%",
-  "far from price: model value is 13% of the market price"
+  "low return: ROIC 7.5% below WACC 12.6%",
+  "far from price: model value is 12% of the market price"
  ],
  "assumptions": {
   "rf_pct": 7.2,
@@ -21,7 +23,7 @@
   "beta_used": 0.92,
   "beta_weeks": 156,
   "cost_of_equity_pct": 12.71,
-  "wacc_pct": 12.61,
+  "wacc_pct": 12.56,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -29,118 +31,118 @@
   "growth_years": 2,
   "historic_growth_pct": 5.5,
   "first_year_growth_pct": 5.5,
-  "ebit_margin_pct": 6.7,
+  "ebit_margin_pct": 6.5,
   "margin_basis": "latest",
-  "sales_to_capital": 1.51,
-  "roic_now_pct": 7.6,
+  "sales_to_capital": 1.53,
+  "roic_now_pct": 7.5,
   "mid_year": true,
-  "roll_forward_years": 0.76,
-  "roll_factor": 1.095
+  "roll_forward_years": 0.25,
+  "roll_factor": 1.031
  },
  "projection_cr": [
   {
    "year": 1,
    "growth_pct": 5.5,
-   "revenue": 5432.0,
-   "nopat": 273.0,
-   "reinvestment": 187.0,
-   "fcff": 86.0
+   "revenue": 5891.0,
+   "nopat": 289.0,
+   "reinvestment": 200.0,
+   "fcff": 89.0
   },
   {
    "year": 2,
    "growth_pct": 5.5,
-   "revenue": 5729.0,
-   "nopat": 288.0,
-   "reinvestment": 197.0,
-   "fcff": 90.0
+   "revenue": 6214.0,
+   "nopat": 305.0,
+   "reinvestment": 211.0,
+   "fcff": 93.0
   },
   {
    "year": 3,
    "growth_pct": 5.5,
-   "revenue": 6043.0,
-   "nopat": 304.0,
-   "reinvestment": 208.0,
-   "fcff": 95.0
+   "revenue": 6554.0,
+   "nopat": 321.0,
+   "reinvestment": 223.0,
+   "fcff": 98.0
   },
   {
    "year": 4,
    "growth_pct": 5.6,
-   "revenue": 6383.0,
-   "nopat": 321.0,
-   "reinvestment": 225.0,
-   "fcff": 95.0
+   "revenue": 6923.0,
+   "nopat": 339.0,
+   "reinvestment": 241.0,
+   "fcff": 98.0
   },
   {
    "year": 5,
    "growth_pct": 5.8,
-   "revenue": 6752.0,
-   "nopat": 339.0,
-   "reinvestment": 244.0,
-   "fcff": 95.0
+   "revenue": 7323.0,
+   "nopat": 359.0,
+   "reinvestment": 261.0,
+   "fcff": 98.0
   },
   {
    "year": 6,
    "growth_pct": 5.9,
-   "revenue": 7151.0,
-   "nopat": 359.0,
-   "reinvestment": 265.0,
-   "fcff": 94.0
+   "revenue": 7756.0,
+   "nopat": 380.0,
+   "reinvestment": 283.0,
+   "fcff": 97.0
   },
   {
    "year": 7,
    "growth_pct": 6.1,
-   "revenue": 7585.0,
-   "nopat": 381.0,
-   "reinvestment": 288.0,
-   "fcff": 94.0
+   "revenue": 8226.0,
+   "nopat": 403.0,
+   "reinvestment": 308.0,
+   "fcff": 96.0
   },
   {
    "year": 8,
    "growth_pct": 6.2,
-   "revenue": 8056.0,
-   "nopat": 405.0,
-   "reinvestment": 312.0,
-   "fcff": 92.0
+   "revenue": 8737.0,
+   "nopat": 428.0,
+   "reinvestment": 334.0,
+   "fcff": 94.0
   },
   {
    "year": 9,
    "growth_pct": 6.4,
-   "revenue": 8567.0,
-   "nopat": 431.0,
-   "reinvestment": 339.0,
-   "fcff": 91.0
+   "revenue": 9292.0,
+   "nopat": 455.0,
+   "reinvestment": 363.0,
+   "fcff": 92.0
   },
   {
    "year": 10,
    "growth_pct": 6.5,
-   "revenue": 9124.0,
-   "nopat": 459.0,
-   "reinvestment": 369.0,
-   "fcff": 89.0
+   "revenue": 9896.0,
+   "nopat": 485.0,
+   "reinvestment": 395.0,
+   "fcff": 90.0
   }
  ],
  "terminal": {
   "roic_pct": 12.6,
-  "fcff_cr": 237.0,
-  "pv_share_of_ev_pct": 69.9
+  "fcff_cr": 249.0,
+  "pv_share_of_ev_pct": 70.7
  },
  "bridge_cr": {
-  "enterprise_value": 1790.0,
-  "debt": 303.0,
-  "cash": 698.0,
-  "investments": 198.0,
-  "minority": 108.0,
-  "equity_value": 2275.0,
+  "enterprise_value": 1889.0,
+  "debt": 472.0,
+  "cash": 645.0,
+  "investments": 217.0,
+  "minority": 100.0,
+  "equity_value": 2180.0,
   "shares_cr": 19.051,
-  "market_cap": 19480.0
+  "market_cap": 19371.0
  },
  "sensitivity": {
   "wacc_pct": [
-   10.61,
-   11.61,
-   12.61,
-   13.61,
-   14.61
+   10.56,
+   11.56,
+   12.56,
+   13.56,
+   14.56
   ],
   "terminal_growth_pct": [
    5.5,
@@ -151,66 +153,66 @@
   ],
   "fair_value": [
    [
-    162.6,
-    162.6,
-    162.5,
-    162.5,
-    162.5
+    150.1,
+    150.0,
+    149.9,
+    149.9,
+    149.8
    ],
    [
-    145.5,
-    145.3,
-    145.0,
-    144.7,
-    144.4
+    132.9,
+    132.6,
+    132.3,
+    132.0,
+    131.7
    ],
    [
-    131.6,
-    131.2,
-    130.7,
-    130.3,
-    129.8
-   ],
-   [
-    120.1,
-    119.5,
-    119.0,
+    118.9,
     118.4,
-    117.9
+    118.0,
+    117.5,
+    117.1
    ],
    [
-    110.5,
-    109.8,
-    109.2,
-    108.6,
-    107.9
+    107.4,
+    106.8,
+    106.2,
+    105.6,
+    105.0
+   ],
+   [
+    97.7,
+    97.1,
+    96.4,
+    95.7,
+    95.1
    ]
   ]
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 33.8,
+  "implied_ebit_margin_pct": 33.1,
   "implied_discount_rate_pct": null,
   "implied_rate_note": "below 8.6%",
   "note": "growth outside -10% to 60%"
  },
  "model": {
-  "rev": 5149.4,
-  "margin": 0.067,
+  "rev": 5584.89,
+  "margin": 0.06535491298843844,
   "tax": 0.25,
-  "s2c": 1.507830652351831,
+  "s2c": 1.5285113347437336,
   "g1": 0.05480193791730548,
-  "wacc": 0.1261499814466037,
+  "wacc": 0.12563759188631726,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
   "roic_cap": 0.2,
-  "debt": 303.49,
-  "cash": 698.437,
-  "invest": 198.253,
-  "minority": 108.483,
+  "debt": 472.09,
+  "cash": 645.32,
+  "invest": 217.49,
+  "minority": 99.88,
   "shares_cr": 19.051013612409516,
-  "roll": 1.0946658969738434,
+  "roll": 1.0309444761432867,
   "mid_year": true
  }
 }

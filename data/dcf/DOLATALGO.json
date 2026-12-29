@@ -1,18 +1,20 @@
 {
  "symbol": "DOLATALGO",
  "latest_fy": "2026-03-31",
+ "base_date": "2026-03-31",
+ "base": "financial year",
  "status": "ok",
  "reliability": "indicative",
- "price": 62.87,
+ "price": 62.55,
  "fair_value": 56.2,
  "fair_low": 51.3,
- "fair_high": 62.3,
- "upside_pct": -10.7,
+ "fair_high": 62.4,
+ "upside_pct": -10.1,
  "flags": [
   "margin: very high EBIT margin (46%)",
   "growth gap: 2-year growth differs from 3-year CAGR (10.5%) by over 10 points",
   "growth path: first-year growth below terminal growth (path rises)",
-  "low return: ROIC 9.9% below WACC 14.5%"
+  "low return: ROIC 9.9% below WACC 14.4%"
  ],
  "assumptions": {
   "rf_pct": 7.2,
@@ -21,7 +23,7 @@
   "beta_used": 1.54,
   "beta_weeks": 156,
   "cost_of_equity_pct": 16.43,
-  "wacc_pct": 14.45,
+  "wacc_pct": 14.44,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -122,25 +124,25 @@
  "terminal": {
   "roic_pct": 16.9,
   "fcff_cr": 91.0,
-  "pv_share_of_ev_pct": 35.5
+  "pv_share_of_ev_pct": 35.6
  },
  "bridge_cr": {
-  "enterprise_value": 896.0,
+  "enterprise_value": 897.0,
   "debt": 284.0,
   "cash": 269.0,
   "investments": 0.0,
   "minority": 1.0,
-  "equity_value": 881.0,
+  "equity_value": 882.0,
   "shares_cr": 17.6,
-  "market_cap": 1107.0
+  "market_cap": 1101.0
  },
  "sensitivity": {
   "wacc_pct": [
-   12.45,
-   13.45,
-   14.45,
-   15.45,
-   16.45
+   12.44,
+   13.44,
+   14.44,
+   15.44,
+   16.44
   ],
   "terminal_growth_pct": [
    5.5,
@@ -151,18 +153,18 @@
   ],
   "fair_value": [
    [
-    67.5,
-    68.9,
-    70.5,
-    72.3,
-    74.5
+    67.6,
+    69.0,
+    70.6,
+    72.4,
+    74.6
    ],
    [
     60.6,
-    61.4,
-    62.3,
-    63.4,
-    64.6
+    61.5,
+    62.4,
+    63.5,
+    64.7
    ],
    [
     55.1,
@@ -176,7 +178,7 @@
     51.0,
     51.3,
     51.7,
-    52.0
+    52.1
    ],
    [
     47.0,
@@ -188,8 +190,8 @@
   ]
  },
  "reverse_dcf": {
-  "implied_first_year_growth_pct": 4.6,
-  "implied_ebit_margin_pct": 50.2,
+  "implied_first_year_growth_pct": 4.3,
+  "implied_ebit_margin_pct": 50.0,
   "implied_discount_rate_pct": 13.4,
   "implied_rate_note": "",
   "note": ""
@@ -200,7 +202,7 @@
   "tax": 0.25,
   "s2c": 0.5,
   "g1": -0.008715762916602254,
-  "wacc": 0.14452990054317935,
+  "wacc": 0.14442971367792212,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -210,7 +212,7 @@
   "invest": 0.0,
   "minority": 0.832,
   "shares_cr": 17.599999244168888,
-  "roll": 1.1218903971309642,
+  "roll": 1.1218722074671827,
   "mid_year": true
  }
 }

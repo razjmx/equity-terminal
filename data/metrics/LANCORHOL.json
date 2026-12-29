@@ -8,7 +8,8 @@
   "core EBIT missing or not positive"
  ],
  "flags": [
-  "core EBIT 104% below reported EBIT"
+  "core EBIT 104% below reported EBIT",
+  "P/B: 5% more shares now than at that balance sheet, and the money raised is not in the book value yet, so P/B looks too high"
  ],
  "equity_check": {
   "balance_sheet_cr": 239.3,
@@ -53,20 +54,28 @@
   "net_income_cagr_pct": null
  },
  "valuation": {
-  "pe_reported": 5.31,
-  "pe_core": 5.31,
-  "pe_used": 3.43,
-  "pe_fy": 5.31,
+  "pe_reported": 5.26,
+  "pe_core": 5.26,
+  "pe_used": 3.4,
+  "pe_fy": 5.26,
   "pe_basis": "ttm",
   "eps_ttm": 8.14,
   "eps_used": 8.14,
   "ttm_to": "2026-09-30",
-  "pb": 0.9,
-  "pb_fy": 0.9,
+  "fx": null,
+  "pb": 0.89,
+  "pb_fy": 0.89,
   "pb_to": "2026-03-31",
-  "ev_ebitda": 4.29,
+  "pb_note": "5% more shares now than at that balance sheet, and the money raised is not in the book value yet, so P/B looks too high",
+  "ev_ebitda": 117.88,
+  "ev_ebitda_fy": 4.27,
+  "ev_basis": "ttm",
+  "ebitda_cr": 2.7,
+  "ebitda_to": "2026-09-30",
+  "net_debt_cr": 105.3,
+  "net_debt_to": "2026-03-31",
   "fcf_yield_pct": -0.6,
-  "market_cap_cr": 214.8
+  "market_cap_cr": 213.0
  },
  "piotroski": {
   "score": 5,

@@ -1,17 +1,19 @@
 {
  "symbol": "NOVAAGRI",
  "latest_fy": "2026-03-31",
+ "base_date": "2026-03-31",
+ "base": "financial year",
  "status": "ok",
  "reliability": "indicative",
- "price": 20.4,
- "fair_value": 6.9,
- "fair_low": 5.8,
- "fair_high": 8.3,
- "upside_pct": -66.1,
+ "price": 20.49,
+ "fair_value": 6.7,
+ "fair_low": 5.6,
+ "fair_high": 8.0,
+ "upside_pct": -67.4,
  "flags": [
   "margin swing: latest core EBIT margin 8.4% vs 3-year average 12.9% (possible peak or trough)",
   "growth path: first-year growth below terminal growth (path rises)",
-  "low return: ROIC 5.8% below WACC 13.3%"
+  "low return: ROIC 5.8% below WACC 13.4%"
  ],
  "assumptions": {
   "rf_pct": 7.2,
@@ -20,7 +22,7 @@
   "beta_used": 1.33,
   "beta_weeks": 152,
   "cost_of_equity_pct": 15.15,
-  "wacc_pct": 13.34,
+  "wacc_pct": 13.39,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -119,9 +121,9 @@
   }
  ],
  "terminal": {
-  "roic_pct": 13.3,
+  "roic_pct": 13.4,
   "fcff_cr": 13.0,
-  "pv_share_of_ev_pct": 54.0
+  "pv_share_of_ev_pct": 53.9
  },
  "bridge_cr": {
   "enterprise_value": 106.0,
@@ -130,16 +132,16 @@
   "investments": 0.0,
   "minority": 0.0,
   "equity_value": 56.0,
-  "shares_cr": 9.002,
-  "market_cap": 184.0
+  "shares_cr": 9.252,
+  "market_cap": 190.0
  },
  "sensitivity": {
   "wacc_pct": [
-   11.34,
-   12.34,
-   13.34,
-   14.34,
-   15.34
+   11.39,
+   12.39,
+   13.39,
+   14.39,
+   15.39
   ],
   "terminal_growth_pct": [
    5.5,
@@ -150,45 +152,45 @@
   ],
   "fair_value": [
    [
-    10.3,
-    10.1,
-    10.0,
     9.9,
-    9.8
+    9.8,
+    9.7,
+    9.5,
+    9.4
    ],
    [
-    8.6,
-    8.5,
     8.3,
     8.2,
-    8.0
+    8.0,
+    7.9,
+    7.8
    ],
    [
-    7.2,
-    7.1,
-    6.9,
+    7.0,
     6.8,
-    6.6
+    6.7,
+    6.5,
+    6.4
    ],
    [
-    6.1,
-    5.9,
     5.8,
+    5.7,
     5.6,
-    5.5
+    5.4,
+    5.3
    ],
    [
-    5.1,
     4.9,
     4.8,
     4.6,
-    4.5
+    4.5,
+    4.3
    ]
   ]
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 14.0,
+  "implied_ebit_margin_pct": 14.3,
   "implied_discount_rate_pct": null,
   "implied_rate_note": "below 8.6%",
   "note": "growth outside -10% to 60%"
@@ -199,7 +201,7 @@
   "tax": 0.25,
   "s2c": 0.9252872953385469,
   "g1": 0.017902237518353514,
-  "wacc": 0.13343346181208926,
+  "wacc": 0.133872040273125,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -208,8 +210,8 @@
   "cash": 0.2723,
   "invest": 0.0,
   "minority": 0.0,
-  "shares_cr": 9.001981683257917,
-  "roll": 1.1125839403459905,
+  "shares_cr": 9.251981683257915,
+  "roll": 1.1125758868142173,
   "mid_year": true
  }
 }

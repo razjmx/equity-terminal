@@ -1,19 +1,21 @@
 {
  "symbol": "WSI",
  "latest_fy": "2026-03-31",
+ "base_date": "2026-03-31",
+ "base": "financial year",
  "status": "ok",
  "reliability": "low confidence",
- "price": 59.8,
- "fair_value": 9.4,
+ "price": 63.0,
+ "fair_value": 9.3,
  "fair_low": 9.1,
  "fair_high": 9.7,
- "upside_pct": -84.3,
+ "upside_pct": -85.2,
  "flags": [
   "growth clamped: 2-year -47.0% to -5%",
   "growth gap: 2-year growth differs from 3-year CAGR (4.7%) by over 10 points",
   "growth path: first-year growth below terminal growth (path rises)",
   "low return: ROIC 1.6% below WACC 14.8%",
-  "far from price: model value is 16% of the market price"
+  "far from price: model value is 15% of the market price"
  ],
  "assumptions": {
   "rf_pct": 7.2,
@@ -21,8 +23,8 @@
   "beta_raw": 1.69,
   "beta_used": 1.46,
   "beta_weeks": 156,
-  "cost_of_equity_pct": 15.97,
-  "wacc_pct": 14.76,
+  "cost_of_equity_pct": 15.98,
+  "wacc_pct": 14.82,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -123,25 +125,25 @@
  "terminal": {
   "roic_pct": 14.8,
   "fcff_cr": 3.0,
-  "pv_share_of_ev_pct": 35.7
+  "pv_share_of_ev_pct": 35.5
  },
  "bridge_cr": {
-  "enterprise_value": 30.0,
+  "enterprise_value": 29.0,
   "debt": 69.0,
   "cash": 102.0,
   "investments": 0.0,
   "minority": -0.0,
-  "equity_value": 64.0,
+  "equity_value": 63.0,
   "shares_cr": 7.59,
-  "market_cap": 454.0
+  "market_cap": 478.0
  },
  "sensitivity": {
   "wacc_pct": [
-   12.76,
-   13.76,
-   14.76,
-   15.76,
-   16.76
+   12.82,
+   13.82,
+   14.82,
+   15.82,
+   16.82
   ],
   "terminal_growth_pct": [
    5.5,
@@ -168,7 +170,7 @@
    [
     9.5,
     9.4,
-    9.4,
+    9.3,
     9.3,
     9.2
    ],
@@ -201,7 +203,7 @@
   "tax": 0.25,
   "s2c": 0.5,
   "g1": -0.05,
-  "wacc": 0.1476228692318156,
+  "wacc": 0.14820103859007575,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -210,8 +212,8 @@
   "cash": 102.02,
   "invest": 0.0,
   "minority": -0.46,
-  "shares_cr": 7.589531414722813,
-  "roll": 1.1185653526564365,
+  "shares_cr": 7.589531414722812,
+  "roll": 1.1185993404006638,
   "mid_year": true
  }
 }

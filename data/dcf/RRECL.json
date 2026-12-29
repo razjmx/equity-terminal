@@ -1,9 +1,11 @@
 {
  "symbol": "RRECL",
  "latest_fy": "2026-03-31",
+ "base_date": "2026-03-31",
+ "base": "financial year",
  "status": "not meaningful",
  "reliability": "not meaningful",
- "price": 110.03,
+ "price": 119.0,
  "fair_value": null,
  "fair_low": null,
  "fair_high": null,
@@ -13,8 +15,7 @@
   "growth clamped: 2-year 132.5% to 30%",
   "growth gap: 2-year growth differs from 3-year CAGR (100.4%) by over 10 points",
   "beta: defaulted to 1.0 (short price history)",
-  "wacc clamped: 9.0% to 9.0%",
-  "low return: ROIC 3.7% below WACC 9.0%",
+  "low return: ROIC 3.7% below WACC 9.1%",
   "not meaningful: negative equity value"
  ],
  "assumptions": {
@@ -24,7 +25,7 @@
   "beta_used": 1.0,
   "beta_weeks": 19,
   "cost_of_equity_pct": 13.2,
-  "wacc_pct": 9.0,
+  "wacc_pct": 9.07,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -123,27 +124,27 @@
   }
  ],
  "terminal": {
-  "roic_pct": 9.0,
-  "fcff_cr": 55.0,
-  "pv_share_of_ev_pct": 18809.5
+  "roic_pct": 9.1,
+  "fcff_cr": 56.0,
+  "pv_share_of_ev_pct": -17006.2
  },
  "bridge_cr": {
-  "enterprise_value": 5.0,
+  "enterprise_value": -6.0,
   "debt": 558.0,
   "cash": 27.0,
   "investments": 9.0,
   "minority": 17.0,
-  "equity_value": -534.0,
+  "equity_value": -544.0,
   "shares_cr": 2.631,
-  "market_cap": 289.0
+  "market_cap": 313.0
  },
  "sensitivity": {
   "wacc_pct": [
-   7.0,
-   8.0,
-   9.0,
-   10.0,
-   11.0
+   7.07,
+   8.07,
+   9.07,
+   10.07,
+   11.07
   ],
   "terminal_growth_pct": [
    5.5,
@@ -161,38 +162,38 @@
     null
    ],
    [
-    -148.2,
-    null,
+    -154.1,
+    -153.3,
     null,
     null,
     null
    ],
    [
-    -221.9,
-    -222.4,
-    -222.7,
-    null,
+    -226.3,
+    -226.8,
+    -227.2,
+    -227.6,
     null
    ],
    [
-    -276.1,
-    -277.4,
-    -278.7,
-    -280.0,
-    -281.3
+    -279.2,
+    -280.6,
+    -282.0,
+    -283.3,
+    -284.7
    ],
    [
-    -316.3,
-    -318.2,
-    -320.2,
-    -322.1,
-    -324.1
+    -318.6,
+    -320.6,
+    -322.6,
+    -324.6,
+    -326.6
    ]
   ]
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 24.4,
+  "implied_ebit_margin_pct": 24.6,
   "implied_discount_rate_pct": null,
   "implied_rate_note": "not meaningful",
   "note": "growth outside -10% to 60%"
@@ -203,7 +204,7 @@
   "tax": 0.25,
   "s2c": 0.5,
   "g1": 0.3,
-  "wacc": 0.09,
+  "wacc": 0.09069459257635717,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,

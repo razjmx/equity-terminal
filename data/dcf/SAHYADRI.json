@@ -1,25 +1,27 @@
 {
  "symbol": "SAHYADRI",
  "latest_fy": "2026-03-31",
+ "base_date": "2026-09-30",
+ "base": "last four quarters",
  "status": "ok",
  "reliability": "indicative",
- "price": 276.8,
- "fair_value": 212.6,
- "fair_low": 195.2,
- "fair_high": 233.5,
- "upside_pct": -23.2,
+ "price": 287.0,
+ "fair_value": 459.6,
+ "fair_low": 425.6,
+ "fair_high": 515.2,
+ "upside_pct": 60.1,
  "flags": [
-  "growth path: first-year growth below terminal growth (path rises)",
-  "low return: ROIC 7.3% below WACC 13.4%"
+  "margin swing: latest core EBIT margin 9.1% vs 3-year average 5.7% (possible peak or trough)",
+  "growth path: first-year growth below terminal growth (path rises)"
  ],
  "assumptions": {
   "rf_pct": 7.2,
   "erp_pct": 6.0,
   "beta_raw": 1.14,
-  "beta_used": 1.1,
+  "beta_used": 1.09,
   "beta_weeks": 156,
-  "cost_of_equity_pct": 13.78,
-  "wacc_pct": 13.42,
+  "cost_of_equity_pct": 13.77,
+  "wacc_pct": 13.44,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -27,118 +29,118 @@
   "growth_years": 2,
   "historic_growth_pct": 3.5,
   "first_year_growth_pct": 3.5,
-  "ebit_margin_pct": 5.4,
+  "ebit_margin_pct": 9.1,
   "margin_basis": "latest",
-  "sales_to_capital": 1.8,
-  "roic_now_pct": 7.3,
+  "sales_to_capital": 1.94,
+  "roic_now_pct": 13.3,
   "mid_year": true,
-  "roll_forward_years": 0.76,
-  "roll_factor": 1.103
+  "roll_forward_years": 0.25,
+  "roll_factor": 1.033
  },
  "projection_cr": [
   {
    "year": 1,
    "growth_pct": 3.5,
-   "revenue": 700.0,
-   "nopat": 28.0,
+   "revenue": 771.0,
+   "nopat": 53.0,
    "reinvestment": 13.0,
-   "fcff": 15.0
+   "fcff": 39.0
   },
   {
    "year": 2,
    "growth_pct": 3.5,
-   "revenue": 725.0,
-   "nopat": 29.0,
+   "revenue": 798.0,
+   "nopat": 55.0,
    "reinvestment": 14.0,
-   "fcff": 16.0
+   "fcff": 41.0
   },
   {
    "year": 3,
    "growth_pct": 3.5,
-   "revenue": 750.0,
-   "nopat": 30.0,
+   "revenue": 826.0,
+   "nopat": 57.0,
    "reinvestment": 14.0,
-   "fcff": 16.0
+   "fcff": 42.0
   },
   {
    "year": 4,
    "growth_pct": 3.9,
-   "revenue": 780.0,
-   "nopat": 32.0,
-   "reinvestment": 16.0,
-   "fcff": 15.0
+   "revenue": 858.0,
+   "nopat": 59.0,
+   "reinvestment": 17.0,
+   "fcff": 42.0
   },
   {
    "year": 5,
    "growth_pct": 4.4,
-   "revenue": 814.0,
-   "nopat": 33.0,
+   "revenue": 895.0,
+   "nopat": 61.0,
    "reinvestment": 19.0,
-   "fcff": 14.0
+   "fcff": 42.0
   },
   {
    "year": 6,
    "growth_pct": 4.8,
-   "revenue": 853.0,
-   "nopat": 35.0,
+   "revenue": 938.0,
+   "nopat": 64.0,
    "reinvestment": 22.0,
-   "fcff": 13.0
+   "fcff": 42.0
   },
   {
    "year": 7,
    "growth_pct": 5.2,
-   "revenue": 897.0,
-   "nopat": 36.0,
+   "revenue": 987.0,
+   "nopat": 68.0,
    "reinvestment": 25.0,
-   "fcff": 12.0
+   "fcff": 42.0
   },
   {
    "year": 8,
    "growth_pct": 5.6,
-   "revenue": 948.0,
-   "nopat": 38.0,
-   "reinvestment": 28.0,
-   "fcff": 10.0
+   "revenue": 1043.0,
+   "nopat": 71.0,
+   "reinvestment": 29.0,
+   "fcff": 43.0
   },
   {
    "year": 9,
    "growth_pct": 6.1,
-   "revenue": 1006.0,
-   "nopat": 41.0,
-   "reinvestment": 32.0,
-   "fcff": 9.0
+   "revenue": 1106.0,
+   "nopat": 76.0,
+   "reinvestment": 33.0,
+   "fcff": 43.0
   },
   {
    "year": 10,
    "growth_pct": 6.5,
-   "revenue": 1071.0,
-   "nopat": 43.0,
-   "reinvestment": 36.0,
-   "fcff": 7.0
+   "revenue": 1178.0,
+   "nopat": 81.0,
+   "reinvestment": 37.0,
+   "fcff": 44.0
   }
  ],
  "terminal": {
   "roic_pct": 13.4,
-  "fcff_cr": 24.0,
-  "pv_share_of_ev_pct": 57.3
+  "fcff_cr": 44.0,
+  "pv_share_of_ev_pct": 44.9
  },
  "bridge_cr": {
-  "enterprise_value": 182.0,
-  "debt": 17.0,
-  "cash": 46.0,
+  "enterprise_value": 430.0,
+  "debt": 15.0,
+  "cash": 72.0,
   "investments": 0.0,
   "minority": 0.0,
-  "equity_value": 211.0,
+  "equity_value": 487.0,
   "shares_cr": 1.095,
-  "market_cap": 303.0
+  "market_cap": 314.0
  },
  "sensitivity": {
   "wacc_pct": [
-   11.42,
-   12.42,
-   13.42,
-   14.42,
-   15.42
+   11.44,
+   12.44,
+   13.44,
+   14.44,
+   15.44
   ],
   "terminal_growth_pct": [
    5.5,
@@ -149,66 +151,66 @@
   ],
   "fair_value": [
    [
-    260.0,
-    259.4,
-    258.8,
-    258.2,
-    257.6
+    573.8,
+    583.5,
+    594.9,
+    608.5,
+    625.1
    ],
    [
-    235.2,
-    234.4,
-    233.5,
-    232.6,
-    231.7
+    506.2,
+    510.4,
+    515.2,
+    520.5,
+    526.6
    ],
    [
-    214.8,
-    213.7,
-    212.6,
-    211.5,
-    210.5
+    456.5,
+    458.0,
+    459.6,
+    461.2,
+    462.8
    ],
    [
-    197.6,
-    196.4,
-    195.2,
-    194.0,
-    192.8
+    423.4,
+    424.5,
+    425.6,
+    426.8,
+    427.9
    ],
    [
-    183.1,
-    181.8,
-    180.5,
-    179.2,
-    177.9
+    395.1,
+    395.9,
+    396.6,
+    397.4,
+    398.2
    ]
   ]
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 6.6,
-  "implied_discount_rate_pct": 10.8,
+  "implied_ebit_margin_pct": 6.1,
+  "implied_discount_rate_pct": 21.2,
   "implied_rate_note": "",
   "note": "growth outside -10% to 60%"
  },
  "model": {
-  "rev": 676.8,
-  "margin": 0.054000000000000006,
+  "rev": 744.56,
+  "margin": 0.09136939937681315,
   "tax": 0.25,
-  "s2c": 1.7970845171397467,
+  "s2c": 1.9432091032466854,
   "g1": 0.03501478201684072,
-  "wacc": 0.13416734977961073,
+  "wacc": 0.13440310942044117,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
   "roic_cap": 0.2,
-  "debt": 16.59,
-  "cash": 46.07,
+  "debt": 15.4,
+  "cash": 72.23,
   "invest": 0.0,
   "minority": 0.0,
-  "shares_cr": 1.0946299888561124,
-  "roll": 1.1025547059520082,
+  "shares_cr": 1.0946299888561122,
+  "roll": 1.0334129077154712,
   "mid_year": true
  }
 }

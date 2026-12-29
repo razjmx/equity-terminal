@@ -1,9 +1,11 @@
 {
  "symbol": "ARTNIRMAN",
  "latest_fy": "2025-03-31",
+ "base_date": "2025-03-31",
+ "base": "financial year",
  "status": "not meaningful",
  "reliability": "not meaningful",
- "price": 37.84,
+ "price": 37.66,
  "fair_value": null,
  "fair_low": null,
  "fair_high": null,
@@ -11,7 +13,7 @@
  "flags": [
   "margin swing: latest core EBIT margin 9.8% vs 3-year average 5.1% (possible peak or trough)",
   "growth gap: 2-year growth differs from 3-year CAGR (-9.3%) by over 10 points",
-  "low return: ROIC 3.6% below WACC 13.1%",
+  "low return: ROIC 3.6% below WACC 13.0%",
   "not meaningful: negative equity value"
  ],
  "assumptions": {
@@ -20,8 +22,8 @@
   "beta_raw": 1.26,
   "beta_used": 1.18,
   "beta_weeks": 156,
-  "cost_of_equity_pct": 14.26,
-  "wacc_pct": 13.06,
+  "cost_of_equity_pct": 14.25,
+  "wacc_pct": 13.04,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -120,9 +122,9 @@
   }
  ],
  "terminal": {
-  "roic_pct": 13.1,
+  "roic_pct": 13.0,
   "fcff_cr": 4.0,
-  "pv_share_of_ev_pct": -51.7
+  "pv_share_of_ev_pct": -51.8
  },
  "bridge_cr": {
   "enterprise_value": -34.0,
@@ -136,11 +138,11 @@
  },
  "sensitivity": {
   "wacc_pct": [
-   11.06,
-   12.06,
-   13.06,
-   14.06,
-   15.06
+   11.04,
+   12.04,
+   13.04,
+   14.04,
+   15.04
   ],
   "terminal_growth_pct": [
    5.5,
@@ -158,10 +160,10 @@
     -24.8
    ],
    [
-    -24.2,
-    -24.6,
-    -25.0,
-    -25.4,
+    -24.1,
+    -24.5,
+    -24.9,
+    -25.3,
     -25.8
    ],
    [
@@ -189,7 +191,7 @@
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 38.7,
+  "implied_ebit_margin_pct": 38.6,
   "implied_discount_rate_pct": null,
   "implied_rate_note": "not meaningful",
   "note": "growth outside -10% to 60%"
@@ -200,7 +202,7 @@
   "tax": 0.25,
   "s2c": 0.5,
   "g1": 0.17852755983195134,
-  "wacc": 0.13055853531840075,
+  "wacc": 0.1304182005385997,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -210,7 +212,7 @@
   "invest": 0.0,
   "minority": 0.0,
   "shares_cr": 2.495600000000001,
-  "roll": 1.221377838183061,
+  "roll": 1.221202000248322,
   "mid_year": true
  }
 }

@@ -1,17 +1,18 @@
 {
  "symbol": "JPL",
  "latest_fy": "2026-03-31",
+ "base_date": "2026-03-31",
+ "base": "financial year",
  "status": "ok",
- "reliability": "low confidence",
- "price": 1369.6,
- "fair_value": 333.6,
- "fair_low": 279.6,
- "fair_high": 399.5,
- "upside_pct": -75.6,
+ "reliability": "indicative",
+ "price": 1372.3,
+ "fair_value": 369.6,
+ "fair_low": 315.5,
+ "fair_high": 435.4,
+ "upside_pct": -73.1,
  "flags": [
   "beta: defaulted to 1.0 (short price history)",
-  "low return: ROIC 9.2% below WACC 12.8%",
-  "far from price: model value is 24% of the market price"
+  "low return: ROIC 10.1% below WACC 12.8%"
  ],
  "assumptions": {
   "rf_pct": 7.2,
@@ -31,7 +32,7 @@
   "ebit_margin_pct": 31.4,
   "margin_basis": "latest",
   "sales_to_capital": 0.5,
-  "roic_now_pct": 9.2,
+  "roic_now_pct": 10.1,
   "mid_year": true,
   "roll_forward_years": 0.76,
   "roll_factor": 1.098
@@ -120,18 +121,18 @@
  ],
  "terminal": {
   "roic_pct": 12.8,
-  "fcff_cr": 56414.0,
+  "fcff_cr": 56417.0,
   "pv_share_of_ev_pct": 89.8
  },
  "bridge_cr": {
-  "enterprise_value": 317999.0,
+  "enterprise_value": 317961.0,
   "debt": 84669.0,
-  "cash": 47524.0,
+  "cash": 77712.0,
   "investments": 4.0,
   "minority": 1099.0,
-  "equity_value": 279759.0,
+  "equity_value": 309910.0,
   "shares_cr": 920.903,
-  "market_cap": 1261269.0
+  "market_cap": 1263755.0
  },
  "sensitivity": {
   "wacc_pct": [
@@ -150,47 +151,47 @@
   ],
   "fair_value": [
    [
-    511.1,
-    524.8,
-    541.0,
+    546.9,
     560.6,
-    585.2
+    576.8,
+    596.5,
+    621.1
    ],
    [
-    393.0,
-    396.2,
-    399.5,
-    402.9,
-    406.3
+    429.0,
+    432.2,
+    435.4,
+    438.8,
+    442.3
    ],
    [
-    329.2,
-    331.4,
-    333.6,
-    336.0,
-    338.4
+    365.2,
+    367.4,
+    369.6,
+    371.9,
+    374.3
    ],
    [
-    276.7,
-    278.1,
-    279.6,
-    281.1,
-    282.6
+    312.7,
+    314.1,
+    315.5,
+    317.0,
+    318.6
    ],
    [
-    233.0,
-    233.8,
-    234.7,
-    235.5,
-    236.4
+    269.0,
+    269.8,
+    270.6,
+    271.5,
+    272.4
    ]
   ]
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
   "implied_ebit_margin_pct": null,
-  "implied_discount_rate_pct": null,
-  "implied_rate_note": "below 8.6%",
+  "implied_discount_rate_pct": 8.6,
+  "implied_rate_note": "",
   "note": "growth outside -10% to 60%; margin outside 0% to 60%"
  },
  "model": {
@@ -199,13 +200,13 @@
   "tax": 0.25,
   "s2c": 0.5,
   "g1": 0.15788898186863265,
-  "wacc": 0.12794251230250142,
+  "wacc": 0.12794999414326766,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
   "roic_cap": 0.2,
   "debt": 84668.6,
-  "cash": 47524.3,
+  "cash": 77712.3,
   "invest": 4.1,
   "minority": 1099.3,
   "shares_cr": 920.9030837914037,

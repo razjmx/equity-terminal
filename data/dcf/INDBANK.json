@@ -1,13 +1,15 @@
 {
  "symbol": "INDBANK",
  "latest_fy": "2026-03-31",
+ "base_date": "2026-03-31",
+ "base": "financial year",
  "status": "ok",
  "reliability": "indicative",
- "price": 26.99,
+ "price": 26.5,
  "fair_value": 27.1,
  "fair_low": 26.7,
  "fair_high": 27.7,
- "upside_pct": 0.6,
+ "upside_pct": 2.4,
  "flags": [
   "margin swing: latest core EBIT margin 20.1% vs 3-year average 27.7% (possible peak or trough)",
   "growth path: first-year growth below terminal growth (path rises)"
@@ -15,11 +17,11 @@
  "assumptions": {
   "rf_pct": 7.2,
   "erp_pct": 6.0,
-  "beta_raw": 1.41,
+  "beta_raw": 1.4,
   "beta_used": 1.27,
   "beta_weeks": 156,
-  "cost_of_equity_pct": 14.83,
-  "wacc_pct": 14.83,
+  "cost_of_equity_pct": 14.82,
+  "wacc_pct": 14.82,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -130,15 +132,15 @@
   "minority": 0.0,
   "equity_value": 109.0,
   "shares_cr": 4.438,
-  "market_cap": 120.0
+  "market_cap": 118.0
  },
  "sensitivity": {
   "wacc_pct": [
-   12.83,
-   13.83,
-   14.83,
-   15.83,
-   16.83
+   12.82,
+   13.82,
+   14.82,
+   15.82,
+   16.82
   ],
   "terminal_growth_pct": [
    5.5,
@@ -186,9 +188,9 @@
   ]
  },
  "reverse_dcf": {
-  "implied_first_year_growth_pct": -2.1,
-  "implied_ebit_margin_pct": 19.6,
-  "implied_discount_rate_pct": 15.1,
+  "implied_first_year_growth_pct": -4.4,
+  "implied_ebit_margin_pct": 17.9,
+  "implied_discount_rate_pct": 16.3,
   "implied_rate_note": "",
   "note": ""
  },
@@ -198,7 +200,7 @@
   "tax": 0.25,
   "s2c": 1.508906519270325,
   "g1": -0.014240649094885538,
-  "wacc": 0.14828772711833207,
+  "wacc": 0.1482260844576891,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -207,8 +209,8 @@
   "cash": 86.149,
   "invest": 0.0,
   "minority": 0.0,
-  "shares_cr": 4.437820188087773,
-  "roll": 1.1102178817546062,
+  "shares_cr": 4.437820188087772,
+  "roll": 1.1101728148291685,
   "mid_year": true
  }
 }

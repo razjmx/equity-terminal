@@ -1,16 +1,18 @@
 {
  "symbol": "SOMICONVEY",
  "latest_fy": "2026-03-31",
+ "base_date": "2026-03-31",
+ "base": "financial year",
  "status": "ok",
  "reliability": "indicative",
- "price": 68.6,
- "fair_value": 47.9,
+ "price": 68.0,
+ "fair_value": 48.0,
  "fair_low": 43.1,
  "fair_high": 53.8,
- "upside_pct": -30.1,
+ "upside_pct": -29.5,
  "flags": [
   "growth path: first-year growth below terminal growth (path rises)",
-  "low return: ROIC 8.1% below WACC 12.0%"
+  "low return: ROIC 8.1% below WACC 11.9%"
  ],
  "assumptions": {
   "rf_pct": 7.2,
@@ -19,7 +21,7 @@
   "beta_used": 0.93,
   "beta_weeks": 156,
   "cost_of_equity_pct": 12.8,
-  "wacc_pct": 11.96,
+  "wacc_pct": 11.95,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -118,7 +120,7 @@
   }
  ],
  "terminal": {
-  "roic_pct": 12.0,
+  "roic_pct": 11.9,
   "fcff_cr": 5.0,
   "pv_share_of_ev_pct": 43.9
  },
@@ -134,11 +136,11 @@
  },
  "sensitivity": {
   "wacc_pct": [
-   9.96,
-   10.96,
-   11.96,
-   12.96,
-   13.96
+   9.95,
+   10.95,
+   11.95,
+   12.95,
+   13.95
   ],
   "terminal_growth_pct": [
    5.5,
@@ -151,23 +153,23 @@
    [
     60.7,
     60.8,
-    60.9,
     61.0,
-    61.1
+    61.1,
+    61.2
    ],
    [
-    53.7,
-    53.7,
+    53.8,
+    53.8,
     53.8,
     53.8,
     53.8
    ],
    [
+    48.1,
     48.0,
     48.0,
     47.9,
-    47.9,
-    47.8
+    47.9
    ],
    [
     43.3,
@@ -178,7 +180,7 @@
    ],
    [
     39.3,
-    39.1,
+    39.2,
     39.0,
     38.9,
     38.7
@@ -187,7 +189,7 @@
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 13.1,
+  "implied_ebit_margin_pct": 13.0,
   "implied_discount_rate_pct": 9.1,
   "implied_rate_note": "",
   "note": "growth outside -10% to 60%"
@@ -198,7 +200,7 @@
   "tax": 0.25,
   "s2c": 1.0798533288679357,
   "g1": -0.006951383875503092,
-  "wacc": 0.11956735182519301,
+  "wacc": 0.11949117559126987,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -207,8 +209,8 @@
   "cash": 1.8959,
   "invest": 0.0,
   "minority": 0.0,
-  "shares_cr": 1.2159367753960857,
-  "roll": 1.095353479073157,
+  "shares_cr": 1.2159367753960855,
+  "roll": 1.0953430403483408,
   "mid_year": true
  }
 }

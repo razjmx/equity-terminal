@@ -1,18 +1,20 @@
 {
  "symbol": "KJMCFIN",
  "latest_fy": "2026-03-31",
+ "base_date": "2026-03-31",
+ "base": "financial year",
  "status": "ok",
  "reliability": "low confidence",
- "price": 69.0,
- "fair_value": 332.5,
- "fair_low": 304.6,
- "fair_high": 375.3,
- "upside_pct": 381.9,
+ "price": 68.0,
+ "fair_value": 333.1,
+ "fair_low": 305.0,
+ "fair_high": 376.3,
+ "upside_pct": 389.9,
  "flags": [
   "margin: very high EBIT margin (52%)",
   "growth gap: 2-year growth differs from 3-year CAGR (31.1%) by over 10 points",
   "beta: defaulted to 1.0 (short price history)",
-  "far from price: model value is 482% of the market price"
+  "far from price: model value is 490% of the market price"
  ],
  "assumptions": {
   "rf_pct": 7.2,
@@ -21,7 +23,7 @@
   "beta_used": 1.0,
   "beta_weeks": 19,
   "cost_of_equity_pct": 13.2,
-  "wacc_pct": 11.35,
+  "wacc_pct": 11.33,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -136,11 +138,11 @@
  },
  "sensitivity": {
   "wacc_pct": [
-   9.35,
-   10.35,
-   11.35,
-   12.35,
-   13.35
+   9.33,
+   10.33,
+   11.33,
+   12.33,
+   13.33
   ],
   "terminal_growth_pct": [
    5.5,
@@ -151,39 +153,39 @@
   ],
   "fair_value": [
    [
-    396.5,
-    418.7,
-    448.7,
-    491.2,
+    397.7,
+    420.2,
+    450.6,
+    493.9,
     null
    ],
    [
-    348.4,
-    360.3,
-    375.3,
-    394.6,
-    420.5
+    349.2,
+    361.2,
+    376.3,
+    395.9,
+    422.2
    ],
    [
-    317.1,
-    324.1,
-    332.5,
-    342.7,
-    355.5
+    317.6,
+    324.7,
+    333.1,
+    343.5,
+    356.5
    ],
    [
-    295.2,
-    299.5,
-    304.6,
-    310.5,
-    317.6
+    295.6,
+    299.9,
+    305.0,
+    311.0,
+    318.2
    ],
    [
-    279.1,
-    281.9,
-    285.1,
-    288.7,
-    292.9
+    279.3,
+    282.2,
+    285.4,
+    289.1,
+    293.3
    ]
   ]
  },
@@ -200,7 +202,7 @@
   "tax": 0.25,
   "s2c": 0.5,
   "g1": 0.18487203444241795,
-  "wacc": 0.11346151256276943,
+  "wacc": 0.1132680628005137,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -209,7 +211,7 @@
   "cash": 98.2867,
   "invest": 0.9337,
   "minority": 2.1115,
-  "shares_cr": 0.4785739610194903,
+  "shares_cr": 0.47857396101949035,
   "roll": 1.0982892939986477,
   "mid_year": true
  }

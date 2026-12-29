@@ -7,11 +7,14 @@
  "dcf_reasons": [
   "core EBIT missing or not positive"
  ],
- "flags": [],
+ "flags": [
+  "equity check mismatch (ratio 0.20); figures NOT changed",
+  "EPS in the filings implies 0.16x today's share count; not used for P/E"
+ ],
  "equity_check": {
   "balance_sheet_cr": 251.2,
-  "implied_cr": 323.8,
-  "ratio": 0.78,
+  "implied_cr": 1273.6,
+  "ratio": 0.2,
   "used": "balance_sheet"
  },
  "core_ebit_margin_pct": -7.4,
@@ -56,15 +59,23 @@
   "pe_used": null,
   "pe_fy": null,
   "pe_basis": "ttm",
-  "eps_ttm": -10.49,
-  "eps_used": -10.49,
+  "eps_ttm": -1.65,
+  "eps_used": -1.65,
   "ttm_to": "2026-09-30",
-  "pb": 8.63,
-  "pb_fy": 6.86,
+  "fx": null,
+  "pb": 1.7,
+  "pb_fy": 26.99,
   "pb_to": "2026-09-30",
-  "ev_ebitda": -68.32,
-  "fcf_yield_pct": 0.8,
-  "market_cap_cr": 1723.8
+  "pb_note": "includes Rs 3,782 crore raised from new shares after that balance sheet",
+  "ev_ebitda": null,
+  "ev_ebitda_fy": -251.3,
+  "ev_basis": "ttm",
+  "ebitda_cr": -43.6,
+  "ebitda_to": "2026-09-30",
+  "net_debt_cr": -273.8,
+  "net_debt_to": "2026-09-30",
+  "fcf_yield_pct": 0.2,
+  "market_cap_cr": 6779.4
  },
  "piotroski": {
   "score": 6,
