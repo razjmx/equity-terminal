@@ -7,7 +7,9 @@
  "dcf_reasons": [
   "core EBIT missing or not positive"
  ],
- "flags": [],
+ "flags": [
+  "P/E 4970 not meaningful, shown blank"
+ ],
  "equity_check": {
   "balance_sheet_cr": 322.2,
   "implied_cr": 416.9,
@@ -55,14 +57,16 @@
   "pe_core": null,
   "pe_used": null,
   "pe_fy": null,
-  "pe_basis": "fy",
-  "eps_ttm": null,
-  "eps_used": null,
-  "ttm_to": null,
-  "pb": 5.35,
-  "ev_ebitda": 76.63,
+  "pe_basis": "ttm",
+  "eps_ttm": 0.5,
+  "eps_used": 0.5,
+  "ttm_to": "2026-09-30",
+  "pb": 5.19,
+  "pb_fy": 5.35,
+  "pb_to": "2026-09-30",
+  "ev_ebitda": 76.65,
   "fcf_yield_pct": -0.1,
-  "market_cap_cr": 1722.4
+  "market_cap_cr": 1723.0
  },
  "piotroski": {
   "score": 8,

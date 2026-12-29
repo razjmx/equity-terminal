@@ -5,7 +5,9 @@
  "profit_basis": "reported",
  "dcf_eligible": true,
  "dcf_reasons": [],
- "flags": [],
+ "flags": [
+  "P/E 184 not meaningful, shown blank"
+ ],
  "equity_check": {
   "balance_sheet_cr": 138.9,
   "implied_cr": 135.9,
@@ -51,13 +53,15 @@
  "valuation": {
   "pe_reported": 34.21,
   "pe_core": 34.21,
-  "pe_used": 34.21,
+  "pe_used": null,
   "pe_fy": 34.21,
-  "pe_basis": "fy",
-  "eps_ttm": null,
-  "eps_used": null,
-  "ttm_to": null,
-  "pb": 5.19,
+  "pe_basis": "ttm",
+  "eps_ttm": 0.87,
+  "eps_used": 0.87,
+  "ttm_to": "2026-09-30",
+  "pb": 5.11,
+  "pb_fy": 5.19,
+  "pb_to": "2026-09-30",
   "ev_ebitda": 27.79,
   "fcf_yield_pct": -26.7,
   "market_cap_cr": 720.2
