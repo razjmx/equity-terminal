@@ -1,6 +1,7 @@
 """Categorised multi-year ratios per stock -> data/ratios/SYM.json (+ data/ratios_check.txt, ratios_errors.txt).
 Reads data/fundamentals/SYM.json (Yahoo statements) and data/metrics/SYM.json (type, snapshot, valuation)."""
 import json, os, glob, datetime, traceback
+import ttm_eps
 
 FUND, MET, OUT = "data/fundamentals", "data/metrics", "data/ratios"
 MAXY = 4
@@ -224,6 +225,12 @@ def build(sym, f, m):
         if rows:
             sections.append({"id": sid, "title": title, "years": years, "rows": rows})
     # growth
+    fx = ((m or {}).get("valuation") or {}).get("fx")
+    if fx:                                  # yearly accounts in dollars (Infosys): the filings give revenue and profit in rupees, the rest is left in dollars' growth out
+        ry = {y[:4]: x for y, x in ttm_eps.rupee_years(sym).items()}
+        for y, raw in zip(years, raws):
+            raw["rev"], raw["ni"] = ry.get(y, (None, None))
+            for z in ("ebitda", "ebit", "eps", "ta"): raw[z] = None
     grow = []
     for key, label in (("rev", "Revenue"), ("ebitda", "EBITDA"), ("ebit", "EBIT"), ("ni", "Net profit"), ("eps", "EPS"), ("ta", "Total assets")):
         if typ == "financial" and key in ("ebitda", "ebit"):
@@ -239,6 +246,7 @@ def build(sym, f, m):
     v = (m or {}).get("valuation") or {}
     snap = (m or {}).get("snapshot_cr") or {}
     mcap = v.get("market_cap_cr")
+    if fx: snap = {a: (b * fx if isinstance(b, (int, float)) else b) for a, b in snap.items()}
     last = yrs[-1]
     rawrev = g(last[1], REV)
     k = (snap.get("rev") / rawrev) if (rawrev and snap.get("rev")) else None  # raw -> crore scale
