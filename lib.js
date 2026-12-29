@@ -35,12 +35,12 @@
     // path (optional): {g:[growth per year], m:[EBIT margin per year]} overrides the default growth fade and flat margin.
     const g = path && path.g ? path.g : growthPath(g1, gT, m.n, m.hold_years);
     const mg = t => path && path.m && path.m[t - 1] != null ? path.m[t - 1] : m.margin;
-    let rev = m.rev, pv = 0, lastNopat = 0; const rows = [];
+    let rev = m.rev, pv = 0, lastNopat = 0, ic = m.rev / m.s2c; const rows = [];
     for (let t = 1; t <= m.n; t++) {
       const prev = rev; rev = prev * (1 + g[t - 1]);
       const ebit = rev * mg(t);
       const nopat = ebit * (1 - m.tax);
-      const reinv = (rev - prev) / m.s2c;
+      const reinv = Math.max((rev - prev) / m.s2c, 0); ic += reinv;
       const fcff = nopat - reinv;
       const pvt = fcff / Math.pow(1 + wacc, t - (m.mid_year ? 0.5 : 0));
       pv += pvt; lastNopat = nopat;
@@ -49,8 +49,8 @@
     const mT = mg(m.n);
     const revT = rev * (1 + gT);
     const nopatT = revT * mT * (1 - m.tax);
-    let roic = m.roic_cap;
-    if (m.roic_now != null) roic = Math.min(m.roic_cap, Math.max(m.roic_now, wacc));
+    // return on new capital after the last year: the model's own return in that year, between WACC and the cap (same as compute_dcf.py)
+    const roic = Math.min(m.roic_cap, Math.max(ic > 0 ? lastNopat / ic : wacc, wacc));
     if (wacc <= gT + 0.001) return null;
     const reinvRate = Math.min(0.95, Math.max(0, gT / roic));
     const fcffT = nopatT * (1 - reinvRate);
