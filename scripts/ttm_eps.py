@@ -4,7 +4,7 @@ ttm(sym) -> {"eps", "core", "exc", "to", "own"} or None when four quarters in a 
   eps  = reported, sum of four quarters
   core = the same without exceptional items after 25% tax, only when the filings show them
   own  = profit of the four quarters, Rs lakh (owners' share when filed)"""
-import datetime as dt, json, math, os, re
+import csv, datetime as dt, json, math, os, re
 
 D = "data"; TAX = 0.25; MAX_AGE = 200        # days: results are due within 45 to 60 days of a quarter's end
 _C = None
@@ -88,12 +88,14 @@ def quarters(sym):
             o = M.setdefault(x["d"], {"d": x["d"]}); e = _nz(x.get("eps"))
             if e is not None and not (e == 0 and x.get("pat")) and o.get(k) is None: o[k] = e
             for z in ("pat", "own", "exc"):
+                if z == "own" and x.get("ytd") and x.get("pat") and x.get("own") and abs(x["own"] / x["pat"] - 1) > .25: continue     # worked out from a half year whose owners' share was misfiled
                 if o.get(z) is None and _nz(x.get(z)) is not None: o[z] = x[z]
     Q = sorted((x for x in M.values() if x.get("a") is not None or x.get("b") is not None), key=lambda x: x["d"])
     if not Q: return []
     im = lambda x, e: math.log(x["pat"] / e) if e and x.get("pat") and x["pat"] / e > 0 else None
     apart = lambda y: y.get("a") is not None and y.get("b") is not None and abs(y["a"] - y["b"]) > max(.05 * abs(y["b"]), .03)
-    for x in Q: x["eps"] = x["b"] if x.get("b") is not None else x["a"]
+    # basic EPS (NSE's summary) where it is there, so that every quarter is on one basis; the full results file gives diluted EPS
+    for x in Q: x["eps"] = x["b"] if x.get("a") is None or apart(x) else x["a"]
     for i, x in enumerate(Q):
         if not apart(x): continue
         nb = [im(Q[j], Q[j]["eps"]) for j in (i - 1, i + 1, i - 2, i + 2) if 0 <= j < len(Q) and not apart(Q[j])]; nb = [v for v in nb if v is not None][:2]; A, B = im(x, x["a"]), im(x, x["b"])
@@ -123,6 +125,83 @@ def ttm_yahoo(sym, shares, today=None):
     if ((today or dt.date.today()) - _d(L[-1][0])).days > MAX_AGE: return None
     n = sum(x for _, x in L); u = sum(_nz(x) or 0 for x in (R.get("Total Unusual Items Excluding Goodwill") or R.get("Total Unusual Items") or [])[-4:])
     return {"eps": round(n / shares, 3), "core": round((n - u * (1 - TAX)) / shares, 3), "exc": round(u / 1e5, 1), "to": L[-1][0], "own": n / 1e5}
+
+
+def ttm_ebitda(sym, today=None):
+    """EBITDA of the last four quarters in Rs crore, before other income and exceptional items -> (value, last quarter, source) or None.
+    From the filings; Yahoo's operating income plus depreciation where the filings are missing. Lenders have none."""
+    today = today or dt.date.today()
+    def run(L):
+        L = sorted(L)[-4:]
+        ok = len(L) == 4 and all(v is not None for _, v in L) and all(80 <= (_d(b[0]) - _d(a[0])).days <= 100 for a, b in zip(L, L[1:])) and (today - _d(L[-1][0])).days <= MAX_AGE
+        return (sum(v for _, v in L), L[-1][0]) if ok else None
+    x = _js(f"{D}/nsefin_x/{sym.replace('&', '_')}.json") or {}
+    if x.get("unit") == "lakh" and not any(q.get("kind") == "bank" for q in x.get("q", [])[-4:]):
+        r = run([(q["d"], _nz(q.get("ebitda"))) for q in x.get("q", [])])
+        if r: return round(r[0] / 100, 1), r[1], "filings"
+    t = (_js(f"{D}/statements/{sym}.json") or {}).get("quarterly_income")
+    if t:
+        R = {r[0]: r[1] for r in t.get("rows", [])}; o, p = R.get("Operating Income"), R.get("Reconciled Depreciation")
+        if o and p:
+            r = run([(d, a + b if _nz(a) is not None and _nz(b) is not None else None) for d, a, b in zip(t["dates"], o, p)])
+            if r: return round(r[0] / 1e7, 1), r[1], "yahoo"
+    return None
+
+
+_R = None
+def raised(sym, after):
+    """money or assets that came in for new shares after a balance sheet, from data/capital_raises.csv -> (added to equity, of which cash), Rs crore"""
+    global _R
+    if _R is None:
+        try: _R = list(csv.DictReader(open(f"{D}/capital_raises.csv", encoding="utf-8")))
+        except Exception: _R = []
+    L = [r for r in _R if r["symbol"].strip() == sym and r["date"].strip() > after]
+    return sum(float(r["equity_cr"] or 0) for r in L), sum(float(r["cash_cr"] or 0) for r in L)
+
+
+def raise_rows(sym):
+    raised(sym, "9999"); return [r for r in _R if r["symbol"].strip() == sym]
+
+
+def ttm_sales(sym, today=None):
+    """revenue and operating profit (EBITDA less depreciation, before other income and one-offs) of the last four quarters from the filings, Rs crore
+    -> {"rev", "ebit", "to", "q_rev", "q_ebit"} (q_ = the last quarter alone) or None"""
+    x = _js(f"{D}/nsefin_x/{sym.replace('&', '_')}.json") or {}
+    L = sorted(x.get("q", []), key=lambda q: q["d"])[-4:]
+    if x.get("unit") != "lakh" or len(L) < 4 or any(q.get("kind") == "bank" or _nz(q.get("rev")) is None or _nz(q.get("ebitda")) is None or _nz(q.get("dep")) is None for q in L): return None
+    if any(not 80 <= (_d(b["d"]) - _d(a["d"])).days <= 100 for a, b in zip(L, L[1:])) or ((today or dt.date.today()) - _d(L[-1]["d"])).days > MAX_AGE: return None
+    e = [q["ebitda"] - q["dep"] for q in L]
+    return {"rev": sum(q["rev"] for q in L) / 100, "ebit": sum(e) / 100, "to": L[-1]["d"], "q_rev": L[-1]["rev"] / 100, "q_ebit": e[-1] / 100}
+
+
+def rupee_years(sym):
+    """{financial year end: (revenue, owners' profit)} in Rs crore, each year added up from its four filed quarters. For a company whose yearly accounts reach us in dollars"""
+    n = sym.replace("&", "_"); M = {}
+    for k in ("nsefin_h", "nsefin_x"):
+        f = _js(f"{D}/{k}/{n}.json") or {}
+        if f.get("unit") == "lakh":
+            for q in f.get("q", []): M[q["d"]] = q
+    out = {}
+    for y in {int(d[:4]) for d in M if d[5:7] == "03"}:
+        L = [M.get(d) for d in (f"{y-1}-06-30", f"{y-1}-09-30", f"{y-1}-12-31", f"{y}-03-31")]
+        if all(q and _nz(q.get("rev")) is not None and _nz(q.get("pat")) is not None for q in L):
+            out[f"{y}-03-31"] = (sum(q["rev"] for q in L) / 100, sum(q.get("own") or q["pat"] for q in L) / 100)
+    return out
+
+
+def net_debt(sym, scale=1.0):
+    """newest balance sheet: debt (leases included) + minority interest - cash and short-term investments, Rs crore -> (value, date) or None"""
+    s = _js(f"{D}/statements/{sym}.json") or {}; best = None
+    for k in ("annual_balance", "quarterly_balance"):
+        t = s.get(k)
+        if not t: continue
+        R = {r[0]: r[1] for r in t.get("rows", [])}; g = lambda n, i: _nz((R.get(n) or [None] * 99)[i])
+        for i, d in enumerate(t["dates"]):
+            c = g("Cash Cash Equivalents And Short Term Investments", i); c = g("Cash And Cash Equivalents", i) if c is None else c; b = g("Total Debt", i)
+            if c is None or (best and d <= best[1]): continue
+            if b is None and any(g(n, i) for n in ("Long Term Debt", "Current Debt", "Net Debt")): continue
+            best = (round(((b or 0) + (g("Minority Interest", i) or 0) - c) / 1e7 * scale, 1), d)      # no debt line at all = no debt
+    return (round(best[0] - raised(sym, best[1])[1], 1), best[1]) if best else None
 
 
 def ttm(sym, today=None):
