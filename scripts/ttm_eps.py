@@ -111,6 +111,20 @@ def quarters(sym):
     return fix(Q, (_C.get(sym) or {}).get("a"), _filed(xf, hf))
 
 
+def ttm_yahoo(sym, shares, today=None):
+    """second source, for companies whose filings we do not have (MCX and others that file at BSE only): Yahoo's last four quarters of net profit over today's
+    share count. Same keys as ttm(), or None."""
+    t = (_js(f"{D}/statements/{sym}.json") or {}).get("quarterly_income")
+    if not t or not shares: return None
+    R = {r[0]: r[1] for r in t.get("rows", [])}; v = R.get("Net Income Common Stockholders") or R.get("Net Income")
+    if not v: return None
+    L = list(zip(t["dates"], v))[-4:]
+    if len(L) < 4 or any(_nz(x) is None for _, x in L) or any(not 80 <= (_d(b[0]) - _d(a[0])).days <= 100 for a, b in zip(L, L[1:])): return None
+    if ((today or dt.date.today()) - _d(L[-1][0])).days > MAX_AGE: return None
+    n = sum(x for _, x in L); u = sum(_nz(x) or 0 for x in (R.get("Total Unusual Items Excluding Goodwill") or R.get("Total Unusual Items") or [])[-4:])
+    return {"eps": round(n / shares, 3), "core": round((n - u * (1 - TAX)) / shares, 3), "exc": round(u / 1e5, 1), "to": L[-1][0], "own": n / 1e5}
+
+
 def ttm(sym, today=None):
     q = quarters(sym)[-4:]
     if len(q) < 4 or any(not 80 <= (_d(b["d"]) - _d(a["d"])).days <= 100 for a, b in zip(q, q[1:])): return None
