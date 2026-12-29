@@ -155,6 +155,39 @@ def parse(xml_bytes, want_end=None, annual=False):
     return out
 
 
+MONEY = ("rev", "oth", "inc", "exp", "fin", "dep", "cogs", "emp", "oexp", "exc", "pbt", "tax", "pat", "own", "nii", "opx", "prov", "ebitda")
+
+
+def _near(a, b): return a is not None and b is not None and abs(a - b) <= max(0.01 * abs(b), 1)
+
+
+def parse_from_ytd(xml_bytes, want_end, stored, total):
+    """for a file that gives only the half year, nine months or full year: the quarter = that figure less the quarters before it.
+    stored = {date: quarter} already read for this company; total = NSE's own summary of the quarter. Kept only when income and profit both equal that summary
+    within 1%. A line missing in any of the quarters is left out, never guessed. EPS is NSE's summary figure, because a split in between would spoil a subtraction."""
+    root = ET.fromstring(xml_bytes); ctx = contexts(root); e = _date(want_end)
+    if not e or not total: return None
+    for cid, (st, en, dim) in ctx.items():
+        if dim or not st or not en or abs((en - e).days) > 3: continue
+        n = round((en - st).days / 91.3)
+        if n not in (2, 3, 4) or abs((en - st).days - n * 91.3) > 6: continue
+        y = _build(root, {cid}, e, False)
+        if not y: continue
+        prev = []
+        for i in range(1, n):
+            m = e.month - 3 * i; yr = e.year + (m - 1) // 12; m = (m - 1) % 12 + 1
+            prev.append(next((q for d, q in stored.items() if d[:7] == f"{yr}-{m:02d}"), None))
+        if None in prev or any(q.get("kind") != y.get("kind") for q in prev): continue
+        o = {"d": want_end, "kind": y["kind"]}
+        for k in MONEY:
+            if k in y and all(q.get(k) is not None for q in prev): o[k] = round(y[k] - sum(q[k] for q in prev), 2)
+        if not (_near(o.get("inc"), total.get("inc")) and _near(o.get("pat"), total.get("pat"))): continue
+        if total.get("eps") is not None: o["eps"] = total["eps"]
+        o["ytd"] = 1                      # worked out, not filed as a quarter
+        return o
+    return None
+
+
 def parse_by_total(xml_bytes, want_end, total):
     """last resort for a file whose periods are written wrongly: try every period in it and keep the one whose profit AND income equal NSE's own summary of the
     same results (total = {"inc", "pbt", "pat"} in Rs lakh, within 1%). A file typed in lakh or crore instead of rupees is scaled the same way. None if nothing fits."""
