@@ -42,6 +42,18 @@ def ret(c, n):
     return c.iloc[-1] / c.iloc[-1 - n] - 1 if len(c) > n else None
 
 
+def back(c, months):
+    """return since the last close on or before the same date so many months ago (1 year = the same date last year, not 252 trading days, which is about 54 weeks in India)"""
+    if len(c) < 2: return None
+    b = c[c.index <= c.index[-1] - pd.DateOffset(months=months)]
+    return c.iloc[-1] / b.iloc[-1] - 1 if len(b) else None
+
+
+def year(c):
+    """closes of the last 52 weeks"""
+    return c[c.index > c.index[-1] - pd.DateOffset(years=1)]
+
+
 def weekly(c):
     return c.resample("W-FRI").last().dropna()
 
@@ -88,19 +100,19 @@ def analyse(sym, d, mc, mw, mkt_last):
     prev = c[c.index < pd.Timestamp(year=c.index[-1].year, month=1, day=1)]
     if len(prev):
         ytd = last / prev.iloc[-1] - 1
-    r756 = ret(c, 756)
-    returns = {"1m": pct(ret(c, 21)), "3m": pct(ret(c, 63)), "6m": pct(ret(c, 126)),
-               "1y": pct(ret(c, 252)),
-               "3y_cagr": pct((1 + r756) ** (1 / 3) - 1) if r756 is not None and r756 > -1 else None,
+    r3y = back(c, 36)
+    returns = {"1m": pct(back(c, 1)), "3m": pct(back(c, 3)), "6m": pct(back(c, 6)),
+               "1y": pct(back(c, 12)),
+               "3y_cagr": pct((1 + r3y) ** (1 / 3) - 1) if r3y is not None and r3y > -1 else None,
                "ytd": pct(ytd)}
     rel = {}
-    for k, nn in (("3m", 63), ("6m", 126), ("1y", 252)):
-        a = ret(c, nn)
-        b = ret(mc, nn) if mc is not None else None
+    for k, nn in (("3m", 3), ("6m", 6), ("1y", 12)):
+        a = back(c, nn)
+        b = back(mc[mc.index <= c.index[-1]], nn) if mc is not None else None
         rel[k] = pct(a - b) if a is not None and b is not None else None
 
     # 52-week range
-    w = c.tail(252)
+    w = year(c)
     hi, lo = w.max(), w.min()
     rng = {"high_52w": num(hi), "low_52w": num(lo), "pct_from_high": pct(last / hi - 1),
            "pct_above_low": pct(last / lo - 1),
@@ -178,11 +190,11 @@ def market_summary(d):
     if d is None:
         return None
     c = d["Close"]
-    w = c.tail(252)
+    w = year(c)
     r = c.pct_change().dropna().tail(252)
     return {"as_of": str(c.index[-1].date()), "level": num(c.iloc[-1]),
-            "returns_pct": {"1m": pct(ret(c, 21)), "3m": pct(ret(c, 63)),
-                            "6m": pct(ret(c, 126)), "1y": pct(ret(c, 252))},
+            "returns_pct": {"1m": pct(back(c, 1)), "3m": pct(back(c, 3)),
+                            "6m": pct(back(c, 6)), "1y": pct(back(c, 12))},
             "volatility_1y_pct": pct(r.std() * math.sqrt(TD)),
             "max_drawdown_1y_pct": pct(mdd(w)),
             "pct_from_52w_high": pct(c.iloc[-1] / w.max() - 1)}
