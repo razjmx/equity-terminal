@@ -148,7 +148,9 @@ def main():
     ind = pd.Series({s: industry.get(s, "") for s in cols})
     ind = ind[ind != ""]
     icols = list(ind.index)
-    R5, R21, R63, R252 = (C / C.shift(k) - 1 for k in (5, 21, 63, 252))
+    R5, R21, R63 = (C / C.shift(k) - 1 for k in (5, 21, 63))
+    _y = C[C.index <= C.index[-1] - pd.DateOffset(years=1)]                  # the same date last year, not 252 trading days
+    R252 = C.tail(1) / _y.ffill(limit=5).iloc[-1] - 1 if len(_y) else C.tail(1) * np.nan
     sma50 = C.rolling(50, min_periods=50).mean()
     inplay = ((C > sma50) & (R21 >= INPLAY_RET)).astype(int)
     validp = (sma50.notna() & R21.notna()).astype(int)
