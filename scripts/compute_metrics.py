@@ -12,6 +12,7 @@ CR = 1e7
 MATERIAL = 0.15   # a one-off counts only if larger than this share of profit
 RECUR = 0.40      # prior-year item at least this share of current = recurring
 SWITCH = 0.05     # ratios use core profit only if it differs from reported by more than this
+EV_MAX = 200      # EV/EBITDA above this is treated as not meaningful
 PE_MAX = 150      # P/E above this is treated as not meaningful
 EQUITY_OVERRIDE = {"HDFCBANK"}   # verified against Screener: use book value x shares
 
@@ -144,6 +145,24 @@ def latest_equity(sym, fy_end, fy_eq, implied):
     return None, None, f"balance sheet of {d} not used for P/B: equity is {x / fy_eq:.2f}x the year-end figure" if fy_eq else None
 
 
+def new_shares(sym, info, since):
+    """share of new shares since a balance sheet: today's count (without trust shares) against paid-up capital / face value on that day. None when it is under 2% or unclear"""
+    s = ttm_eps._js(f"data/statements/{sym}.json") or {}
+    def cap(k, d=None):
+        t = s.get(k) or {}; R = {r[0]: r[1] for r in t.get("rows", [])}; i = (t.get("dates") or []).index(d) if d in (t.get("dates") or []) else -1
+        g = lambda n: (R.get(n) or [None])[i]
+        return g("Capital Stock"), g("Ordinary Shares Number")
+    a, b = cap("annual_balance"), cap("quarterly_balance", since)
+    if not a[0] or not a[1] or not b[0] or not info.get("marketCap") or not info.get("currentPrice"): return None
+    face = min((1, 2, 4, 5, 8, 10), key=lambda v: abs(math.log(a[0] / a[1] / v)))
+    if abs(a[0] / a[1] / face - 1) > .02: return None                 # face value not clear, so no claim
+    n = info["marketCap"] / info["currentPrice"] - (info.get("trust_shares") or 0)
+    for x in ((ttm_eps._C or {}).get(sym) or {}).get("a", []):       # a split or bonus after that balance sheet is not new money
+        if x["d"] > since and (x.get("f") or 0) > 0: n /= x["f"]
+    m = n / (b[0] / face) - 1
+    return m if .02 < m < .6 else None
+
+
 def load_overrides():
     out = {}
     if os.path.exists("data/overrides.csv"):
@@ -212,6 +231,12 @@ def build(sym, ovr):
             return None
         return (a / b) ** (1 / n) - 1
 
+    rev_g, ni_g, g_years = cagr("rev"), cagr("ni"), n
+    if currency_bad:                                                  # yearly accounts in dollars (Infosys): growth from the rupee figures in the filings
+        ry = ttm_eps.rupee_years(sym); k = sorted(ry)[-(n + 1):]
+        if len(k) >= 2 and k[-1] == ys[0] and int(k[-1][:4]) - int(k[0][:4]) == len(k) - 1:
+            f = lambda i: (ry[k[-1]][i] / ry[k[0]][i]) ** (1 / (len(k) - 1)) - 1 if ry[k[0]][i] > 0 and ry[k[-1]][i] > 0 else None
+            rev_g, ni_g, g_years = f(0), f(1), len(k) - 1
     capital = L["ta"] - L["cl"] if L["ta"] is not None and L["cl"] is not None else None
     ev = (mcap + L["debt"] - L["cash"]
           if None not in (mcap, L["debt"], L["cash"]) else None)
@@ -263,16 +288,39 @@ def build(sym, ovr):
     if pe_used is not None and pe_used > PE_MAX:
         flags.append(f"P/E {round(pe_used)} not meaningful, shown blank")
         pe_used = None
+    evx = div(ev, L["ebitda"])
+    # EV/EBITDA: today's market cap, the newest balance sheet and the last four quarters. EBITDA is before other income, because the cash that earns it is taken off EV.
+    ev_fy, ev_basis, eb, nd, fx = evx, "fy", None, None, 1.0
+    if standard:
+        if currency_bad:                                   # Infosys: balance sheet in dollars. Yahoo's rupee book value gives the rate
+            k = eq_check["ratio"] and L["eq"] and eq_check["implied_cr"] / cr(L["eq"]) if cr(L["eq"]) else None
+            fx = k if k and 60 < k < 130 else None
+        try: eb, nd = ttm_eps.ttm_ebitda(sym), ttm_eps.net_debt(sym, fx) if fx else None
+        except Exception as e: flags.append(f"four-quarter EBITDA failed: {type(e).__name__}")
+        if mcap and nd and eb:
+            v = mcap / CR + nd[0]; ev_basis = "ttm"; evx = v / eb[0] if eb[0] > 0 and v > 0 else None
+        elif mcap and nd and L["ebitda"] and not currency_bad:
+            v = mcap / CR + nd[0]; evx = v / (L["ebitda"] / CR) if L["ebitda"] > 0 and v > 0 else None
+        if evx is not None and evx > EV_MAX: evx = None
     pb_fy = div(mcap, L["eq"]); pb, pb_to = pb_fy, ys[0]
     if eq_check["used"] == "balance_sheet" and not currency_bad:
         e2, d2, why = latest_equity(sym, ys[0], L["eq"], (bvps * shares) if bvps and shares else None)
         if why: flags.append(why)
         if d2: pb, pb_to = (div(mcap, e2) if e2 > 0 else None), d2
+    # shares sold after that balance sheet: today's market cap counts them, so the money they brought in has to be in the book value too
+    pb_note = None
+    if pb is not None and not currency_bad and mcap:
+        add = ttm_eps.raised(sym, pb_to)[0]
+        if add: pb = mcap / (mcap / pb + add * CR); pb_note = f"includes Rs {add:,.0f} crore raised from new shares after that balance sheet"
+        else:
+            more = new_shares(sym, info, pb_to)
+            if more and not any(r["date"] > pb_to for r in ttm_eps.raise_rows(sym)): pb_note = f"{more:.0%} more shares now than at that balance sheet, and the money raised is not in the book value yet, so P/B looks too high"; flags.append("P/B: " + pb_note)
     if pb is not None and pb <= 0: pb = None          # negative book value: P/B has no meaning
-    evx = div(ev, L["ebitda"])
     fy = div(L["fcf"], mcap)
     if currency_bad:
-        pe_rep = pe_core = pb = pb_fy = evx = fy = None      # the yearly accounts are in another currency (Infosys: dollars)
+        pe_rep = pe_core = pb = pb_fy = fy = None
+        if ev_basis == "fy": evx = None
+             # the yearly accounts are in another currency (Infosys: dollars)
         if not tt: pe_used = None                             # EPS in the filings is in rupees, so that P/E stands
         if bvps and bvps > 0 and price and 0.1 < price / bvps < 60: pb, pb_to = price / bvps, None
 
@@ -334,13 +382,14 @@ def build(sym, ovr):
         "core_ebit_margin_pct": pct(div(core_ebit, L["rev"])),
         "snapshot_cr": snap, "ratios": ratios, "ratios_reported": reported,
         "dupont": dupont,
-        "growth": {"years_used": n,
-                   "revenue_cagr_pct": pct(cagr("rev")),
-                   "net_income_cagr_pct": pct(cagr("ni"))},
+        "growth": {"years_used": g_years,
+                   "revenue_cagr_pct": pct(rev_g),
+                   "net_income_cagr_pct": pct(ni_g)},
         "valuation": {"pe_reported": rnd(pe_rep), "pe_core": rnd(pe_core),
                       "pe_used": rnd(pe_used), "pe_fy": rnd(pe_fy), "pe_basis": pe_basis,
                       "eps_ttm": rnd(tt["eps"]) if tt else None, "eps_used": rnd(tt["used"]) if tt else None,
-                      "ttm_to": tt["to"] if tt else None, "pb": rnd(pb), "pb_fy": rnd(pb_fy), "pb_to": pb_to, "ev_ebitda": rnd(evx),
+                      "ttm_to": tt["to"] if tt else None, "fx": round(fx, 3) if fx and fx != 1.0 else None, "pb": rnd(pb), "pb_fy": rnd(pb_fy), "pb_to": pb_to, "pb_note": pb_note, "ev_ebitda": rnd(evx), "ev_ebitda_fy": rnd(ev_fy), "ev_basis": ev_basis,
+                      "ebitda_cr": eb[0] if eb else cr(L["ebitda"]), "ebitda_to": eb[1] if eb else ys[0], "net_debt_cr": nd[0] if nd else None, "net_debt_to": nd[1] if nd else None,
                       "fcf_yield_pct": pct(fy), "market_cap_cr": cr(mcap)},
         "piotroski": piotroski(L, P) if standard and P else None,
         "altman_z2": altman(L) if standard else None,
