@@ -14,7 +14,8 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 BUDGET = float(os.environ.get("XBRL_BUDGET_MIN", "140")) * 60
 WORKERS = int(os.environ.get("XBRL_WORKERS", "3"))
 KEEP = 8
-TRY = 2          # raise this when the reader is improved: files that could not be read are then downloaded once more
+TRY = 3          # raise this when the reader is improved: files that could not be read are then downloaded once more
+LATER = []       # unread files, tried again at the end when the quarters before them are in
 BAD = []         # why each unread file failed -> data/probe/xbrl_bad.txt
 T0 = time.time()
 LOG = []; LOCK = threading.RLock(); LOCAL = threading.local()
@@ -135,9 +136,7 @@ def main():
                 if q: stats["by_total"] = stats.get("by_total", 0) + 1
             except Exception as e: log(f"second reading failed {n} {d}: {type(e).__name__} {str(e)[:100]}")
         if q is None:
-            try: why = parse_xbrl.diagnose(b)
-            except Exception as e: why = [f"{type(e).__name__} {str(e)[:150]}; starts {b[:80]!r}"]
-            with LOCK: BAD.append(f"{n} {d} {url[-60:]}\n  " + "\n  ".join(why))
+            with LOCK: LATER.append((d, n, url, at, b))
         with LOCK:
             s = store[n]; s.setdefault("src", {}); s.setdefault("bad", {})
             if q is None:
@@ -159,6 +158,19 @@ def main():
 
     with ThreadPoolExecutor(WORKERS) as ex:
         list(ex.map(work, todo))
+    # files with no figures for the quarter itself, only for the half year, nine months or year: oldest first, so that a quarter worked out here can serve the next
+    for d, n, url, at, b in sorted(LATER, key=lambda x: (x[0], x[1])):
+        s = store[n]; q = None
+        try:
+            z = json.load(open(f"data/nsefin/{n}.json")); t = next((x for x in z["q"] if x["d"] == d), None)
+            if t and z.get("unit") == "lakh" and z.get("basis") == meta[n][0]: q = parse_xbrl.parse_from_ytd(b, d, {x["d"]: x for x in s.get("q", [])}, t)
+        except Exception as e: log(f"year-to-date reading failed {n} {d}: {type(e).__name__} {str(e)[:100]}")
+        if q:
+            s["q"] = [x for x in s.get("q", []) if x["d"] != d] + [q]; s["bad"].pop(d, None)
+            stats["from_ytd"] = stats.get("from_ytd", 0) + 1; stats["parse_fail"] -= 1; continue
+        try: why = parse_xbrl.diagnose(b)
+        except Exception as e: why = [f"{type(e).__name__} {str(e)[:150]}; starts {b[:80]!r}"]
+        BAD.append(f"{n} {d} {url[-60:]}\n  " + "\n  ".join(why))
     flush()
     full = sum(1 for s in store.values() if len(s.get("q", [])) >= 5)
     log(f"XBRL results: {stats}; stocks with 5+ quarters stored: {full} of {len(store)}; {(time.time()-T0)/60:.0f} min")
