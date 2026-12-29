@@ -6,6 +6,8 @@ from collections import Counter
 
 import pandas as pd
 
+import ttm_eps
+
 # ---------- ASSUMPTIONS: edit these lines, then re-run the workflow ----------
 RF = 0.072            # risk-free rate: 10-year G-sec
 ERP = 0.06           # equity risk premium (placeholder: replace with house number)
@@ -210,6 +212,30 @@ def implied_rate(p, gT, g1, price):
     return solve(fn, lo, hi), ""
 
 
+def newest(sym, M, B):
+    """The newest balance sheet (September, when it is out) laid over the year-end one, and the last four quarters' sales and margin.
+    -> (balance, date, revenue, margin, note). Everything is then on one date, the same as the share count. Falls back to the last financial year."""
+    fy, V = M["latest_fy"], M.get("valuation") or {}
+    t = ttm_eps.ttm_sales(sym); d = V.get("pb_to")
+    if not t or not d or d <= fy or abs((pd.Timestamp(d) - pd.Timestamp(t["to"])).days) > 5: return B, fy, None, None, None
+    try: q = json.load(open(f"data/statements/{sym}.json"))["quarterly_balance"]; i = q["dates"].index(d)
+    except Exception: return B, fy, None, None, None
+    N = {r[0]: r[1][i] for r in q["rows"] if r[1][i] is not None}
+    if g(N, "Stockholders Equity", "Common Stock Equity") is None or g(N, "Cash Cash Equivalents And Short Term Investments", "Cash And Cash Equivalents") is None: return B, fy, None, None, None
+    fr = M["snapshot_cr"].get("rev")
+    if not fr or not 0.5 < t["rev"] / fr < 3: return B, fy, None, None, None
+    out = {k: v for k, v in B.items() if k in ("Investmentin Financial Assets", "Other Short Term Investments", "Long Term Equity Investment")} if "Investmentin Financial Assets" not in N and "Long Term Equity Investment" not in N else {}
+    out.update(N)
+    if "Total Debt" not in N and any(k in N for k in ("Long Term Debt", "Current Debt")): return B, fy, None, None, None
+    rev, ebit, note = t["rev"], t["ebit"], None
+    gw = lambda b: (g(b, "Goodwill And Other Intangible Assets") or ((g(b, "Goodwill") or 0) + (g(b, "Other Intangible Assets") or 0)))
+    # a company bought during the year is in the balance sheet and the share count in full, but only in part of the four quarters: the last quarter x 4 is used
+    if B.get("Total Assets") and gw(N) - gw(B) > 0.15 * B["Total Assets"] and 4 * t["q_rev"] > 1.05 * rev:
+        rev, ebit = 4 * t["q_rev"], 4 * t["q_ebit"]
+        note = "acquisition: bought a business since March, so sales and margin are the last quarter x 4. The growth rate includes bought growth; set your own"
+    return out, d, rev, ebit / rev, note
+
+
 def reliability(status, ratio, tv_share, flags):
     if status != "ok":
         return "not meaningful"
@@ -234,10 +260,13 @@ def run(sym, M, mkt, inp):
     mcap = mcap_raw / CR
     rev = M["snapshot_cr"].get("rev")
     margin_latest = M.get("core_ebit_margin_pct")
+    B0, rev0 = B, rev
+    B, base_date, rev_t, mar_t, acq = newest(sym, M, B)
+    if rev_t: rev, margin_latest = rev_t, mar_t * 100
     if not rev or margin_latest is None:
         return None, "no revenue or core margin"
 
-    flags = []
+    flags = [acq] if acq else []
     gT = inp.get("terminal_growth_pct", TERMINAL_G * 100) / 100
     if "terminal_growth_pct" in inp:
         flags.append("terminal growth: set by dcf_inputs.csv")
@@ -265,6 +294,8 @@ def run(sym, M, mkt, inp):
     debt = (g(B, "Total Debt") or 0.0) / CR
     cash = (g(B, "Cash Cash Equivalents And Short Term Investments",
               "Cash And Cash Equivalents") or 0.0) / CR
+    add_eq, add_cash = ttm_eps.raised(sym, base_date)            # shares sold after that date: their money belongs to the holders of today's shares
+    cash += add_cash
     # non-operating investments not already inside the cash line
     fa = g(B, "Investmentin Financial Assets") or 0.0
     osti = g(B, "Other Short Term Investments") or 0.0
@@ -281,6 +312,9 @@ def run(sym, M, mkt, inp):
     else:
         s2c = 1.5
         flags.append("invested capital: not positive, sales-to-capital set to 1.5")
+    if acq:                                   # the price paid for the business (goodwill) is spent: growth from here needs the capital the company needed before the purchase
+        c0 = sum(g(B0, k) or 0.0 for k in ("Total Debt", "Minority Interest")) + (g(B0, "Stockholders Equity", "Common Stock Equity") or 0.0) - (g(B0, "Cash Cash Equivalents And Short Term Investments", "Cash And Cash Equivalents") or 0.0) - max((g(B0, "Investmentin Financial Assets") or 0.0) - (g(B0, "Other Short Term Investments") or 0.0), 0.0) - max(g(B0, "Long Term Equity Investment") or 0.0, 0.0)
+        if c0 > 0: s2c = min(max(rev0 * CR / c0, 0.5), 4.0)
     if invest > 0.25 * mcap:
         flags.append(f"investments large: Rs {invest:,.0f} cr is {invest / mcap * 100:.0f}% "
                      f"of market cap, verify")
@@ -336,12 +370,13 @@ def run(sym, M, mkt, inp):
     if ROLL_FORWARD:
         try:
             asof = mkt.index[-1] if mkt is not None else pd.Timestamp.today()
-            elapsed = min(max((asof - pd.Timestamp(M["latest_fy"])).days / 365.0, 0.0), 1.5)
+            elapsed = min(max((asof - pd.Timestamp(base_date)).days / 365.0, 0.0), 1.5)
             roll = (1 + ke) ** elapsed
         except Exception:
             elapsed, roll = 0.0, 1.0
 
     roic_now = rev * margin * (1 - TAX) / ic0 if ic0 and ic0 > 0 else None
+    if acq: roic_now = margin * (1 - TAX) * s2c             # the same capital base as the growth above
     if roic_now is not None and roic_now < wacc - 0.01:
         flags.append(f"low return: ROIC {roic_now * 100:.1f}% below WACC {wacc * 100:.1f}%")
 
@@ -378,7 +413,7 @@ def run(sym, M, mkt, inp):
     path = growth_path(g1, gT)
 
     return {
-        "symbol": sym, "latest_fy": M["latest_fy"], "status": status, "reliability": rel,
+        "symbol": sym, "latest_fy": M["latest_fy"], "base_date": base_date, "base": "quarter x 4" if acq else "last four quarters" if rev_t else "financial year", "status": status, "reliability": rel,
         "price": num(price),
         "fair_value": num(fair, 1) if status == "ok" else None,
         "fair_low": fair_low if status == "ok" else None,
