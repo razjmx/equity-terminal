@@ -280,7 +280,7 @@ def build(sym, ovr):
         try: tt = ttm_eps.ttm_yahoo(sym, mcap / price)
         except Exception: tt = None
     if tt and price:
-        one = abs(tt["core"] - tt["eps"]) > MATERIAL * abs(tt["eps"])
+        one = tt.get("cont") or abs(tt["core"] - tt["eps"]) > MATERIAL * abs(tt["eps"])
         e = tt["core"] if one else tt["eps"]
         tt["used"], pe_basis = e, "ttm_core" if one else "ttm"
         pe_used = price / e if e > 0 else None
