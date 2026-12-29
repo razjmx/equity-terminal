@@ -89,6 +89,52 @@ def late_share_count(sym, info):
     return f if abs(f - 1) > 0.15 and abs(r / f - 1) <= 0.05 else None
 
 
+FACES = (1, 2, 4, 5, 8, 10)
+
+
+def share_count(sym, info):
+    """Share counts that Yahoo has wrong, checked against the balance sheets (data/statements). -> (right count, note) or None.
+    1. shares held by the company's own employee or merger trust are left out (Tech Mahindra, Eternal, M&M). The exchange counts them in the market cap.
+    2. market cap on another count than the one Yahoo itself gives (India Cements): the one that equals paid-up capital / face value is right.
+    3. new shares since the last count: from the balance sheet, or from data/capital_raises.csv until Yahoo has them."""
+    try: S = json.load(open(f"data/statements/{sym}.json"))
+    except Exception: return None
+    mc, px, so = info.get("marketCap"), info.get("currentPrice"), info.get("sharesOutstanding")
+    if not mc or not px or not so: return None
+    def last(k):
+        t = S.get(k) or {}; D = t.get("dates") or []
+        if not D: return None
+        R = {r[0]: r[1] for r in t.get("rows", [])}; g = lambda n: (R.get(n) or [None])[-1]
+        f = 1.0
+        for a in (ACT.get(sym) or {}).get("a", []):
+            if a.get("d", "") > D[-1] and (a.get("f") or 0) > 0: f *= float(a["f"])
+        return {"d": D[-1], "f": f, "iss": g("Share Issued"), "ord": g("Ordinary Shares Number"), "tr": g("Treasury Shares Number"), "cap": g("Capital Stock")}
+    a, q = last("annual_balance"), last("quarterly_balance"); n = mc / px; note = []
+    held = info.get("trust_shares") or 0
+    fits = lambda cap, sh: any(abs(cap / sh / v - 1) < .01 for v in FACES)
+    new = q if q and q["cap"] and (not a or q["d"] >= a["d"]) else a
+    if not held and new and new["cap"] and abs(n / so - 1) > .15 and fits(new["cap"] * new["f"], so) and not fits(new["cap"] * new["f"], n):
+        n = so; note.append("market cap was on another share count")
+    if not held and a and q and a["ord"] and q["ord"] and a["cap"] and q["cap"] and q["d"] > a["d"]:
+        up = q["ord"] / a["ord"]
+        if up > 1.015 and abs(q["cap"] / a["cap"] / up - 1) < .01 and abs(n / (a["ord"] * a["f"]) - 1) < .01: n = q["ord"] * q["f"]; note.append(f"new shares in the balance sheet of {q['d']}")
+    for r in ttm_eps.raise_rows(sym):
+        w = float(r.get("shares_after_cr") or 0) * CR
+        d = r["date"].strip()
+        if w and new and d > new["d"]:
+            for x in (ACT.get(sym) or {}).get("a", []):
+                if x.get("d", "") > d and (x.get("f") or 0) > 0: w *= float(x["f"])
+            if .1 < (n - held) / w < .985: n = w + held; note.append(f"new shares of {d}")
+    if not held and a and a["tr"] and a["iss"] and a["ord"] and abs((a["ord"] + a["tr"]) / a["iss"] - 1) < .003:
+        t = q["tr"] * q["f"] if q and q["tr"] else a["tr"] * a["f"]
+        if .003 < t / n < .15 and so < a["iss"] * a["f"] * .997 or .003 < t / n < .15 and q and q["ord"] and abs(so / (q["ord"] * q["f"]) - 1) < .003 and abs(q["ord"] / a["iss"] - 1) > .003:
+            n += t; info["trust_shares"] = round(t); note.append(f"{t / CR:.2f} crore shares held by the company's trust added")
+    return (n, "; ".join(note)) if note else None
+
+
+CR = 1e7
+
+
 def main():
     updated = skipped = errors = 0
     notes = []
@@ -133,6 +179,7 @@ def main():
                     notes.append(f"{sym}: {why}")
                     if isinstance(info.get("sharesOutstanding"), (int, float)):
                         info["sharesOutstanding"] = round(info["sharesOutstanding"] * fac)
+                    if isinstance(info.get("trust_shares"), (int, float)): info["trust_shares"] = round(info["trust_shares"] * fac)
                     for k in ("bookValue", "fiftyTwoWeekHigh", "fiftyTwoWeekLow"):
                         if isinstance(info.get(k), (int, float)):
                             info[k] = round(info[k] / fac, 4)
@@ -150,6 +197,10 @@ def main():
                 info["sharesOutstanding"] = round(info["sharesOutstanding"] * g)
                 if isinstance(info.get("marketCap"), (int, float)): info["marketCap"] *= g
                 notes.append(f"{sym}: Yahoo's share count is from before a split or bonus; share count and market cap x{g:g}")
+            sc = share_count(sym, info)
+            if sc:
+                info["sharesOutstanding"] = round(sc[0]); info["marketCap"] = sc[0] * info["currentPrice"]
+                notes.append(f"{sym}: share count {sc[0] / CR:,.2f} crore: {sc[1]}")
             if json.dumps(info, sort_keys=True) != before:
                 with open(fp, "w") as f:
                     json.dump(d, f)
@@ -164,7 +215,7 @@ def main():
         f.write(f"Run (UTC): {now:%Y-%m-%d %H:%M}\n")
         f.write(f"Updated: {updated} | skipped: {skipped} | errors: {errors}\n")
         f.write(f"TCS synced to: {tcs}\n")
-        for n in notes[:50]:
+        for n in notes[:150]:
             f.write(n + "\n")
     print("price sync done", updated, skipped, errors)
 
