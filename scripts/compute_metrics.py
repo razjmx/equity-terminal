@@ -127,6 +127,23 @@ def core_profit(L, P):
     return core, notes
 
 
+def latest_equity(sym, fy_end, fy_eq, implied):
+    """Owners' equity of the newest balance sheet after the financial year (companies publish one for September), for the P/B.
+    -> (equity in rupees, date, None) or (None, None, reason). It is used when it is close to Yahoo's book value x shares, or when it is a believable step
+    from the year-end figure; otherwise (another currency, standalone instead of consolidated) the year-end figure stays."""
+    try: t = json.load(open(f"data/statements/{sym}.json"))["quarterly_balance"]
+    except Exception: return None, None, None
+    rows = {r[0]: r[1] for r in (t or {}).get("rows", [])}
+    v = rows.get("Common Stock Equity") or rows.get("Stockholders Equity") or []
+    new = [(d, x) for d, x in zip((t or {}).get("dates", []), v) if x is not None and d > fy_end]
+    if not new: return None, None, None
+    d, x = new[-1]
+    if x <= 0: return x, d, None
+    if implied and implied > 0 and 0.8 < x / implied < 1.25: return x, d, None
+    if fy_eq and fy_eq > 0 and 0.6 < x / fy_eq < 1.7: return x, d, None
+    return None, None, f"balance sheet of {d} not used for P/B: equity is {x / fy_eq:.2f}x the year-end figure" if fy_eq else None
+
+
 def load_overrides():
     out = {}
     if os.path.exists("data/overrides.csv"):
@@ -232,22 +249,32 @@ def build(sym, ovr):
         y_pe = info.get("trailingPE")          # when the share counts disagree, Yahoo's own P/E says which side is right
         agrees = y_pe and tt["eps"] > 0 and 0.75 < price / tt["eps"] / y_pe < 1.33
         if n_sh and info.get("sharesOutstanding") and not 0.6 < n_sh / info["sharesOutstanding"] < 1.67 and not agrees:
-            flags.append(f"EPS of the last four quarters implies {n_sh / info['sharesOutstanding']:.2f}x today's share count; P/E uses the financial year")
+            flags.append(f"EPS in the filings implies {n_sh / info['sharesOutstanding']:.2f}x today's share count; not used for P/E")
             tt = None
-        else:
-            one = abs(tt["core"] - tt["eps"]) > MATERIAL * abs(tt["eps"])
-            e = tt["core"] if one else tt["eps"]
-            tt["used"], pe_basis = e, "ttm_core" if one else "ttm"
-            pe_used = price / e if e > 0 else None
+    if not tt and price and mcap and not currency_bad:
+        try: tt = ttm_eps.ttm_yahoo(sym, mcap / price)
+        except Exception: tt = None
+    if tt and price:
+        one = abs(tt["core"] - tt["eps"]) > MATERIAL * abs(tt["eps"])
+        e = tt["core"] if one else tt["eps"]
+        tt["used"], pe_basis = e, "ttm_core" if one else "ttm"
+        pe_used = price / e if e > 0 else None
     else: tt = None
     if pe_used is not None and pe_used > PE_MAX:
         flags.append(f"P/E {round(pe_used)} not meaningful, shown blank")
         pe_used = None
-    pb = div(mcap, L["eq"])
+    pb_fy = div(mcap, L["eq"]); pb, pb_to = pb_fy, ys[0]
+    if eq_check["used"] == "balance_sheet" and not currency_bad:
+        e2, d2, why = latest_equity(sym, ys[0], L["eq"], (bvps * shares) if bvps and shares else None)
+        if why: flags.append(why)
+        if d2: pb, pb_to = (div(mcap, e2) if e2 > 0 else None), d2
+    if pb is not None and pb <= 0: pb = None          # negative book value: P/B has no meaning
     evx = div(ev, L["ebitda"])
     fy = div(L["fcf"], mcap)
     if currency_bad:
-        pe_rep = pe_core = pe_used = pb = evx = fy = None
+        pe_rep = pe_core = pb = pb_fy = evx = fy = None      # the yearly accounts are in another currency (Infosys: dollars)
+        if not tt: pe_used = None                             # EPS in the filings is in rupees, so that P/E stands
+        if bvps and bvps > 0 and price and 0.1 < price / bvps < 60: pb, pb_to = price / bvps, None
 
     ratios = {
         "roe_pct": pct(div(prof, L["eq"])),
@@ -313,7 +340,7 @@ def build(sym, ovr):
         "valuation": {"pe_reported": rnd(pe_rep), "pe_core": rnd(pe_core),
                       "pe_used": rnd(pe_used), "pe_fy": rnd(pe_fy), "pe_basis": pe_basis,
                       "eps_ttm": rnd(tt["eps"]) if tt else None, "eps_used": rnd(tt["used"]) if tt else None,
-                      "ttm_to": tt["to"] if tt else None, "pb": rnd(pb), "ev_ebitda": rnd(evx),
+                      "ttm_to": tt["to"] if tt else None, "pb": rnd(pb), "pb_fy": rnd(pb_fy), "pb_to": pb_to, "ev_ebitda": rnd(evx),
                       "fcf_yield_pct": pct(fy), "market_cap_cr": cr(mcap)},
         "piotroski": piotroski(L, P) if standard and P else None,
         "altman_z2": altman(L) if standard else None,
