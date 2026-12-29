@@ -616,7 +616,7 @@ function epsQuarters(sym){return _epsQ[sym]||(_epsQ[sym]=(async()=>{
   const bs=(nf&&nf.basis)||(xf&&xf.basis),M=new Map(),put=(f,k)=>{if(f&&f.q&&f.unit==='lakh'&&(!f.basis||!bs||f.basis===bs))f.q.forEach(x=>{const o=M.get(x.d)||{d:x.d};if(x.eps!=null&&!(x.eps===0&&x.pat)&&o[k]==null)o[k]=x.eps;['pat','own'].forEach(z=>{if(z==='own'&&x.ytd&&x.pat&&x.own&&Math.abs(x.own/x.pat-1)>.25)return;if(o[z]==null&&x[z]!=null)o[z]=x[z]});M.set(x.d,o)})};
   put(xf,'b');put(hf,'b');put(nf,'a');
   const Q=[...M.values()].filter(x=>x.a!=null||x.b!=null).sort((a,b)=>a.d<b.d?-1:1),im=(x,e)=>{const v=x.pat/e;return e&&x.pat&&v>0?Math.log(v):null};
-  Q.forEach(x=>{x.eps=x.a==null||(x.b!=null&&Math.abs(x.a-x.b)>Math.max(.05*Math.abs(x.b),.03))?x.b:x.a});   // basic EPS (NSE's summary) where it is there, so every quarter is on one basis; the full results file gives diluted
+  Q.forEach(x=>{x.eps=x.a==null||(x.b!=null&&(Math.abs(x.a-x.b)>Math.max(.05*Math.abs(x.b),.03)||(x.a>0&&x.a<x.b*.995)))?x.b:x.a});   // basic EPS (NSE's summary) where it is there, so every quarter is on one basis; the full results file gives diluted
   Q.forEach((x,i)=>{if(x.a==null||x.b==null||Math.abs(x.a-x.b)<=Math.max(.05*Math.abs(x.b),.03))return;
     const nb=[i-1,i+1,i-2,i+2].map(j=>Q[j]).filter(y=>y&&!(y.a!=null&&y.b!=null&&Math.abs(y.a-y.b)>Math.max(.05*Math.abs(y.b),.03))).map(y=>im(y,y.eps)).filter(v=>v!=null).slice(0,2),A=im(x,x.a),B=im(x,x.b);
     if(!nb.length||A==null||B==null)return;const d=v=>Math.min(...nb.map(z=>Math.abs(v-z)));if(d(A)<d(B)-.02)x.eps=x.a});
@@ -698,7 +698,7 @@ async function boot(){
    fix();window.addEventListener('resize',fix);try{const ro=new ResizeObserver(fix);const t=document.querySelector('.top'),p=document.querySelector('.tape');if(t)ro.observe(t);if(p)ro.observe(p)}catch(e){}setTimeout(fix,600)}
 }
 
-const LOCKED_TABS=['valuation','orderflow','quant'];
+const LOCKED_TABS=['valuation','orderflow','quant','notes'];
 const isLocked=()=>!!(window.TL_AUTH&&window.TL_AUTH.gate&&!window.TL_AUTH.in());
 function lockPage(name){
   view.innerHTML=`<div class="card lockc"><div class="lockic">&#128274;</div><h2>${esc(name)}</h2><p>Order Flow and the valuation models are for signed-in users.<br>Market overview, company search, the screener and basic stock pages are open to everyone.</p><button class="primary" id="lk-in">Sign in</button></div>`;
@@ -725,14 +725,14 @@ function route(){
   const h=location.hash||'#/research';const p=h.split('/');
   {const lk=siteLocked();document.body.classList.toggle('sitelock',lk);if(lk){document.title='Analyst Cave';return siteWall()}}
   const key=p[1]==='stock'?'research':(p[1]==='sector'||p[1]==='index'?'market':(p[1]||'research'));
-  {const MK=/^(mf|fundresearch|mfscreener|mfcompare|universe|comps|overlap|moves|flows|xray)$/.test(key)?'m':key==='etf'?'e':/^(pms|aif|tracker)$/.test(key)?'a':(/^(research|market|data|fiidii|ipo|rs|orderflow|quant|screener|financials)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
+  {const MK=/^(mf|fundresearch|mfscreener|mfcompare|universe|comps|overlap|moves|flows|xray)$/.test(key)?'m':key==='etf'?'e':/^(pms|aif|tracker)$/.test(key)?'a':(/^(research|market|data|fiidii|ipo|rs|orderflow|quant|screener|financials|researchnotes)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
   {const hk=key==='mfcompare'?'mfscreener':key;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.dataset.k===hk))}
     try{const on=document.querySelector('#topnav a.on'),pl=document.getElementById('pill');if(on&&pl){pl.style.left=on.offsetLeft+'px';pl.style.width=on.offsetWidth+'px';if(window.matchMedia('(min-width:861px)').matches){pl.style.top=on.offsetTop+'px';pl.style.height=on.offsetHeight+'px'}else{pl.style.top='';pl.style.height=''}pl.style.opacity=1}else if(pl)pl.style.opacity=0}catch(e){}
   if(route.last!==h){window.scrollTo(0,0);route.last=h}
   if(isLocked()){
     if(p[1]==='orderflow')return lockPage('Order Flow');
     if(p[1]==='financials')return lockPage('Financial models');
-    if(p[1]==='stock'&&p[2]&&LOCKED_TABS.includes(p[3]))return lockPage({valuation:'Valuation models',orderflow:'Order Flow',quant:'Quant models'}[p[3]]+' · '+decodeURIComponent(p[2]));
+    if(p[1]==='stock'&&p[2]&&LOCKED_TABS.includes(p[3]))return lockPage({valuation:'Valuation models',orderflow:'Order Flow',quant:'Quant models',notes:'Research Notes'}[p[3]]+' · '+decodeURIComponent(p[2]));
   }
   if(p[1]==='stock'&&p[2])return stock(decodeURIComponent(p[2]),p[3]);
   if(p[1]==='index'&&p[2])return indexPage(decodeURIComponent(p[2]));
@@ -761,6 +761,7 @@ function route(){
   if(p[1]==='etf'){MFS.tab='etf';return mfPage()}
   if(p[1]==='pms'||p[1]==='aif'){location.replace('#/tracker/dashboard');return}
   if(p[1]==='tracker')return trackerPage(p[2]||'dashboard');
+  if(p[1]==='researchnotes')return researchPage();
   if(p[1]==='rs')return relStrength();
   if(p[1]==='orderflow')return orderFlowPage();
   if(p[1]==='quant'){location.replace('#/market');return}   // Quant Lab page is hidden; its code and data stay
@@ -789,13 +790,34 @@ create policy "approved can edit"   on public.aif_sheets for update to authentic
 create policy "approved can delete" on public.aif_sheets for delete to authenticated using (public.is_allowed());
 revoke all on public.aif_sheets from anon;
 grant select, insert, update, delete on public.aif_sheets to authenticated;`;
-async function aifApi(method,qs,body,prefer){
+const aifApi=(m,q,b,p)=>sbApi('aif_sheets',m,q,b,p);
+async function sbApi(table,method,qs,body,prefer){
   const C=window.ACCOUNT_CFG||{};if(!C.url||!C.key)throw new Error('nocfg');
   const tok=await pfToken();if(!tok)throw new Error('signin');
   const h={apikey:C.key,'Content-Type':'application/json',Prefer:prefer||'return=representation',Authorization:'Bearer '+tok};
-  const r=await fetch(C.url.replace(/\/+$/,'')+'/rest/v1/aif_sheets'+(qs||''),{method,headers:h,body:body?JSON.stringify(body):undefined});
+  const r=await fetch(C.url.replace(/\/+$/,'')+'/rest/v1/'+table+(qs||''),{method,headers:h,body:body?JSON.stringify(body):undefined});
   if(!r.ok){const t=await r.text().catch(()=>'');throw new Error(r.status===404||/relation|schema cache|does not exist/i.test(t)?'notable':(r.status===401||r.status===403)?'denied':'http '+r.status)}
-  return r.status===204?null:r.json();
+  if(r.status===204)return null;const t=await r.text();return t?JSON.parse(t):null;
+}
+// Our own company research (PE Valuation, Research Notes): private Supabase table company_research. The pages live in research.js
+let RSJS=null;
+function loadResearch(){
+  if(!RSJS)RSJS=(window.RESEARCH?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='research.js?v=1';s.onload=ok;s.onerror=()=>{RSJS=null;no(new Error('research.js missing'))};document.head.appendChild(s)})).then(()=>{RESEARCH.init({get,esc,T,readBook:window.RV.readBook,api:(m,q,b,p)=>sbApi('company_research',m,q,b,p)});return RESEARCH});
+  return RSJS;
+}
+async function researchOf(s){   // the saved research of one stock, or null; never holds the page up for long
+  if(!(window.TL_AUTH&&window.TL_AUTH.in&&window.TL_AUTH.in()))return null;
+  try{const r=await Promise.race([loadResearch().then(x=>x.one(s)),new Promise(ok=>setTimeout(()=>ok(null),6000))]);return r&&r.data&&r.data.pe?r:null}catch(e){return null}
+}
+async function researchPage(){
+  try{await loadResearch()}catch(e){view.innerHTML='<div class="card"><p>The research file (research.js) is not uploaded yet.</p></div>';return}
+  if(!/^#\/researchnotes/.test(location.hash))return;
+  return RESEARCH.admin(view);
+}
+async function notesTab(s,met){
+  const b=$('#rsbox');if(!b)return;
+  try{await loadResearch()}catch(e){b.innerHTML='<div class="card"><p>The research file (research.js) is not uploaded yet.</p></div>';return}
+  if(b.isConnected)return RESEARCH.notes(b,s,met);
 }
 function loadAifScript(){
   return window.AIF?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='aif.js?v=5';s.onload=ok;s.onerror=()=>no(new Error('aif.js missing'));document.head.appendChild(s)});
@@ -4817,7 +4839,7 @@ async function annualAugment(s,y){
 // what the P/E is worked out on: the last four quarters, or the last financial year when four recent quarters are not there
 const peKind=(V,fy)=>{const mo=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'2-digit',timeZone:'UTC'});if(!V||!V.pe_basis)return {l:'P/E',t:''};
   if(V.pe_basis==='fy')return {l:'P/E (FY'+String(fy||'').slice(2,4)+')',t:'Market cap over the last financial year\'s profit, because four recent quarters are not available'};
-  return {l:'P/E (TTM)',t:`Price over EPS of the four quarters to ${mo(V.ttm_to)}: ₹${T.fmt(V.eps_used,2)}, on today's share count${V.pe_basis==='ttm_core'?`. One-off items are left out; reported EPS is ₹${T.fmt(V.eps_ttm,2)}`:''}`}};
+  return {l:'P/E (TTM)',t:`Price over EPS of the four quarters to ${mo(V.ttm_to)}: ₹${T.fmt(V.eps_used,2)}, on today's share count${V.pe_basis==='ttm_core'?`. One-off items, and any business sold in the year, are left out; reported EPS is ₹${T.fmt(V.eps_ttm,2)}`:''}`}};
 const pbTip=V=>V&&V.pb_to?`Market cap over the owners' equity in the balance sheet of ${new Date(V.pb_to+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}`:'';
 const evKind=V=>{const d=x=>new Date(x+'T00:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'2-digit',timeZone:'UTC'});if(!V||!V.ev_basis||V.ev_ebitda==null)return {l:'EV/EBITDA',t:''};
   return V.ev_basis==='ttm'?{l:'EV/EBITDA (TTM)',t:`Market cap plus net debt of ${d(V.net_debt_to)} (₹${T.fmt(V.net_debt_cr,0)} Cr, minority interest included), over EBITDA of the four quarters to ${d(V.ebitda_to)} (₹${T.fmt(V.ebitda_cr,0)} Cr, before other income and one-offs)`}:{l:'EV/EBITDA (FY)',t:'EBITDA of the last financial year, because four recent quarters are not available'}};
@@ -5087,12 +5109,13 @@ const VAL_MODELS={
  embv:{label:'Embedded value',what:'For life insurers: embedded value (net worth plus value of in-force business) and a multiple on value of new business.',best:'Life insurance companies.',inputs:['Embedded value and value of new business (VNB) from company disclosures','VNB margin and growth','Target P/EV multiple']},
  ff:{label:'Summary',what:'A football-field chart that lines up the fair-value range from every model above against the current price.',best:'The final view once the models are calculated.',inputs:['Low and high value from each model','Current price marker','Average and median of the models']}
 };
-async function valTabs(s,dcf,fin,rl,price,met,u){
+async function valTabs(s,dcf,fin,rl,price,met,u,prices){
+  const RS=await researchOf(s);
   const fnc=(met&&met.type==='financial')||!!fin,ins=(/life/i.test((u&&u.industry)||(met&&met.industry)||'')||/\blife\b/i.test((u&&u.company)||''))&&!/health|general|reinsur/i.test((u&&u.company)||'');
   window.__ins=ins;let payer=null;
   try{const st=await get(`data/statements/${s}.json`,'json');const cf=st&&st.annual_cashflow;if(cf){const row=cf.rows.find(r=>/dividend/i.test(r[0])&&/paid/i.test(r[0]))||cf.rows.find(r=>/dividend/i.test(r[0]));payer=row?row[1].slice(-3).some(v=>v!=null&&Math.abs(v)>0):false}}catch(e){}
   const live=[];if(dcf)live.push(['dcf','DCF']);if(fin)live.push(['fin','Justified P/B']);if(rl)live.push(['rl','Realty NAV']);
-  live.push(['mult','Price multiples']);if(!fnc)live.push(['ev','EV multiples']);const soon=[];if(payer)live.push(['ddm','DDM']);else soon.push('ddm');live.push(['ri','Residual income'],['asset','Asset based']);if(!fnc)live.push(['epv','Earnings power']);live.push(['graham','Graham value'],['sotp','Sum of the parts']);if(ins)live.push(['embv','Embedded value']);live.push(['ff','Summary']);
+  live.push(RS?['pev','PE Valuation']:['mult','Price multiples']);if(RS&&VS.sub==='mult')VS.sub='pev';if(!RS&&VS.sub==='pev')VS.sub='mult';if(!fnc)live.push(['ev','EV multiples']);const soon=[];if(payer)live.push(['ddm','DDM']);else soon.push('ddm');live.push(['ri','Residual income'],['asset','Asset based']);if(!fnc)live.push(['epv','Earnings power']);live.push(['graham','Graham value'],['sotp','Sum of the parts']);if(ins)live.push(['embv','Embedded value']);live.push(['ff','Summary']);
   const subs=live.concat(soon.map(k=>[k,VAL_MODELS[k].label,true]));
   if(!VS.sub||!subs.some(x=>x[0]===VS.sub))VS.sub=subs[0][0];
   const ph=k=>{const m=VAL_MODELS[k];
@@ -5108,7 +5131,7 @@ async function valTabs(s,dcf,fin,rl,price,met,u){
     else if(VS.sub==='fin'){b.innerHTML='<div id="finbox"></div><div id="scbox"></div>';finPanel(fin);scenarioFin('#scbox',fin,price)}
     else if(VS.sub==='rl'){b.innerHTML='<div id="rlbox"></div>';realtyPanel(rl)}
     else if(VS.sub==='ddm'){b.innerHTML='<div id="multbox"><div class="skel" style="height:260px"></div></div>';ddmPanel(s,price,dcf,fin)}
-    else if(VS.sub==='ff'){b.innerHTML='<div id="ffbox"><div class="skel" style="height:300px"></div></div>';ffPanel(s,price,dcf,fin,rl,fnc,payer)}
+    else if(VS.sub==='ff'){b.innerHTML='<div id="ffbox"><div class="skel" style="height:300px"></div></div>';ffPanel(s,price,dcf,fin,rl,fnc,payer,RS,prices)}
     else if(VS.sub==='epv'){b.innerHTML='<div id="multbox"><div class="skel" style="height:260px"></div></div>';epvPanel(s,price,dcf,fin)}
     else if(VS.sub==='sotp'){b.innerHTML='<div id="multbox"></div>';sotpPanel(s,price)}
     else if(VS.sub==='embv'){b.innerHTML='<div id="multbox"></div>';embvPanel(s,price)}
@@ -5116,6 +5139,7 @@ async function valTabs(s,dcf,fin,rl,price,met,u){
     else if(VS.sub==='ri'){b.innerHTML='<div id="multbox"><div class="skel" style="height:260px"></div></div>';riPanel(s,price,dcf,fin)}
     else if(VS.sub==='asset'){b.innerHTML='<div id="multbox"><div class="skel" style="height:260px"></div></div>';assetPanel(s,price)}
     else if(VS.sub==='ev'){b.innerHTML='<div id="multbox"><div class="skel" style="height:260px"></div></div>';evPanel(s,price)}
+    else if(VS.sub==='pev'){b.innerHTML='<div id="pevbox"><div class="skel" style="height:260px"></div></div>';RESEARCH.val($('#pevbox'),RS,{s,price,prices,met,mult:()=>multPanel(s,price)})}
     else if(VS.sub==='mult'){b.innerHTML='<div id="multbox"><div class="skel" style="height:260px"></div></div>';multPanel(s,price)}
     else b.innerHTML=ph(VS.sub);
   };
@@ -5544,13 +5568,16 @@ async function embvPanel(s,price){
 
 // ---------- Summary: football field ----------
 const FFX={off:{}};
-async function ffPanel(s,price,dcf,fin,rl,fnc,payer){
+async function ffPanel(s,price,dcf,fin,rl,fnc,payer,RS,prices){
   const box=$('#ffbox');if(!box)return;
   const rows=[];const ffIns=!!(window.__ins);
   const sr=scenarioRows(dcf,fin,price);
   sr.forEach(m=>{const v=m.res.map(x=>x.fair);if(v.every(x=>x!=null&&x>0))rows.push({k:m.title.startsWith('DCF')?'dcf':'fin',n:m.title.startsWith('DCF')?'DCF':'Justified P/B',v})});
   if(rl&&rl.fair_value>0)rows.push({k:'rl',n:'Realty NAV',v:[rl.fair_value,rl.fair_value,rl.fair_value]});
-  const list=[['mult','Price multiples'],['ev','EV multiples',fnc],['ddm','DDM',!payer],['ri','Residual income'],['asset','Asset based'],['epv','Earnings power',fnc],['graham','Graham value'],['sotp','Sum of the parts'],['embv','Embedded value',!ffIns]];
+  if(RS){   // our March 2029 values, brought back to today at the cost of equity, so they can stand beside the other models
+    const m=RESEARCH.run(RS.data,price,prices,{}),ke=(A.rf+((dcf&&dcf.assumptions&&dcf.assumptions.beta_used)||1)*A.erp)/100,v=m.cs.map(c=>c.val/Math.pow(1+ke,m.days/365));
+    if(v.every(x=>x>0))rows.push({k:'pev',n:"PE Valuation, today's value",v})}
+  const list=[['mult','Price multiples',!!RS],['ev','EV multiples',fnc],['ddm','DDM',!payer],['ri','Residual income'],['asset','Asset based'],['epv','Earnings power',fnc],['graham','Graham value'],['sotp','Sum of the parts'],['embv','Embedded value',!ffIns]];
   for(const [k,n,skip] of list){
     if(skip)continue;
     REGV={};const tmp=document.createElement('div');SUMBOX=tmp;
@@ -5621,8 +5648,8 @@ async function stock(s,tab){
   const ini=((words[0]||s)[0]+((words[1]||'')[0]||(words[0]||s)[1]||'')).toUpperCase();
   const stat=(k,val)=>`<div class="stat"><div class="k">${k}</div><div class="sv">${val}</div></div>`;
   const dl='';
-  const TABS=[['overview','Overview'],['chart','Chart'],['financials','Financials'],['valuation','Valuation'],['peers','Peers'],['orderflow','Order Flow'],['news','News'],['compare','Compare'],['shareholding','Shareholding']];
-  const tabsH=`<div class="tabs">${TABS.map(t=>EXTONLY.includes(t[0])&&u.index==='ext'?`<span title="Available for the top 750 stocks only">${t[1]}</span>`:`<a href="#/stock/${esc(s)}/${t[0]}" class="${tab===t[0]?'on':''}${LOCKED_TABS.includes(t[0])?' lk':''}">${t[1]}</a>`).join('')}${['Research Notes'].map(x=>`<span title="Coming later">${x}</span>`).join('')}<b class="mini">${esc(s)} <em>₹${T.fmt(price,2)}</em>${chg!=null?` <i class="${cls(chg)}">${chg>=0?'+':''}${T.fmt(chg,2)}%</i>`:''}</b></div>`;
+  const TABS=[['overview','Overview'],['chart','Chart'],['financials','Financials'],['valuation','Valuation'],['peers','Peers'],['orderflow','Order Flow'],['news','News'],['compare','Compare'],['shareholding','Shareholding'],['notes','Research Notes']];
+  const tabsH=`<div class="tabs">${TABS.map(t=>EXTONLY.includes(t[0])&&u.index==='ext'?`<span title="Available for the top 750 stocks only">${t[1]}</span>`:`<a href="#/stock/${esc(s)}/${t[0]}" class="${tab===t[0]?'on':''}${LOCKED_TABS.includes(t[0])?' lk':''}">${t[1]}</a>`).join('')}<b class="mini">${esc(s)} <em>₹${T.fmt(price,2)}</em>${chg!=null?` <i class="${cls(chg)}">${chg>=0?'+':''}${T.fmt(chg,2)}%</i>`:''}</b></div>`;
   let h=tabsH+`<div class="crumb"><a href="#/research">Research</a> › ${esc(s)}</div>
    <div class="card"><div class="sh"><div class="logo">${esc(ini)}</div>
     <div><h1>${esc(u.company||s)}</h1><div class="sub">${esc(s)}.NSE</div><span class="tag">${esc((met&&met.industry)||u.industry||'')}</span>${V.market_cap_cr!=null?`<span class="tag">${capOf(V.market_cap_cr)}</span>`:''}${u.index==='microcap250'?'<span class="tag" title="In the Nifty Microcap 250, outside the Nifty 500. Data can be thinner and trading less liquid.">Microcap 250</span>':''}${met?`<span class="tag">${esc(met.type)}</span>`:''}</div>
@@ -5669,6 +5696,8 @@ async function stock(s,tab){
     h+='<div id="ofbody"><div class="skel" style="height:440px"></div></div>';
   }else if(tab==='compare'){
     h+='<div id="cmpbody"><div class="skel" style="height:320px"></div></div>';
+  }else if(tab==='notes'){
+    h+='<div id="rsbox"><div class="skel" style="height:260px"></div></div>';
   }else if(tab==='shareholding'){
     h+='<div id="shbody"><div class="skel" style="height:320px"></div></div>';
   }else if(tab==='news'){
@@ -5723,8 +5752,9 @@ async function stock(s,tab){
   if(tab==='news')newsTab(s,u);
   if(tab==='compare')compareTab(s);
   if(tab==='shareholding')shareholdingTab(s);
+  if(tab==='notes')notesTab(s,met);
   if(tab==='overview')ovSummary(s,{met,rsk,dcf,fin,rl,price,u,prices});
-  if(tab==='valuation')valTabs(s,dcf,fin,rl,price,met,u);
+  if(tab==='valuation')valTabs(s,dcf,fin,rl,price,met,u,prices);
 }
 
 
