@@ -34,8 +34,10 @@ def pack(close, name, sym, extra=None):
     c = [float(x) for x in close.values]
     d = [str(x)[:10] for x in close.index]
     r = lambda k: round((c[-1] / c[-1 - k] - 1) * 100, 2) if len(c) > k and c[-1 - k] else None
+    k1 = sum(1 for x in d if x <= f"{int(d[-1][:4]) - 1}{d[-1][4:]}")          # closes up to the same date last year
+    y1 = round((c[-1] / c[k1 - 1] - 1) * 100, 2) if k1 and c[k1 - 1] else None
     hi, lo = max(c[-252:]), min(c[-252:])
-    o = {"s": sym, "n": name, "px": round(c[-1], 4), "d": d[-1], "chg": r(1), "r1w": r(5), "r1m": r(21), "r3m": r(63), "r1y": r(252),
+    o = {"s": sym, "n": name, "px": round(c[-1], 4), "d": d[-1], "chg": r(1), "r1w": r(5), "r1m": r(21), "r3m": r(63), "r1y": y1,
          "hi": round(hi, 4), "lo": round(lo, 4), "y": [round(x, 4) for x in c[-120:]]}
     if extra: o.update(extra)
     return o
