@@ -7,6 +7,8 @@ Net flow = size now - size before x (NAV now / NAV before), direct and regular N
 gains out of the change in size. IDCW payouts count as money going out, a scheme merged into the fund as money coming in.
 Checked on November 2026 against AMFI's category totals: large cap -3,521 official, mid cap 3,801, flexi cap 3,122, corporate bond -1,901 (Rs Cr)."""
 import bisect, collections, datetime as dt, glob, json, os, re, statistics, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ttm_eps
 
 D = "data"; M = f"{D}/mf"
 KEEP = 72                                                     # months of history kept
@@ -104,7 +106,12 @@ def stock(s):
     if s not in _f:
         j = js(f"{D}/fundamentals/{s}.json", {}) or {}; i = j.get("info") or {}; q = j.get("quarterly_income") or {}; o = {}
         pe, pb, dy, mc = (i.get(k) for k in ("trailingPE", "priceToBook", "dividendYield", "marketCap"))
-        if isinstance(pe, (int, float)) and pe > 1: o["e"] = 1 / pe
+        px, sh = i.get("currentPrice"), i.get("sharesOutstanding")
+        try: t = ttm_eps.ttm(s)
+        except Exception: t = None
+        ok = t and px and (not (t["own"] and sh and t["own"] * t["eps"] > 0) or 0.6 < t["own"] / t["eps"] * 1e5 / sh < 1.67)
+        if ok and -.5 < t["eps"] / px < .5: o["e"] = t["eps"] / px                 # four quarters from the filings, on today's share count and price
+        elif isinstance(pe, (int, float)) and pe > 1: o["e"] = 1 / pe
         elif mc:
             ni = [q[k].get("Net Income Common Stockholders") or q[k].get("Net Income") for k in sorted(q)[-4:]]
             if len(ni) == 4 and None not in ni and -.5 < sum(ni) / mc < .2: o["e"] = sum(ni) / mc
