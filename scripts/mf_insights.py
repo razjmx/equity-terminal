@@ -115,7 +115,9 @@ def stock(s):
         elif mc:
             ni = [q[k].get("Net Income Common Stockholders") or q[k].get("Net Income") for k in sorted(q)[-4:]]
             if len(ni) == 4 and None not in ni and -.5 < sum(ni) / mc < .2: o["e"] = sum(ni) / mc
-        if isinstance(pb, (int, float)) and .05 < pb < 200: o["b"] = 1 / pb
+        bv = i.get("bookValue")
+        if px and isinstance(bv, (int, float)) and isinstance(pb, (int, float)) and pb > 0 and .5 < px / bv / pb < 2 and .05 < px / bv < 200: o["b"] = bv / px     # on today's price
+        elif isinstance(pb, (int, float)) and .05 < pb < 200: o["b"] = 1 / pb
         if i: o["d"] = dy if isinstance(dy, (int, float)) and 0 <= dy < 25 else 0
         _f[s] = o
     return _f[s]
