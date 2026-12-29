@@ -8,7 +8,9 @@ So the saved price is compared with the history's close for the SAME day it was 
   anything else   -> left alone and listed in data/price_sync.txt
 The factor is checked against NSE's record (data/corp_actions.json). That record can be weeks old, so a plain ratio
 such as 2 or 5 is also accepted, and marked "not in NSE record yet"."""
-import bisect, csv, json, os, glob, datetime
+import bisect, csv, json, os, glob, datetime, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ttm_eps
 
 FUND = "data/fundamentals"
 PRICES = "data/prices"
@@ -73,6 +75,20 @@ def split_check(sym, old, saved_on, exact, hist):
     return None, f"saved price {old} does not match the history's {hist[k][1]} for {hist[k][0]}"
 
 
+def late_share_count(sym, info):
+    """Yahoo can go on giving the old share count for months after a split or bonus, which leaves the market cap too low (LICI after its 1:1 bonus of May 2026).
+    -> the factor to correct by, when an action of the last 400 days on NSE's record equals (within 5%) the share count in the filings over Yahoo's, and
+    price / EPS agrees with Yahoo's own P/E, so the EPS side is known to be right. Otherwise None."""
+    sh, px, pe = info.get("sharesOutstanding"), info.get("currentPrice"), info.get("trailingPE")
+    try: t = ttm_eps.ttm(sym)
+    except Exception: t = None
+    if not t or not sh or not px or not pe or not t["own"] or t["eps"] <= 0 or t["own"] <= 0 or not 0.7 < px / t["eps"] / pe < 1.43: return None
+    r = t["own"] / t["eps"] * 1e5 / sh; since = (datetime.date.today() - datetime.timedelta(days=400)).isoformat(); f = 1.0
+    for a in (ACT.get(sym) or {}).get("a", []):
+        if a.get("d", "") >= since and (a.get("f") or 0) > 0: f *= float(a["f"])
+    return f if abs(f - 1) > 0.15 and abs(r / f - 1) <= 0.05 else None
+
+
 def main():
     updated = skipped = errors = 0
     notes = []
@@ -129,6 +145,11 @@ def main():
                     info[k] = px
             info["currentPrice"] = px
             info["price_synced_date"] = date
+            g = late_share_count(sym, info)
+            if g:
+                info["sharesOutstanding"] = round(info["sharesOutstanding"] * g)
+                if isinstance(info.get("marketCap"), (int, float)): info["marketCap"] *= g
+                notes.append(f"{sym}: Yahoo's share count is from before a split or bonus; share count and market cap x{g:g}")
             if json.dumps(info, sort_keys=True) != before:
                 with open(fp, "w") as f:
                     json.dump(d, f)
