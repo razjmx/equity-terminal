@@ -40,6 +40,8 @@ for u in uni:
     cash = last(st.get("annual_balance"), "Cash Cash Equivalents And Short Term Investments", "Cash And Cash Equivalents")
     mi = last(st.get("annual_balance"), "Minority Interest") or 0
     nd = None if debt is None and cash is None else (debt or 0) - (cash or 0) + mi
+    if V.get("ebitda_cr") is not None and m.get("type") != "financial": ebitda = V["ebitda_cr"]      # last four quarters, and the newest balance sheet: the same figures as the EV/EBITDA shown
+    if V.get("net_debt_cr") is not None: nd = V["net_debt_cr"]
     rec = {"s": s, "n": u.get("company", s), "type": m.get("type"),
            "mc": V.get("market_cap_cr"), "pe": V.get("pe_used"), "pf": 1 if V.get("pe_basis") == "fy" else None, "pb": V.get("pb"), "ev": V.get("ev_ebitda"),
            "roe": R.get("roe_pct"), "roce": R.get("roce_pct"), "nm": R.get("net_margin_pct"), "de": R.get("debt_equity"),
