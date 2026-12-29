@@ -6,6 +6,8 @@ from collections import Counter
 
 import pandas as pd
 
+import ttm_eps
+
 CR = 1e7
 MATERIAL = 0.15   # a one-off counts only if larger than this share of profit
 RECUR = 0.40      # prior-year item at least this share of current = recurring
@@ -218,7 +220,26 @@ def build(sym, ovr):
 
     pe_rep = div(mcap, L["ni"]) if L["ni"] and L["ni"] > 0 else None
     pe_core = div(mcap, core) if core and core > 0 else None
-    pe_used = pe_core if basis == "core" else pe_rep
+    pe_fy = pe_core if basis == "core" else pe_rep
+    # P/E on the last four quarters, on today's share count. One-off items come out when they move the profit by more than MATERIAL.
+    # Without four recent quarters it falls back to the last financial year.
+    pe_used, pe_basis, tt = pe_fy, "fy", None
+    try: tt = ttm_eps.ttm(sym)
+    except Exception as e: flags.append(f"four-quarter EPS failed: {type(e).__name__}")
+    price = info.get("currentPrice")
+    if tt and price:
+        n_sh = (tt["own"] / tt["eps"] * 1e5) if tt["own"] and tt["eps"] and tt["own"] * tt["eps"] > 0 else None
+        y_pe = info.get("trailingPE")          # when the share counts disagree, Yahoo's own P/E says which side is right
+        agrees = y_pe and tt["eps"] > 0 and 0.75 < price / tt["eps"] / y_pe < 1.33
+        if n_sh and info.get("sharesOutstanding") and not 0.6 < n_sh / info["sharesOutstanding"] < 1.67 and not agrees:
+            flags.append(f"EPS of the last four quarters implies {n_sh / info['sharesOutstanding']:.2f}x today's share count; P/E uses the financial year")
+            tt = None
+        else:
+            one = abs(tt["core"] - tt["eps"]) > MATERIAL * abs(tt["eps"])
+            e = tt["core"] if one else tt["eps"]
+            tt["used"], pe_basis = e, "ttm_core" if one else "ttm"
+            pe_used = price / e if e > 0 else None
+    else: tt = None
     if pe_used is not None and pe_used > PE_MAX:
         flags.append(f"P/E {round(pe_used)} not meaningful, shown blank")
         pe_used = None
@@ -290,7 +311,9 @@ def build(sym, ovr):
                    "revenue_cagr_pct": pct(cagr("rev")),
                    "net_income_cagr_pct": pct(cagr("ni"))},
         "valuation": {"pe_reported": rnd(pe_rep), "pe_core": rnd(pe_core),
-                      "pe_used": rnd(pe_used), "pb": rnd(pb), "ev_ebitda": rnd(evx),
+                      "pe_used": rnd(pe_used), "pe_fy": rnd(pe_fy), "pe_basis": pe_basis,
+                      "eps_ttm": rnd(tt["eps"]) if tt else None, "eps_used": rnd(tt["used"]) if tt else None,
+                      "ttm_to": tt["to"] if tt else None, "pb": rnd(pb), "ev_ebitda": rnd(evx),
                       "fcf_yield_pct": pct(fy), "market_cap_cr": cr(mcap)},
         "piotroski": piotroski(L, P) if standard and P else None,
         "altman_z2": altman(L) if standard else None,
