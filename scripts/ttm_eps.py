@@ -95,7 +95,12 @@ def quarters(sym):
     im = lambda x, e: math.log(x["pat"] / e) if e and x.get("pat") and x["pat"] / e > 0 else None
     apart = lambda y: y.get("a") is not None and y.get("b") is not None and abs(y["a"] - y["b"]) > max(.05 * abs(y["b"]), .03)
     # basic EPS (NSE's summary) where it is there, so that every quarter is on one basis; the full results file gives diluted EPS
-    for x in Q: x["eps"] = x["b"] if x.get("a") is None or apart(x) else x["a"]
+    # Diluted EPS is never above basic EPS, so a lower figure in the summary means it is for continuing business only (a business was sold): then the full figure is
+    # the reported one, and "cont" keeps what part of it is continuing business
+    for x in Q:
+        a, b = x.get("a"), x.get("b"); less = a is not None and b is not None and 0 < a < b * .995
+        x["eps"] = b if a is None or apart(x) or less else a
+        if less and a > b * .3: x["cont"] = a / b
     for i, x in enumerate(Q):
         if not apart(x): continue
         nb = [im(Q[j], Q[j]["eps"]) for j in (i - 1, i + 1, i - 2, i + 2) if 0 <= j < len(Q) and not apart(Q[j])]; nb = [v for v in nb if v is not None][:2]; A, B = im(x, x["a"]), im(x, x["b"])
@@ -110,6 +115,8 @@ def quarters(sym):
                 y = Q[j]; v = y.get("own") or y.get("pat") or 0
                 if y["eps"] * v > 0: nb.append(math.log(v / y["eps"]))
         if len(nb) >= 2 and sum(abs(math.log(-p / x["eps"]) - v) < .12 for v in nb[:3]) >= 2: x["eps"] = -x["eps"]
+    for x in Q:
+        if "cont" in x and x["eps"] != x["b"]: del x["cont"]          # the full file's figure was the wrong one, so nothing was sold
     return fix(Q, (_C.get(sym) or {}).get("a"), _filed(xf, hf))
 
 
@@ -213,4 +220,10 @@ def ttm(sym, today=None):
     if exc or any(x.get("exc") for x in q):
         for x, p in zip(q, pr):
             if x.get("exc") and p and x["eps"] * p > 0: core -= x["exc"] * (1 - TAX) * x["eps"] / p
-    return {"eps": round(eps, 3), "core": round(core, 3), "exc": round(exc, 1), "to": q[-1]["d"], "own": own}
+    # a business sold during the year: count continuing business only. One normal quarter is asked for, so that a split is not taken for a sale
+    cont = None; L = [x.get("cont") or 1 for x in q]
+    L0 = [x["a"] / x["b"] if x.get("a") and x.get("b") else 1 for x in q]; half = sum(any(abs(k * m - 1) < .13 for m in (2, 5, 10)) for k in L0) > 1     # the same half, fifth or tenth in several quarters is a split
+    if min(L) < .95 and max(L) > .97 and not half and all(x["eps"] > 0 for x in q):
+        c = sum(x["eps"] * k for x, k in zip(q, L))
+        if c < eps * .95: cont = round(c - (eps - core), 3); core = cont
+    return {"eps": round(eps, 3), "core": round(core, 3), "exc": round(exc, 1), "to": q[-1]["d"], "own": own, "cont": cont is not None}
