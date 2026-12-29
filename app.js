@@ -613,16 +613,20 @@ const filedOf=(...F)=>{const o={};F.forEach(f=>f&&f.src&&Object.entries(f.src).f
 const _epsQ={};
 function epsQuarters(sym){return _epsQ[sym]||(_epsQ[sym]=(async()=>{
   const n=sym.replace(/&/g,'_'),J=f=>get(f,'json').catch(()=>null),[nf,xf,hf,C]=await Promise.all([J(`data/nsefin/${n}.json`),J(`data/nsefin_x/${n}.json`),J(`data/nsefin_h/${n}.json`),J('data/corp_actions.json')]);
-  const bs=(nf&&nf.basis)||(xf&&xf.basis),M=new Map(),put=(f,k)=>{if(f&&f.q&&f.unit==='lakh'&&(!f.basis||!bs||f.basis===bs))f.q.forEach(x=>{const o=M.get(x.d)||{d:x.d};if(x.eps!=null&&!(x.eps===0&&x.pat)&&o[k]==null)o[k]=x.eps;['pat','own'].forEach(z=>{if(o[z]==null&&x[z]!=null)o[z]=x[z]});M.set(x.d,o)})};
+  const bs=(nf&&nf.basis)||(xf&&xf.basis),M=new Map(),put=(f,k)=>{if(f&&f.q&&f.unit==='lakh'&&(!f.basis||!bs||f.basis===bs))f.q.forEach(x=>{const o=M.get(x.d)||{d:x.d};if(x.eps!=null&&!(x.eps===0&&x.pat)&&o[k]==null)o[k]=x.eps;['pat','own'].forEach(z=>{if(z==='own'&&x.ytd&&x.pat&&x.own&&Math.abs(x.own/x.pat-1)>.25)return;if(o[z]==null&&x[z]!=null)o[z]=x[z]});M.set(x.d,o)})};
   put(xf,'b');put(hf,'b');put(nf,'a');
   const Q=[...M.values()].filter(x=>x.a!=null||x.b!=null).sort((a,b)=>a.d<b.d?-1:1),im=(x,e)=>{const v=x.pat/e;return e&&x.pat&&v>0?Math.log(v):null};
-  Q.forEach(x=>{x.eps=x.b!=null?x.b:x.a});
+  Q.forEach(x=>{x.eps=x.a==null||(x.b!=null&&Math.abs(x.a-x.b)>Math.max(.05*Math.abs(x.b),.03))?x.b:x.a});   // basic EPS (NSE's summary) where it is there, so every quarter is on one basis; the full results file gives diluted
   Q.forEach((x,i)=>{if(x.a==null||x.b==null||Math.abs(x.a-x.b)<=Math.max(.05*Math.abs(x.b),.03))return;
     const nb=[i-1,i+1,i-2,i+2].map(j=>Q[j]).filter(y=>y&&!(y.a!=null&&y.b!=null&&Math.abs(y.a-y.b)>Math.max(.05*Math.abs(y.b),.03))).map(y=>im(y,y.eps)).filter(v=>v!=null).slice(0,2),A=im(x,x.a),B=im(x,x.b);
     if(!nb.length||A==null||B==null)return;const d=v=>Math.min(...nb.map(z=>Math.abs(v-z)));if(d(A)<d(B)-.02)x.eps=x.a});
   // a loss filed with a positive EPS (or the reverse): the sign is corrected when the size fits the share count of the quarters around it
   Q.forEach((x,i)=>{const p=x.own||x.pat;if(!(x.eps*p<0)||!(x.eps*x.pat<0))return;const nb=[i-1,i+1,i-2,i+2].map(j=>Q[j]).filter(y=>y&&y.eps*(y.own||y.pat)>0).map(y=>Math.log((y.own||y.pat)/y.eps));if(nb.length>=2&&nb.slice(0,3).filter(v=>Math.abs(Math.log(-p/x.eps)-v)<.12).length>=2)x.eps=-x.eps});
   if(!Q.length)return null;const r=epsFix(Q.map(x=>({d:x.d,eps:x.eps,pat:x.pat,own:x.own})),C&&C[sym],filedOf(xf,hf));r.by={};r.q.forEach(x=>r.by[x.d]=x.eps);r.rec=C&&C[sym];r.latest=nf&&nf.q&&nf.q.length?nf.q[nf.q.length-1]:null;return r})().catch(()=>null))}
+// first row after the same date so many months ago (rows sorted by date). The base price is the row before it: the last close on or before that date
+const monthsAgo=(d,m)=>{const x=new Date(d.slice(0,10)+'T00:00:00Z'),day=x.getUTCDate();x.setUTCDate(1);x.setUTCMonth(x.getUTCMonth()-m);x.setUTCDate(Math.min(day,new Date(Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,0)).getUTCDate()));return x.toISOString().slice(0,10)};
+const RMON={'1M':1,'3M':3,'6M':6,'1Y':12,'2Y':24,'3Y':36,'4Y':48,'5Y':60};
+const cutAt=(dates,m)=>{const c=monthsAgo(dates[dates.length-1],m),i=dates.findIndex(d=>d>c);return {i:i<0?0:i,short:dates[0]>c}};
 const epsNote=(r,from)=>{const L=r&&r.acts?r.acts.filter(a=>!from||a.d>from):[];return L.length?` EPS before ${L.map(a=>`the ${a.t} of ${new Date(a.d+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})} is divided by ${+a.f.toFixed(4)}`).join(', and before ')}, so every column is on today's share count.`:''};
 const epsMiss=r=>r&&r.miss?r.miss.filter(a=>a.d>'2021-04-01').map(a=>` NSE's record has a ${a.t} on ${new Date(a.d+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}, but the share count in the filings did not change by that much (for example a bonus in preference shares), so EPS is not divided for it.`).join(''):'';
 const epsOdd=r=>r&&r.odd?` The share count implied by the filings jumps around ${new Date(r.odd+'T00:00:00Z').toLocaleDateString('en-IN',{month:'short',year:'numeric',timeZone:'UTC'})} with no split or bonus on NSE's record, so EPS before and after it may not be comparable.`:'';
@@ -3439,7 +3443,6 @@ function extStock(s,X,tab){
   const w52=c.slice(-252),hi=w52.length?Math.max(...w52):I.fiftyTwoWeekHigh,lo=w52.length?Math.min(...w52):I.fiftyTwoWeekLow;
   const mcCr=I.marketCap!=null?I.marketCap/1e7:null;
   const pctv=x=>x==null?'–':T.fmt(x*100,1)+'%';
-  const ret=k=>n>k&&c[n-1-k]?(c[n-1]/c[n-1-k]-1)*100:null;
   const TABS=[['overview','Overview'],['financials','Financials']],OFF=['Valuation','Peers','Order Flow','Quant','News','Compare','Shareholding'];
   const tabsH=`<div class="tabs">${TABS.map(t=>`<a href="#/stock/${esc(s)}/${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</a>`).join('')}${OFF.map(x=>`<span title="Available for the top 750 stocks only">${x}</span>`).join('')}<b class="mini">${esc(s)} <em>₹${T.fmt(px,2)}</em>${chg!=null?` <i class="${cls(chg)}">${chg>=0?'+':''}${T.fmt(chg,2)}%</i>`:''}</b></div>`;
   const ini=(X.n||s).split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
@@ -3458,7 +3461,7 @@ function extStock(s,X,tab){
   const note=`<div class="card"><p class="mut" style="margin:0;font-size:13px">Standard coverage: prices, key ratios and recent statements for listed companies outside the top 750. Valuation models, order flow, quant risk and the screener are for the top 750 only. Figures come from public market data feeds and can lag or have gaps for smaller companies. Last updated ${istTxt(X.at)}.</p></div>`;
   if(tab==='overview'){
     const ratios=`<div class="card"><h3>Key ratios (latest)</h3><div class="tiles">${tile('P/E',f(I.trailingPE,1))}${tile('P/B',f(I.priceToBook,2))}${tile('ROE %',I.returnOnEquity!=null?f(I.returnOnEquity*100,1):'–')}${tile('ROA %',I.returnOnAssets!=null?f(I.returnOnAssets*100,1):'–')}${tile('Net margin %',I.profitMargins!=null?f(I.profitMargins*100,1):'–')}${tile('Operating margin %',I.operatingMargins!=null?f(I.operatingMargins*100,1):'–')}${tile('Debt / equity',I.debtToEquity!=null?f(I.debtToEquity/100,2):'–')}${tile('Revenue growth %',I.revenueGrowth!=null?f(I.revenueGrowth*100,1):'–')}${tile('Earnings growth %',I.earningsGrowth!=null?f(I.earningsGrowth*100,1):'–')}${tile('Beta',f(I.beta,2))}${tile('EPS (₹)',f(I.trailingEps,2))}${tile('Book value (₹)',f(I.bookValue,1))}</div></div>`;
-    const rt=[['1M',21],['3M',63],['6M',126],['1Y',252]].map(([l,k])=>{const x=ret(k);return tile(l+' return',x==null?'–':`<span class="${cls(x)}">${x>=0?'+':''}${T.fmt(x,1)}%</span>`)}).join('');
+    const rt=[['1M',1],['3M',3],['6M',6],['1Y',12]].map(([l,k])=>{const q=n>1?cutAt(d,k):null,x=q&&!q.short&&q.i>0?(c[n-1]/c[q.i-1]-1)*100:null;return tile(l+' return',x==null?'–':`<span class="${cls(x)}">${x>=0?'+':''}${T.fmt(x,1)}%</span>`)}).join('');
     h+=`<div class="ov"><div><div class="card"><h3 style="align-items:flex-start">Price<span class="pctl"><span class="ctr"><span class="range" id="mode">${[['area','Area'],['line','Line']].map(x=>`<button data-m="${x[0]}">${x[1]}</button>`).join('')}</span><span class="range" id="rng">${['3M','6M','1Y','All'].map(x=>`<button data-r="${x}">${x}</button>`).join('')}</span></span><div class="retline" id="retline"></div></span></h3><canvas id="pc" style="height:380px;touch-action:pan-y"></canvas><div class="k" style="margin-top:4px">hover or tap the chart for details · ${n} trading days of history</div></div></div>
      <div>${ratios}<div class="card"><h3>Returns</h3><div class="tiles">${rt}</div></div></div></div>`;
   }else{
@@ -3471,7 +3474,7 @@ function extStock(s,X,tab){
     const all=c.map((x,i)=>({d:d[i],c:x,v:v[i]||0}));
     const sma=m=>c.map((_,j)=>{if(j<m-1)return null;let t=0;for(let q=j-m+1;q<=j;q++)t+=c[q];return t/m});
     const s50=sma(50),s200=sma(200);
-    const drawP=()=>{const days={'3M':63,'6M':126,'1Y':252,'All':1e9}[range],rows=all.slice(-days),off=all.length-rows.length;
+    const drawP=()=>{const rows=RMON[range]?all.slice(Math.max(0,cutAt(d,RMON[range]).i-1)):all,off=all.length-rows.length;
       priceChart($('#pc'),rows,{mode,volume:true,smas:[{y:s50.slice(off),color:'#2f6fdb'},{y:s200.slice(off),color:'#9b59d0'}]});
       try{const a0=rows[0],a1=all[all.length-1],ch=a1.c/a0.c-1,hi2=Math.max(...rows.map(r=>r.c)),lo2=Math.min(...rows.map(r=>r.c));
         $('#retline').innerHTML=`<div class="r1"><span class="rb ${cls(ch)}">${T.pct(ch*100)}</span><span class="mut">${range==='All'?'since '+esc(a0.d):range+' return'}</span></div><div class="r2 mut">${esc(a0.d)} ₹${T.fmt(a0.c,1)} → ${esc(a1.d)} ₹${T.fmt(a1.c,1)} · High ₹${T.fmt(hi2,1)} · Low ₹${T.fmt(lo2,1)}</div>`}catch(e){}
@@ -3847,7 +3850,7 @@ async function brdUpdate(){
 }
 function renderMarket(anim){
   {const t=TFM[MH.range]||'r1d';GL.tf=t;IXH.tf=t;HM.tf=t}
-  const d=MH.data,S=d.series,N=RANGES[MH.range],pm=false,C=mcol();
+  const d=MH.data,S=d.series,N=RMON[MH.range]&&d.dates?d.dates.length-Math.max(0,cutAt(d.dates,RMON[MH.range]).i-1):RANGES[MH.range],pm=false,C=mcol();
   const W=a=>a.slice(Math.max(0,a.length-N)),X=W(d.dates);
   const last=a=>{for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return a[i];return null},first=a=>{for(const v of a)if(v!=null)return v;return null};
   const den=(k)=>typeof k==='string'?W(S[k]):W(k);
@@ -4816,6 +4819,9 @@ const peKind=(V,fy)=>{const mo=d=>new Date(d+'T00:00:00Z').toLocaleDateString('e
   if(V.pe_basis==='fy')return {l:'P/E (FY'+String(fy||'').slice(2,4)+')',t:'Market cap over the last financial year\'s profit, because four recent quarters are not available'};
   return {l:'P/E (TTM)',t:`Price over EPS of the four quarters to ${mo(V.ttm_to)}: ₹${T.fmt(V.eps_used,2)}, on today's share count${V.pe_basis==='ttm_core'?`. One-off items are left out; reported EPS is ₹${T.fmt(V.eps_ttm,2)}`:''}`}};
 const pbTip=V=>V&&V.pb_to?`Market cap over the owners' equity in the balance sheet of ${new Date(V.pb_to+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}`:'';
+const evKind=V=>{const d=x=>new Date(x+'T00:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'2-digit',timeZone:'UTC'});if(!V||!V.ev_basis||V.ev_ebitda==null)return {l:'EV/EBITDA',t:''};
+  return V.ev_basis==='ttm'?{l:'EV/EBITDA (TTM)',t:`Market cap plus net debt of ${d(V.net_debt_to)} (₹${T.fmt(V.net_debt_cr,0)} Cr, minority interest included), over EBITDA of the four quarters to ${d(V.ebitda_to)} (₹${T.fmt(V.ebitda_cr,0)} Cr, before other income and one-offs)`}:{l:'EV/EBITDA (FY)',t:'EBITDA of the last financial year, because four recent quarters are not available'}};
+const pbL=V=>`<span title="${esc(pbTip(V)+(V&&V.pb_note?'. '+V.pb_note[0].toUpperCase()+V.pb_note.slice(1):''))}">P/B${V&&V.pb_note?'*':''}</span>`;
 async function finTabs(s){
   const st=await get(`data/statements/${s}.json`,'json');
   let sh=null;try{sh=await get(`data/shareholding/${s}.json`,'json')}catch(e){}
@@ -4948,7 +4954,7 @@ async function scenarioDCF(sel,s,d,price){
     if(inc){const rv=inc.rows.find(r=>/^total revenue$/i.test(r[0]))||inc.rows.find(r=>/^(operating revenue|revenue)$/i.test(r[0])),eb=inc.rows.find(r=>/^ebit$/i.test(r[0]))||inc.rows.find(r=>/^operating income$/i.test(r[0]));
       if(rv){const idx=inc.dates.map((_,i)=>i).filter(i=>rv[1][i]!=null).slice(-3),R=i=>rv[1][i]/1e7,mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
         H={labels:idx.map(i=>{const dt=new Date(inc.dates[i]);return isNaN(dt)?String(inc.dates[i]).slice(0,7):mon[dt.getUTCMonth()]+' '+dt.getUTCFullYear()}),rows:{g:idx.map(i=>i>0&&rv[1][i-1]?(rv[1][i]/rv[1][i-1]-1)*100:null),m:idx.map(i=>eb&&eb[1][i]!=null?eb[1][i]/rv[1][i]*100:null),rev:idx.map(R),ebit:idx.map(i=>eb&&eb[1][i]!=null?eb[1][i]/1e7:null)}}}}}catch(e){}
-  const P=d.projection_cr||[],years=P.length===n&&P[0].year&&String(P[0].year).length>=4?P.map(p=>String(p.year)):yearLabels(H?H.labels[H.labels.length-1]:'FY0',n);
+  const P=d.projection_cr||[],years=P.length===n&&P[0].year&&String(P[0].year).length>=4?P.map(p=>String(p.year)):yearLabels(d.base&&d.base!=='financial year'?new Date(d.base_date+'T00:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'}).replace('Sept','Sep'):H?H.labels[H.labels.length-1]:'FY0',n);
   const SC={Bear:{dm:.9,dg1:-.04,dw:.01,dgT:-.01},Base:{dm:1,dg1:0,dw:0,dgT:0},Bull:{dm:1.1,dg1:.04,dw:-.01,dgT:.005}};
   const spec={key:s+':dcf',title:'DCF (FCFF, '+n+'-year)',price,years,hist:H,
     sub:'Base follows the company\'s own growth path from the saved model: first-year growth '+T.fmt(b0.g1*100,1)+'% held for '+m.hold_years+' years, then fading to terminal growth. Bear and bull shift growth by ∓4 points, margin by ∓10% and WACC by ±1 point.',
@@ -5009,7 +5015,7 @@ async function compareTab(s){
   if(RS&&RS.stocks){const b0=RS.base===100?100:0,wi=(RS.windows?Object.keys(RS.windows):['1w','3m','6m','1y']).map(k=>k.toLowerCase());const i3=Math.max(0,wi.indexOf('3m')),i1=Math.max(0,wi.indexOf('1y'));
     RS.stocks.forEach(r=>{if(by[r.s]){by[r.s].rs3=r.v[i3]!=null?r.v[i3]-b0:null;by[r.s].rs1=r.v[i1]!=null?r.v[i1]-b0:null}})}
   const me=by[s];if(!me){box.innerHTML='<div class="card"><p class="mut">This stock is not in the comparison data.</p></div>';return}
-  const st=CMP[s]||(CMP[s]={o:P.stocks.filter(x=>x.ind===me.ind&&x.s!==s).sort((a,b)=>(b.mc||0)-(a.mc||0)).slice(0,3).map(x=>x.s),tf:252});
+  const st=CMP[s]||(CMP[s]={o:P.stocks.filter(x=>x.ind===me.ind&&x.s!==s).sort((a,b)=>(b.mc||0)-(a.mc||0)).slice(0,3).map(x=>x.s),tf:12});
   const COL=[BRC(),'#2f6fdb','#e9a23b','#c2410c','#7c3aed'];
   const px={};
   const [IXc,ETc]=await Promise.all([get('data/mf/index.json','json').catch(()=>null),get('data/mf/etf.json','json').catch(()=>null)]);
@@ -5028,12 +5034,12 @@ async function compareTab(s){
     if(cs.length>1&&cs.includes(s)){
       const d0=ser.map(a=>a[0][0]).sort().pop(),dates=ser[cs.indexOf(s)].map(r=>r[0]).filter(d=>d>=d0);
       const al=ser.map(a=>{let k=0,last=null;return dates.map(d=>{while(k<a.length&&a[k][0]<=d){last=a[k][1];k++}return [d,last]})});
-      const n=Math.min(st.tf,dates.length),cut=al.map(a=>a.slice(a.length-n));
+      const n=dates.length-Math.max(0,cutAt(dates,st.tf).i-1),cut=al.map(a=>a.slice(a.length-n));
       const lines=cut.map(a=>a.map(r=>r[1]/a[0][1]*100)),all=[].concat(...lines),lo=Math.min(...all),hi=Math.max(...all),W=900,H=280,pl=44,pr=10,pt=10,pb=22;
       const X=i=>pl+(W-pl-pr)*i/(n-1),Y=v=>pt+(H-pt-pb)*(1-(v-lo)/((hi-lo)||1));
       const ticks=[lo,(lo+hi)/2,hi].map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--b)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--m)">${T.fmt(v,0)}</text>`).join('');
       const base=`<line x1="${pl}" x2="${W-pr}" y1="${Y(100)}" y2="${Y(100)}" stroke="var(--m)" stroke-dasharray="3 3" opacity=".6"/>`;
-      chart=`<div class="card"><h3>Price, rebased to 100<span class="mut" style="font-weight:400;font-size:12px">same starting date for all · ${cut[0][0][0]} to ${cut[0][n-1][0]}</span><span class="seg" id="cmptf" style="margin-left:auto">${[['6M',126],['1Y',252],['3Y',756],['5Y',1260]].map(([l,v])=>`<button data-v="${v}" class="${st.tf===v?'on':''}">${l}</button>`).join('')}</span></h3>
+      chart=`<div class="card"><h3>Price, rebased to 100<span class="mut" style="font-weight:400;font-size:12px">same starting date for all · ${cut[0][0][0]} to ${cut[0][n-1][0]}</span><span class="seg" id="cmptf" style="margin-left:auto">${[['6M',6],['1Y',12],['3Y',36],['5Y',60]].map(([l,v])=>`<button data-v="${v}" class="${st.tf===v?'on':''}">${l}</button>`).join('')}</span></h3>
        <div class="shleg">${cs.map((x,i)=>`<span><b style="background:${COL[syms.indexOf(x)]}"></b>${esc(lab(x))} <span class="${cls(lines[i][n-1]-100)}">${(lines[i][n-1]-100>=0?'+':'')+T.fmt(lines[i][n-1]-100,1)}%</span></span>`).join('')}</div>
        <div style="position:relative" id="cmpwrap"><div id="cmptip" hidden style="position:absolute;pointer-events:none;background:var(--p);border:1px solid var(--b);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 6px 18px rgba(16,24,40,.18);z-index:5;white-space:nowrap"></div>
        <svg id="cmpsvg" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block"><line id="cmpvl" y1="${pt}" y2="${H-pb}" stroke="var(--m)" opacity=".5" display="none"/>${ticks}${base}${lines.map((l,i)=>`<polyline fill="none" stroke="${COL[syms.indexOf(cs[i])]}" stroke-width="${cs[i]===s?2.4:1.6}" points="${l.map((v,j)=>X(j).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`).join('')}</svg></div></div>`;
@@ -5210,7 +5216,7 @@ async function evPanel(s,price){
     <p class="mut" style="margin-top:0">Applies the peers' EV/EBITDA (25th percentile, median, 75th percentile) to this company's EBITDA, subtracts net debt and minority interest, and divides by shares. Low = bear, median = base, high = bull.</p>
     ${imp?`<div class="scn">${card('sc-bear','Bear (25th pct)',imp[0])}${card('sc-base','Base (median)',imp[1])}${card('sc-bull','Bull (75th pct)',imp[2])}</div>`:'<p class="warn">Fewer than 6 peers in this set, so percentiles are not shown. Switch to All peers.</p>'}
     <div style="overflow-x:auto;margin-top:14px"><table class="peer kv"><thead><tr><th>Item</th><th class="num">Value</th></tr></thead><tbody>
-     <tr><td>EBITDA (₹ cr; use a forward estimate if you prefer)</td><td class="num">${ed(o,'ebitda',E,1,0)}</td></tr>
+     <tr><td>EBITDA, last four quarters (₹ cr; use a forward estimate if you prefer)</td><td class="num">${ed(o,'ebitda',E,1,0)}</td></tr>
      <tr><td>Net debt + minorities (₹ cr)</td><td class="num">${ed(o,'nd',N,1,0)}</td></tr>
      <tr><td>Shares (crore)</td><td class="num">${ed(o,'sh',shares,0.01,2)}</td></tr>
      <tr><td>Market cap (₹ cr)</td><td class="num">${T.fmt(me.mc,0)}</td></tr>
@@ -5220,7 +5226,7 @@ async function evPanel(s,price){
      <tr><td>Target EV/EBITDA: bull (75th)</td><td class="num">${ed(o,'q2',qa[2],0.1,1)}x</td></tr>
      <tr><td>Peers used</td><td class="num">${vals.length}</td></tr></tbody></table></div>
     ${edBar(o)}
-    <p class="mut" style="font-size:12px;margin-top:10px">EV = market cap + total debt − cash and short-term investments + minority interest, using the latest annual balance sheet. EBITDA is the latest financial year from Yahoo Finance. Banks and financial companies are excluded. This is a relative value, so it moves with how the peer group is priced.</p></div>`;
+    <p class="mut" style="font-size:12px;margin-top:10px">EV = market cap + total debt − cash and short-term investments + minority interest, using the newest balance sheet. EBITDA is the last four quarters, before other income and one-off items, or the last financial year where four recent quarters are not available. Banks and financial companies are excluded. This is a relative value, so it moves with how the peer group is priced.</p></div>`;
   box.querySelectorAll('#msset button').forEach(b=>b.onclick=()=>{MS.set=b.dataset.k;evPanel(s,price)});
   edBind(box,o,()=>evPanel(s,price));
 }
@@ -5622,7 +5628,7 @@ async function stock(s,tab){
     <div><h1>${esc(u.company||s)}</h1><div class="sub">${esc(s)}.NSE</div><span class="tag">${esc((met&&met.industry)||u.industry||'')}</span>${V.market_cap_cr!=null?`<span class="tag">${capOf(V.market_cap_cr)}</span>`:''}${u.index==='microcap250'?'<span class="tag" title="In the Nifty Microcap 250, outside the Nifty 500. Data can be thinner and trading less liquid.">Microcap 250</span>':''}${met?`<span class="tag">${esc(met.type)}</span>`:''}</div>
     <div class="acts">${dl}</div></div>
     <div class="pricerow"><div><span class="bigp" data-n="${price}" data-d="2" data-pre="₹">₹${T.fmt(price,2)}</span>${chg!=null?`<span class="chg ${cls(chg)}">${chgAbs>=0?'+':''}${T.fmt(chgAbs,2)} (${chg>=0?'+':''}${T.fmt(chg,2)}%)</span>`:''}</div>
-     <div class="stats">${stat('Market cap',V.market_cap_cr!=null?'₹'+T.fmt(V.market_cap_cr,0)+' Cr':'–')}${stat(`<span title="${esc(peKind(V,met&&met.latest_fy).t)}">${esc(peKind(V,met&&met.latest_fy).l)}${V.pe_basis==='ttm_core'?'*':''}</span>`,V.pe_used!=null?T.fmt(V.pe_used,1)+'x':'–')}${stat(`<span title="${esc(pbTip(V))}">P/B</span>`,V.pb!=null?T.fmt(V.pb,2)+'x':'–')}${stat('EV/EBITDA',V.ev_ebitda!=null?T.fmt(V.ev_ebitda,1)+'x':'–')}${stat('ROE',R.roe_pct!=null?T.fmt(R.roe_pct,1)+'%':'–')}${stat('ROCE',R.roce_pct!=null?T.fmt(R.roce_pct,1)+'%':'–')}${stat('Debt/Equity',R.debt_equity!=null?T.fmt(R.debt_equity,2):'–')}</div></div><div class="pnote k">${LIVEP?`NSE · <b class="${LIVEP.age>25?'neg':'pos'}">Live</b> as of ${new Date(LIVEP.t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'})} IST${LIVEP.age>25?', '+LIVEP.age+' minutes old':''} · change is from the last close · market cap, P/E, P/B and EV/EBITDA use this price`:`NSE · As of ${esc(asof)} (daily close)`}${V.pe_basis==='ttm_core'?` · *P/E leaves out one-off items; on reported EPS it is ${V.eps_ttm>0?T.fmt(price/V.eps_ttm,1)+'x':'not meaningful'}`:''}</div></div>`;
+     <div class="stats">${stat('Market cap',V.market_cap_cr!=null?'₹'+T.fmt(V.market_cap_cr,0)+' Cr':'–')}${stat(`<span title="${esc(peKind(V,met&&met.latest_fy).t)}">${esc(peKind(V,met&&met.latest_fy).l)}${V.pe_basis==='ttm_core'?'*':''}</span>`,V.pe_used!=null?T.fmt(V.pe_used,1)+'x':'–')}${stat(pbL(V),V.pb!=null?T.fmt(V.pb,2)+'x':'–')}${stat(`<span title="${esc(evKind(V).t)}">${esc(evKind(V).l)}</span>`,V.ev_ebitda!=null?T.fmt(V.ev_ebitda,1)+'x':'–')}${stat('ROE',R.roe_pct!=null?T.fmt(R.roe_pct,1)+'%':'–')}${stat('ROCE',R.roce_pct!=null?T.fmt(R.roce_pct,1)+'%':'–')}${stat('Debt/Equity',R.debt_equity!=null?T.fmt(R.debt_equity,2):'–')}</div></div><div class="pnote k">${LIVEP?`NSE · <b class="${LIVEP.age>25?'neg':'pos'}">Live</b> as of ${new Date(LIVEP.t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'})} IST${LIVEP.age>25?', '+LIVEP.age+' minutes old':''} · change is from the last close · market cap, P/E, P/B and EV/EBITDA use this price`:`NSE · As of ${esc(asof)} (daily close)`}${V.pe_basis==='ttm_core'?` · *P/E leaves out one-off items; on reported EPS it is ${V.eps_ttm>0?T.fmt(price/V.eps_ttm,1)+'x':'not meaningful'}`:''}</div></div>`;
 
 
   // valuation summary (overview side card)
@@ -5638,7 +5644,7 @@ async function stock(s,tab){
   else vs=`<div class="card"><h3>Valuation model</h3><span class="mut">No model for this stock (excluded or data missing).</span></div>`;
 
   const tile=(k,v)=>{const nv=parseFloat(String(v).replace(/,/g,''));return `<div class="tile"><div class="k">${k}</div><div class="tv" ${isFinite(nv)?`data-n="${nv}" data-d="${decs(v)}"`:''}>${v}</div></div>`};
-  const keyRatios=`<div class="card"><h3>Key ratios<a class="link" href="#/stock/${esc(s)}/financials">View all</a></h3><div class="tiles">${tile(peKind(V,met&&met.latest_fy).l,T.fmt(V.pe_used,1))}${tile('P/B',T.fmt(V.pb,2))}${tile('EV/EBITDA',T.fmt(V.ev_ebitda,1))}${tile('ROE %',T.fmt(R.roe_pct,1))}${tile('ROCE %',T.fmt(R.roce_pct,1))}${tile('ROA %',T.fmt(R.roa_pct,1))}${tile('Net margin %',T.fmt(R.net_margin_pct,1))}${tile('EBIT margin %',T.fmt(R.ebit_margin_pct,1))}${tile('FCF yield %',T.fmt(V.fcf_yield_pct,1))}</div></div>`;
+  const keyRatios=`<div class="card"><h3>Key ratios<a class="link" href="#/stock/${esc(s)}/financials">View all</a></h3><div class="tiles">${tile(peKind(V,met&&met.latest_fy).l,T.fmt(V.pe_used,1))}${tile(pbL(V),T.fmt(V.pb,2))}${tile('EV/EBITDA',T.fmt(V.ev_ebitda,1))}${tile('ROE %',T.fmt(R.roe_pct,1))}${tile('ROCE %',T.fmt(R.roce_pct,1))}${tile('ROA %',T.fmt(R.roa_pct,1))}${tile('Net margin %',T.fmt(R.net_margin_pct,1))}${tile('EBIT margin %',T.fmt(R.ebit_margin_pct,1))}${tile('FCF yield %',T.fmt(V.fcf_yield_pct,1))}</div></div>`;
 
   const technicals=()=>{if(!rsk)return '';const k=rsk.risk||{},m=rsk.momentum||{},b=rsk.beta||{},t=rsk.trend||{};
     return `<div class="card"><h3>Technicals &amp; risk</h3><div class="grid">${kv('RSI 14',T.fmt(m.rsi14,1))}${kv('MACD hist %',T.fmt(m.macd_hist_pct,2))}${kv('Bollinger %B',T.fmt(m.bollinger_pctb,2))}${kv('ATR %',T.fmt(m.atr_pct,2))}${kv('Above 200-DMA',t.above_dma200?'Yes':'No',t.above_dma200?'pos':'neg')}${kv('Above 50-DMA',t.above_dma50?'Yes':'No',t.above_dma50?'pos':'neg')}${kv('Volatility 1Y %',T.fmt(k.volatility_1y_pct))}${kv('Max DD 1Y %',T.fmt(k.max_drawdown_1y_pct))}${kv('VaR95 1d %',T.fmt(k.var95_1d_pct,2))}${kv('Sharpe 1Y',T.fmt(k.sharpe_1y,2))}${kv('Beta (adj)',T.fmt(b.adjusted,2))}${kv('Alpha % (ann.)',T.fmt(b.alpha_pct))}${kv('Avg traded ₹cr/day',T.fmt(rsk.liquidity.avg_daily_value_3m_cr,1))}</div></div>`};
@@ -5652,7 +5658,7 @@ async function stock(s,tab){
     h+=chartProHtml();
   }else if(tab==='financials'){
     const tl=(k,v)=>`<div class="tile"><div class="k">${k}</div><div class="tv">${v}</div></div>`;
-    FIN_RATIO=`<div class="fcard card"><h3>Key metrics<span class="mut" style="font-weight:400;font-size:12px">FY ${esc(met?met.latest_fy:'')}</span></h3><div class="mtiles">${tl(peKind(V,met&&met.latest_fy).l,T.fmt(V.pe_used))}${tl('P/B',T.fmt(V.pb))}${tl('EV/EBITDA',T.fmt(V.ev_ebitda))}${tl('FCF yield %',T.fmt(V.fcf_yield_pct))}${tl('Market cap ₹cr',T.fmt(V.market_cap_cr,0))}${tl('ROE %',T.fmt(R.roe_pct))}${tl('ROCE %',T.fmt(R.roce_pct))}${tl('Debt/Equity',T.fmt(R.debt_equity,2))}${tl('Piotroski',met&&met.piotroski&&met.piotroski.score!=null?met.piotroski.score:'–')}${tl('Altman Z″',met&&met.altman_z2&&met.altman_z2.z!=null?T.fmt(met.altman_z2.z,2)+' ('+esc(met.altman_z2.zone||'')+')':(met&&met.type==='financial'?'n/a for financials':'–'))}${tl('Revenue CAGR %',T.fmt(G.revenue_cagr_pct))}${tl('Net income CAGR %',T.fmt(G.net_income_cagr_pct))}${tl('Years used',G.years_used??'–')}</div>${met&&(met.flags||[]).length?`<p class="warn">${met.flags.map(esc).join(' · ')}</p>`:''}<div id="ratslot"></div></div>`;
+    FIN_RATIO=`<div class="fcard card"><h3>Key metrics<span class="mut" style="font-weight:400;font-size:12px">FY ${esc(met?met.latest_fy:'')}</span></h3><div class="mtiles">${tl(peKind(V,met&&met.latest_fy).l,T.fmt(V.pe_used))}${tl(pbL(V),T.fmt(V.pb))}${tl('EV/EBITDA',T.fmt(V.ev_ebitda))}${tl('FCF yield %',T.fmt(V.fcf_yield_pct))}${tl('Market cap ₹cr',T.fmt(V.market_cap_cr,0))}${tl('ROE %',T.fmt(R.roe_pct))}${tl('ROCE %',T.fmt(R.roce_pct))}${tl('Debt/Equity',T.fmt(R.debt_equity,2))}${tl('Piotroski',met&&met.piotroski&&met.piotroski.score!=null?met.piotroski.score:'–')}${tl('Altman Z″',met&&met.altman_z2&&met.altman_z2.z!=null?T.fmt(met.altman_z2.z,2)+' ('+esc(met.altman_z2.zone||'')+')':(met&&met.type==='financial'?'n/a for financials':'–'))}${tl('Revenue CAGR %',T.fmt(G.revenue_cagr_pct))}${tl('Net income CAGR %',T.fmt(G.net_income_cagr_pct))}${tl('Years used',G.years_used??'–')}</div>${met&&(met.flags||[]).length?`<p class="warn">${met.flags.map(esc).join(' · ')}</p>`:''}<div id="ratslot"></div></div>`;
     FIN_RATIO=FIN_RATIO.replace('<div id="ratslot"></div>',ratiosHtml(rat));
     h+='<div class="subtabs" id="fsub"></div><div id="fbody"></div>';
   }else if(tab==='valuation'){
@@ -5680,9 +5686,8 @@ async function stock(s,tab){
     const smaFull=m=>closes.map((_,j)=>{if(j<m-1)return null;let t=0;for(let q=j-m+1;q<=j;q++)t+=closes[q];return t/m});
     const s50=smaFull(50),s200=smaFull(200);
     const YRS={'2Y':2,'3Y':3,'4Y':4,'5Y':5};
-    const drawP=()=>{const days={'3M':63,'6M':126,'1Y':252,'All':1e9}[range];let short=false,rows;
-      if(YRS[range]){const c=new Date(all[all.length-1].d);c.setFullYear(c.getFullYear()-YRS[range]);const cs=c.toISOString().slice(0,10);let k=all.findIndex(r=>r.d>=cs);if(k<=0){k=0;short=all[0].d>cs}rows=all.slice(k)}
-      else{rows=all.slice(-days);short=range!=='All'&&all.length<days}
+    const drawP=()=>{let short=false,rows=all;
+      if(RMON[range]){const c=cutAt(all.map(r=>r.d),RMON[range]);short=c.short;rows=all.slice(c.i)}
       const off=all.length-rows.length;
       const epsAt=r=>{let v=null;for(const p of EPS){if(p[0]<=r.d)v=p[1];else break}return v};
       const ovls=[];let peO=null,epsO=null;
@@ -5860,7 +5865,7 @@ function dcfPanel(d,price){
     const up=r&&price?(r.perShare/price-1)*100:null;
     const sens=r?T.sensitivity(d,inp):null;
     const rv=d.reverse_dcf||{};
-    box.innerHTML=`<div class="card"><h3>DCF (FCFF, 10-yr) <span class="tag">${esc(d.reliability||'')}</span></h3>
+    box.innerHTML=`<div class="card"><h3>DCF (FCFF, 10-yr) <span class="tag">${esc(d.reliability||'')}</span>${d.base_date?`<span class="mut" style="font-weight:400;font-size:12px"> starts from ${d.base==='quarter x 4'?'the last quarter x 4':d.base==='last four quarters'?'the last four quarters':'the last financial year'} and the balance sheet of ${new Date(d.base_date+'T00:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'})}</span>`:''}</h3>
      <div class="bar"><label>RF % <input id="d-rf" type="number" step="0.1" value="${st.rf}" style="width:70px"></label>
       <label>ERP % <input id="d-erp" type="number" step="0.1" value="${st.erp}" style="width:70px"></label>
       <label>Terminal g % <input id="d-g" type="number" step="0.1" value="${st.g}" style="width:70px"></label>
