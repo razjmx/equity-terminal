@@ -54,6 +54,8 @@ def split_check(sym, old, saved_on, exact, hist):
     k = bisect.bisect_right(dates, saved_on) - 1
     if k < 0:
         return None, "no price history for the day the saved price was taken"
+    if exact and k == len(hist) - 1 and saved_on == hist[k][0]:
+        return 1.0, ""                          # second run on the same day: the price has simply moved since the first, it is not a split
     r = old / hist[k][1]
     tol = 0.02 if exact else 0.12
     tol = max(tol, 0.011 / hist[k][1])          # penny stocks: closes are rounded to 0.01
