@@ -41,7 +41,7 @@ for u in uni:
     mi = last(st.get("annual_balance"), "Minority Interest") or 0
     nd = None if debt is None and cash is None else (debt or 0) - (cash or 0) + mi
     rec = {"s": s, "n": u.get("company", s), "type": m.get("type"),
-           "mc": V.get("market_cap_cr"), "pe": V.get("pe_used"), "pb": V.get("pb"), "ev": V.get("ev_ebitda"),
+           "mc": V.get("market_cap_cr"), "pe": V.get("pe_used"), "pf": 1 if V.get("pe_basis") == "fy" else None, "pb": V.get("pb"), "ev": V.get("ev_ebitda"),
            "roe": R.get("roe_pct"), "roce": R.get("roce_pct"), "nm": R.get("net_margin_pct"), "de": R.get("debt_equity"),
            "rg": G.get("revenue_cagr_pct"), "ng": G.get("net_income_cagr_pct"),
            "r1m": (k.get("returns_pct") or {}).get("1m"), "r1y": (k.get("returns_pct") or {}).get("1y"),
