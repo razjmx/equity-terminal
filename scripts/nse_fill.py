@@ -67,9 +67,9 @@ def fill(sym, df, log=print):
     ix = sym in INDEX; D = index_days(log) if ix else days(log); key = INDEX.get(sym, sym)
     have = {d.strftime("%Y-%m-%d") for d in df.index[-60:]}; first = df.index[0].strftime("%Y-%m-%d"); add = {}
     ex = [a.get("d", "") for a in (ACT.get(sym) or {}).get("a", [])]
-    for d in sorted(D):
+    for d in sorted(D):                        # a new listing for which Yahoo sends only the latest day also gets its earlier days from here
         r = D[d].get(key)
-        if d in have or d <= first or not r or not r.get("c") or any(x >= d for x in ex): continue        # before or on the day of a split or bonus: prices are on another basis
+        if d in have or (d <= first and len(df) >= 40) or not r or not r.get("c") or any(x >= d for x in ex): continue        # before or on the day of a split or bonus: prices are on another basis
         p = df["Close"][df.index < d]
         p = max([x for x in add if x < d] + [p.index[-1].strftime("%Y-%m-%d")]) if len(p) else None
         prev = add[p][3] if p in add else float(df["Close"][df.index == p].iloc[-1]) if p else None
