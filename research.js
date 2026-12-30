@@ -20,8 +20,13 @@ create policy "approved can edit"   on public.company_research for update to aut
 create policy "approved can delete" on public.company_research for delete to authenticated using (public.is_allowed());
 revoke all on public.company_research from anon;
 grant select, insert, update, delete on public.company_research to authenticated;`;
+  // our DCF (Excel tab "DCF"): one column a figure, all empty for a company whose file has no such tab
+  const DCOL = [5, 10, 15].flatMap(y => ['bear', 'base', 'bull', 'weighted'].map(k => `dcf_${y}_${k}`)).concat(['dcf_years', 'dcf_discount_rate', 'dcf_growth_needed', 'dcf_growth_base', 'dcf_return', 'dcf_pe_supported', 'dcf_pe_exit', 'dcf_pe_method_today']);
+  const SQL2 = `alter table public.company_research
+${DCOL.map(c => `  add column if not exists ${c} ${c === 'dcf_years' ? 'smallint' : 'double precision'}`).join(',\n')};
+notify pgrst, 'reload schema';`;
   let X = null;                       // {get, esc, T, api, readBook}: handed over by app.js
-  const C = { list: null, rows: {} }, ED = {}, ST = { view: 'ours', note: {}, target: 15 };
+  const C = { list: null, rows: {} }, ED = {}, ST = { view: 'ours', note: {}, target: 15, basis: 'file' };
   const num = v => typeof v === 'number' && isFinite(v);
   const esc = s => X.esc(String(s == null ? '' : s));
   const f = (v, d = 0) => num(v) ? X.T.fmt(v, d) : '–';
@@ -93,7 +98,7 @@ grant select, insert, update, delete on public.company_research to authenticated
     const get = re => V(row(earn, re));
     const m = { shares: V(row(snap, /^shares/i))[0], cmp: V(row(snap, /^cmp/i))[0], rev0: V(revRow)[n1], ebit: get(/^ebit$/i)[last], pbt: get(/^pbt$/i)[last], tax: get(/^tax$/i)[last], pat: get(/^pat attributable/i)[last] };
     const p = {
-      year: yrs[last], y1: yrs[last - 1], entry: dt(/^entry date$/i), exit: dt(/^exit date$/i), cases, m,
+      year: yrs[last], y1: yrs[last - 1], entry: dt(/^entry date$/i), vdate: dt(/^valuation date$/i), exit: dt(/^exit date$/i), cases, m,
       g1: dg[0] ? dg[0].v.slice(0, 3) : null, g2: dg[1] ? dg[1].v.slice(0, 3) : null, mar: D(/ebit margin/i),
       gl: [dg[0] ? lab(dg[0].l) : '', dg[1] ? lab(dg[1].l) : '', lab((row(drv, /ebit margin/i) || {}).l)], dn: [dg[0] ? dg[0].n : '', dg[1] ? dg[1].n : '', (row(drv, /ebit margin/i) || {}).n || ''],
       snap: snap.rows.filter(x => /current pe/i.test(x.l)).map(x => ({ l: lab(x.l), v: x.v[0], n: x.n })),
@@ -103,9 +108,23 @@ grant select, insert, update, delete on public.company_research to authenticated
     if (!p.exit || !num(m.cmp) || !num(m.shares) || p.cases.some(c => !num(c.eps) || !num(c.pe))) throw new Error('The PE Valuation tab has empty results. Open the file in Excel once, save it and upload it again.');
     return p;
   }
+  // the DCF tab: fixed cells, the same in every file. Saved values only. -> { d: {column: number or null} or null, note }
+  function dcfSheet(sh) {
+    if (!sh) return { d: null, note: 'No DCF tab: DCF will show as –' };
+    const g = a => { const m = /^([A-Z]+)(\d+)$/.exec(a), c = sh.rows[m[2]] && sh.rows[m[2]].cells[m[1]]; return c ? c.v : null; }, n = a => num(g(a)) ? g(a) : null;
+    const want = [['A19', /^5 years/i], ['A20', /^10 years/i], ['A21', /^15 years/i], ['A8', /forecast length/i], ['A32', /discount rate/i], ['A92', /revenue growth/i], ['A94', /return a year/i], ['A99', /brought back to today/i], ['A101', /P\/E/], ['A102', /exit P\/E/i]];
+    const moved = want.filter(([a, re]) => !re.test(lab(g(a)))).map(x => x[0]);
+    if (moved.length) return { d: null, note: `The DCF tab has other rows than expected (${moved.join(', ')}): DCF was not read`, bad: true };
+    if (![19, 20, 21].every(r => ['B', 'C', 'D'].every(c => n(c + r) != null)) || n('B8') == null) return { d: null, note: 'The DCF tab has no saved results. Open the file in Excel, save it and upload again', bad: true };
+    const d = {}; [[5, 19], [10, 20], [15, 21]].forEach(([y, r]) => ['bear', 'base', 'bull', 'weighted'].forEach((k, i) => { d[`dcf_${y}_${k}`] = n('BCDE'[i] + r); }));
+    const ten = n('B8') === 10, t = a => ten ? n(a) : null;               // these six follow the forecast length chosen in the file: kept only when it is 10
+    Object.assign(d, { dcf_years: Math.round(n('B8')), dcf_discount_rate: n('B32'), dcf_growth_needed: t('B92'), dcf_growth_base: t('C92'), dcf_return: t('B94'), dcf_pe_supported: t('C101'), dcf_pe_exit: t('C102'), dcf_pe_method_today: t('C99') });
+    return { d, note: ten ? '' : TEN, bad: !ten };
+  }
+  const TEN = 'Set forecast length to 10 and upload again';
   async function parse(buf) {
     const bk = await X.readBook(buf), sty = styles(bk.F['xl/styles.xml'] ? new TextDecoder().decode(bk.F['xl/styles.xml']) : '');
-    const by = n => bk.sheets.find(s => s.name.toLowerCase() === n), all = {}, SKIP = /^(dashboard|dashboard data|pe valuation|quarterly|annual|price and stage)$/i;
+    const by = n => bk.sheets.find(s => s.name.toLowerCase() === n), all = {}, SKIP = /^(dashboard|dashboard data|pe valuation|quarterly|annual|price and stage|dcf workings)$/i;
     bk.sheets.forEach(s => { if (!SKIP.test(s.name)) all[s.name] = sheet(s, sty); });
     const first = Object.values(all)[0] || [], t1 = first[0] ? lab(first[0][1][0]) : '';
     const pv = by('pe valuation');
@@ -113,7 +132,7 @@ grant select, insert, update, delete on public.company_research to authenticated
     const title = lab(((pv.rows[2] || {}).cells || {}).B ? pv.rows[2].cells.B.v : t1), sm = all.Summary || [], sub = sm[1] ? lab(sm[1][1][0]) : '';
     const sym = (/NSE:\s*([A-Z0-9&-]+)/.exec(title) || /NSE:\s*([A-Z0-9&-]+)/.exec(t1) || [])[1];
     if (!sym) throw new Error('No "(NSE: SYMBOL)" in the title of the PE Valuation or Summary tab.');
-    return { kind: 'company', symbol: sym, name: title.replace(/\s*\(NSE:.*$/, ''), about: sub, upto: (/(Q[1-4] (?:FY|CY)\d\d)/.exec(sub) || [])[1] || '', prepared: (/Prepared (\d{1,2} \w{3,9} \d{4})/.exec(sub) || [])[1] || '', pe: peSheet(pv, sty), sheets: all };
+    return { kind: 'company', symbol: sym, name: title.replace(/\s*\(NSE:.*$/, ''), about: sub, upto: (/(Q[1-4] (?:FY|CY)\d\d)/.exec(sub) || [])[1] || '', prepared: (/Prepared (\d{1,2} \w{3,9} \d{4})/.exec(sub) || [])[1] || '', pe: peSheet(pv, sty), dcf: dcfSheet(by('dcf')), sheets: all };
   }
 
   // ---------- storage ----------
@@ -121,7 +140,7 @@ grant select, insert, update, delete on public.company_research to authenticated
   async function one(s, force) {
     if (C.rows[s] && !force) return C.rows[s];
     if (!(await list()).some(x => x.symbol === s)) return null;
-    const r = await X.api('GET', '?select=symbol,name,data,updated_at,updated_by&symbol=eq.' + encodeURIComponent(s)); C.rows[s] = r && r[0] || null; return C.rows[s];
+    const r = await X.api('GET', '?select=*&symbol=eq.' + encodeURIComponent(s)); C.rows[s] = r && r[0] || null; return C.rows[s];
   }
   async function save(d) {
     let by = ''; try { by = JSON.parse(localStorage.getItem('tl_session')).user.email || ''; } catch (e) { }
@@ -129,7 +148,12 @@ grant select, insert, update, delete on public.company_research to authenticated
     const data = old && old.data ? Object.assign({}, old.data) : {};
     if (d.kind === 'concall') { if (!old) throw new Error('Upload the company analysis file of ' + d.symbol + ' first.'); data.concall = d.sheets; }
     else Object.assign(data, { v: 1, about: d.about, upto: d.upto, prepared: d.prepared, pe: d.pe, sheets: d.sheets });
-    await X.api('POST', '?on_conflict=symbol', { symbol: d.symbol, name: d.kind === 'concall' ? old.name : d.name, data, updated_at: new Date().toISOString(), updated_by: by }, 'resolution=merge-duplicates,return=minimal');
+    const row = { symbol: d.symbol, name: d.kind === 'concall' ? old.name : d.name, data, updated_at: new Date().toISOString(), updated_by: by }, put = b => X.api('POST', '?on_conflict=symbol', b, 'resolution=merge-duplicates,return=minimal');
+    if (d.kind === 'concall') await put(row);                               // the DCF columns are left as they are
+    else {
+      const v = d.dcf && d.dcf.d, full = Object.assign({}, row); DCOL.forEach(c => { full[c] = v ? v[c] : null; });
+      try { await put(full); } catch (e) { if (e.message !== 'nocol') throw e; if (v) throw new Error('Not saved: the table has no DCF columns yet. Run the update script shown on this page in Supabase, then save again.'); await put(row); }
+    }
     C.list = null; delete C.rows[d.symbol];
   }
 
@@ -138,13 +162,27 @@ grant select, insert, update, delete on public.company_research to authenticated
   const epsOf = (p, g1, g2, mar) => { const m = p.m; if (![m.rev0, m.ebit, m.pbt, m.tax, m.pat, m.shares, g1, g2, mar].every(num)) return null; const pbt = m.rev0 * (1 + g1) * (1 + g2) * mar + (m.pbt - m.ebit); return (pbt * (1 - m.tax / m.pbt) - (m.pbt - m.tax - m.pat)) / m.shares; };
   // a split or bonus after the file was made: the site's own price history is already adjusted, so its price on the file's date shows the factor
   function factor(p, prices) { const r = (prices || []).filter(x => (x.Date || x.date) <= p.entry).pop(), c = r && X.T.num(r.Close != null ? r.Close : r.close); if (!c || !num(p.m.cmp)) return 1; const k = c / p.m.cmp; return Math.abs(k - 1) > .15 ? k : 1; }
-  function run(d, price, prices, o) {
-    const p = d.pe, k = factor(p, prices), pd = prices && prices.length ? (prices[prices.length - 1].Date || prices[prices.length - 1].date) : new Date().toISOString().slice(0, 10), days = Math.max(1, (Date.parse(p.exit) - Date.parse(pd)) / 864e5);
+  function run(d, price, prices, o, on) {              // on: the date the price is from
+    const p = d.pe, k = factor(p, prices), pd = on ? on : prices && prices.length ? (prices[prices.length - 1].Date || prices[prices.length - 1].date) : new Date().toISOString().slice(0, 10), days = Math.max(1, (Date.parse(p.exit) - Date.parse(pd)) / 864e5);
     o = o || {};
     const cs = p.cases.map((c, i) => { const g = z => o[z + i], ch = ['a', 'b', 'm'].some(z => num(g(z))), v = z => num(g(z)) ? g(z) / 100 : z === 'a' ? p.g1[i] : z === 'b' ? p.g2[i] : p.mar[i]; const e = ch ? epsOf(p, v('a'), v('b'), v('m')) : c.eps, eps = (e == null ? c.eps : e) * k, pe = num(g('p')) ? g('p') : c.pe, val = eps * pe;
       return { k: c.k, eps, pe, val, up: price > 0 ? val / price - 1 : null, yr: price > 0 && val > 0 ? Math.pow(val / price, 365 / days) - 1 : null, note: c.note, d: p.g1 && p.g2 ? [v('a'), v('b'), v('m')] : null }; });
     return { cs, k, days, pd };
   }
+
+  // The price the yearly returns are measured from. 'file': the price and valuation date in the Excel file, so page and file agree. 'now': the site's latest price and its date.
+  async function basis(r, P) {
+    const p = r.data.pe, z = P && P.stocks.find(k => k.s === r.symbol), file = ST.basis === 'file' || !z || !num(z.px); let price = p.m.cmp, on = p.vdate || p.entry, pr = null;
+    if (!file) {
+      price = z.px; try { on = JSON.parse(JSON.stringify(await X.get('data/last_updated.json', 'json'))).price_date || null; } catch (e) { on = null; }
+      if (Math.abs(price / p.m.cmp - 1) > .15) try { pr = (await X.get(`data/prices/${encodeURIComponent(r.symbol)}.csv`, 'text')).trim().split('\n').slice(-260).map(l => l.split(',')).filter(l => /^\d{4}-/.test(l[0])).map(l => ({ Date: l[0], Close: l[4] })); } catch (e) { }      // a split since the file was made?
+    }
+    const M = run(r.data, price, pr, {}, on || new Date().toISOString().slice(0, 10)), base = num(r.dcf_10_base) ? r.dcf_10_base * M.k : null;
+    return { M, k: M.k, price, on: M.pd, dcf: base, gap: base != null && price > 0 ? base / price - 1 : null };
+  }
+  const swit = () => `<div class="seg" id="rsb" style="margin:0 0 10px"><button data-k="file" class="${ST.basis === 'file' ? 'on' : ''}">Price in our file</button><button data-k="now" class="${ST.basis === 'now' ? 'on' : ''}">Latest price</button></div>`;
+  const mon = (d, m) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { month: m || 'short', year: 'numeric', timeZone: 'UTC' });
+  const short = d => say(d).replace(/ \d{4}$/, '');
 
   // ---------- drawing ----------
   const card = (h, b, note) => `<div class="card"><h3>${h}</h3>${b}${note ? `<p class="mut" style="font-size:12px;margin:10px 0 0">${note}</p>` : ''}</div>`;
@@ -245,27 +283,51 @@ grant select, insert, update, delete on public.company_research to authenticated
     const src = tabs.findIndex(x => x[0] === 'a:Sources and Limits'); if (src >= 0) tabs.push(tabs.splice(src, 1)[0]);
     if (!tabs.some(x => x[0] === ST.note.k)) ST.note.k = tabs[0][0];
     const cur = tabs.find(x => x[0] === ST.note.k), b = blocks(cur[2]);
+    const isD = cur[0] === 'a:DCF';
     box.innerHTML = `<div class="subtabs" id="rsn">${tabs.map(x => `<button data-k="${esc(x[0])}" class="${x === cur ? 'on' : ''}">${esc(x[1])}</button>`).join('')}</div>
-      <p class="mut" style="margin:4px 0 12px;font-size:13px">${b.sub && cur[0] !== 'a:Summary' ? esc(b.sub) + '<br>' : ''}${stamp(r, met)}</p>${cur[0] === 'a:Summary' ? head(r) : ''}${b.html}
+      <p class="mut" style="margin:4px 0 12px;font-size:13px">${b.sub && cur[0] !== 'a:Summary' && !isD ? esc(b.sub) + '<br>' : ''}${stamp(r, met)}</p>${cur[0] === 'a:Summary' ? head(r) : ''}${isD ? `<div id="rsdcf"></div><details class="rsd"><summary style="margin:4px 0 12px">The full DCF tab from our file</summary>${b.html}</details>` : b.html}
       <p style="margin:4px 0 14px"><a class="link" href="#/stock/${esc(s)}/valuation">PE Valuation</a> &nbsp;·&nbsp; <a class="link" href="#/researchnotes">All research files</a></p>`;
     box.querySelectorAll('#rsn button').forEach(x => x.onclick = () => { ST.note.k = x.dataset.k; notes(box, s, met); });
     if (cur[0] === 'a:Summary') { const g = box.querySelector('#rshead'); if (g) quick(g, r); }
+    if (isD) { const g = box.querySelector('#rsdcf'); if (g) dcfCards(g, r); }
   }
+  // our DCF on the notes page
+  async function dcfCards(g, r) {
+    if (!num(r.dcf_10_base)) { g.innerHTML = '<div class="card"><h3>DCF</h3><p class="mut">The DCF figures are not in the private table yet. Upload this company\'s file again on the Research Notes page.</p></div>'; return; }
+    const P = await X.get('data/peers.json', 'json'), B = await basis(r, P); if (!g.isConnected) return;
+    const p = r.data.pe, k = B.k, v = c => num(r[c]) ? r[c] * k : null, ten = r.dcf_years === 10, fp = `₹${f(p.m.cmp, p.m.cmp % 1 ? 1 : 0)} (${esc(say(p.vdate || p.entry))})`;
+    const rows = [5, 10, 15].map(y => { const b = v(`dcf_${y}_base`), u = b != null && B.price > 0 ? b / B.price - 1 : null; return `<tr${y === 10 ? ' class="medrow"' : ''}><td>${y} years${y === 10 ? ' <span class="mut" style="font-weight:400">(main case)</span>' : ''}</td>${['bear', 'base', 'bull', 'weighted'].map(c => `<td class="num">${num(v(`dcf_${y}_${c}`)) ? '₹' + f(v(`dcf_${y}_${c}`)) : '–'}</td>`).join('')}<td class="num ${cl(u)}">${pc(u)}</td></tr>`; }).join('');
+    const line = (l, a, h, z, n) => `<tr><td><b>${l}</b></td><td class="num">${a}</td><td>${h}</td><td class="num">${z}</td><td class="mut">${n}</td></tr>`, x = c => num(r[c]) ? f(r[c], 1) + 'x' : '–', pm = v('dcf_pe_method_today');
+    g.innerHTML = swit() + card('DCF: what future cash is worth today, ₹ a share', `<div style="overflow-x:auto"><table class="peer kv rsx rsw"><thead><tr><th>Forecast length</th><th class="num">Bear</th><th class="num">Base</th><th class="num">Bull</th><th class="num">Weighted by chance</th><th class="num">Base against price</th></tr></thead><tbody>${rows}</tbody></table></div>`,
+      `Against ₹${f(B.price, 1)} on ${esc(say(B.on))}. These are values today. The Bear, Base and Bull cases on the other pages are values at ${esc(mon(p.exit, 'long'))}, so the two cannot be compared directly.${k !== 1 ? ` Scaled by ${f(k, 3)} for a split or bonus after the file was made.` : ''}`)
+      + (ten ? '' : `<div class="card"><p class="warn" style="margin:0"><b>${TEN}.</b> The file was saved with a ${esc(r.dcf_years)}-year forecast, so the figures that follow that choice are left out below.</p></div>`)
+      + card('What the DCF says', `<div style="overflow-x:auto"><table class="peer kv rsx rsw"><tbody>
+        ${line('Discount rate', pc(r.dcf_discount_rate, 1, false), '', '', 'The return a year we ask for, on all the money in the business')}
+        ${line('Growth a year the price needs', pc(r.dcf_growth_needed, 1, false), 'Our base growth', pc(r.dcf_growth_base, 1, false), 'Revenue growth after our estimate years, to the end of the 10-year forecast')}
+        ${line('Return a year if base comes true', pc(r.dcf_return, 1, false), 'Return we ask for', pc(r.dcf_discount_rate, 1, false), 'Buying at the price in our file')}
+        ${line('P/E the cash flows support', x('dcf_pe_supported'), 'Exit P/E we use', x('dcf_pe_exit'), esc(mon(p.exit, 'long')) + ', base case')}
+        ${line('DCF base, today', '₹' + f(v('dcf_10_base')), 'P/E method base, in today\'s value', num(pm) ? '₹' + f(pm) : '–', `The P/E method's ₹${f(p.cases[1].val * k)} at ${esc(mon(p.exit, 'long'))}, brought back to today`)}
+        </tbody></table></div>`, `Growth needed and return a year use the price in our file, ${fp}. They change only when a new file is uploaded.`);
+    onSwit(g, () => dcfCards(g, r));
+  }
+  const onSwit = (g, fn) => g.querySelectorAll('#rsb button').forEach(b => b.onclick = () => { ST.basis = b.dataset.k; fn(); });
   const head = () => '<div id="rshead"></div>';
   async function quick(g, r) {
     const P = await X.get('data/peers.json', 'json'), x = P && P.stocks.find(z => z.s === r.symbol); if (!x || !g.isConnected) return;
-    const M = run(r.data, x.px, null, {});
-    g.innerHTML = `<div class="card"><h3>Our three cases <span class="mut" style="font-weight:400;font-size:12px">values at ${esc(say(r.data.pe.exit))}, against ₹${f(x.px, 1)}</span></h3><div class="scn">${M.cs.map((c, i) => `<div class="sc ${['sc-bear', 'sc-base', 'sc-bull'][i]}"><div class="sn">${c.k}</div><div class="sv">₹${f(c.val)}</div><div class="su ${cl(c.yr)}">${pc(c.yr)} a year</div></div>`).join('')}</div></div>`;
+    const B = await basis(r, P), M = B.M; if (!g.isConnected) return;
+    g.innerHTML = swit() + `<div class="card"><h3>Our three cases <span class="mut" style="font-weight:400;font-size:12px">values at ${esc(say(r.data.pe.exit))}, not today · against ₹${f(B.price, 1)} on ${esc(say(B.on))}</span></h3><div class="scn">${M.cs.map((c, i) => `<div class="sc ${['sc-bear', 'sc-base', 'sc-bull'][i]}"><div class="sn">${c.k}</div><div class="sv">₹${f(c.val)}</div><div class="su ${cl(c.yr)}">${pc(c.yr)} a year</div></div>`).join('')}</div>${B.dcf != null ? `<p style="margin:12px 0 0"><b>DCF base, today: ₹${f(B.dcf)}</b> <span class="${cl(B.gap)}">${pc(B.gap)}</span> against the price. <span class="mut">This is what future cash is worth today, so it cannot be compared directly with the values above.</span></p>` : ''}</div>`;
+    onSwit(g, () => quick(g, r));
   }
 
   // #/researchnotes: what is covered, and the upload
   const problem = e => e === 'signin' ? '<div class="card"><p>Sign in with an approved account to see our research.</p><button class="primary" id="rsin">Sign in</button></div>' :
     e === 'denied' ? '<div class="card"><p>This account is not on the approved list.</p></div>' :
-      e === 'notable' ? `<div class="card"><h3>One-time setup</h3><p>The private table for research does not exist yet. In Supabase open <b>SQL Editor</b>, paste this, press <b>Run</b>, then reload this page.</p><p><button class="primary" id="rscopy">Copy the setup script</button> <span class="mut" id="rscm"></span></p><pre style="max-height:260px;overflow:auto;font-size:12px;background:var(--bg);padding:12px;border-radius:8px">${esc(SQL)}</pre></div>` :
+      e === 'notable' ? `<div class="card"><h3>One-time setup</h3><p>The private table for research does not exist yet. In Supabase open <b>SQL Editor</b>, paste this, press <b>Run</b>, then reload this page.</p><p><button class="primary" id="rscopy">Copy the setup script</button> <span class="mut" id="rscm"></span></p><pre style="max-height:260px;overflow:auto;font-size:12px;background:var(--bg);padding:12px;border-radius:8px">${esc(SQL + '\n' + SQL2)}</pre></div>` :
         `<div class="card"><p>The research could not be loaded (${esc(e)}). Try again in a minute.</p></div>`;
-  function wire(box) {
+  const upgrade = () => `<div class="card" id="rsup"><h3>One-time update for DCF</h3><p>The private table has no DCF columns yet. In Supabase open <b>SQL Editor</b>, paste this, press <b>Run</b>, then reload this page. Everything saved so far stays as it is.</p><p><button class="primary" id="rscopy">Copy the update script</button> <span class="mut" id="rscm"></span></p><pre style="max-height:220px;overflow:auto;font-size:12px;background:var(--bg);padding:12px;border-radius:8px">${esc(SQL2)}</pre></div>`;
+  function wire(box, sql) {
     const a = box.querySelector('#rsin'); if (a) a.onclick = () => { try { window.TL_AUTH.open('in'); } catch (e) { const b = document.getElementById('acct'); if (b) b.click(); } };
-    const c = box.querySelector('#rscopy'); if (c) c.onclick = async () => { let ok = true; try { await navigator.clipboard.writeText(SQL); } catch (e) { ok = false; } box.querySelector('#rscm').textContent = ok ? 'Copied.' : 'Select the text below and copy it.'; };
+    const c = box.querySelector('#rscopy'); if (c) c.onclick = async () => { let ok = true; try { await navigator.clipboard.writeText(sql || SQL + '\n' + SQL2); } catch (e) { ok = false; } box.querySelector('#rscm').textContent = ok ? 'Copied.' : 'Select the text below and copy it.'; };
   }
   async function admin(view) {
     view.innerHTML = '<h2 style="margin:4px 0 2px">Research Notes</h2><p class="mut" style="margin:0 0 12px">Our own company research. Only approved, signed-in accounts can see it.</p><div id="rsa"><div class="skel" style="height:260px"></div></div>';
@@ -274,14 +336,20 @@ grant select, insert, update, delete on public.company_research to authenticated
     const P = await X.get('data/peers.json', 'json'), q = []; const rows = [];
     for (const x of L) { try { const r = await one(x.symbol); if (r && r.data && r.data.pe) rows.push(r); } catch (e) { } }
     if (!box.isConnected) return;
-    const line = r => { const z = P && P.stocks.find(k => k.s === r.symbol), M = z ? run(r.data, z.px, null, {}) : null; return `<tr><td><a class="link" href="#/stock/${esc(r.symbol)}/valuation">${esc(r.name || r.symbol)}</a></td><td class="num">${z ? '₹' + f(z.px, 1) : '–'}</td>${[0, 1, 2].map(i => `<td class="num">${M ? `₹${f(M.cs[i].val)}<div class="k ${cl(M.cs[i].yr)}">${pc(M.cs[i].yr)} a year</div>` : '–'}</td>`).join('')}<td class="num">${f(r.data.pe.cases[1].pe, 1)}x</td><td>${esc(r.data.upto || '–')}</td><td>${r.data.concall ? 'Yes' : 'No'}</td><td class="mut">${esc(say(String(r.updated_at || '').slice(0, 10)))}</td><td><a class="link" href="#/stock/${esc(r.symbol)}/notes">Notes</a> &nbsp;<button data-del="${esc(r.symbol)}" class="ed-reset">Remove</button></td></tr>`; };
-    box.innerHTML = `<div class="card"><h3>Companies covered <span class="tag">${rows.length}</span></h3>${rows.length ? `<div style="overflow-x:auto"><table class="peer kv rsx"><thead><tr><th>Company</th><th class="num">Price</th><th class="num">Bear</th><th class="num">Base</th><th class="num">Bull</th><th class="num">Base exit P/E</th><th>Results to</th><th>Concall file</th><th>Uploaded</th><th></th></tr></thead><tbody>${rows.map(line).join('')}</tbody></table></div>` : '<p class="mut">None yet. Upload the first file below.</p>'}</div>
+    const old = rows.length && !('dcf_10_base' in rows[0]);                 // the table is from before the DCF columns
+    const BS = {}; for (const r of rows) BS[r.symbol] = await basis(r, P);
+    if (!box.isConnected) return;
+    const usual = '2029-03', other = rows.filter(r => String(r.data.pe.exit).slice(0, 7) !== usual);
+    const line = r => { const B = BS[r.symbol], M = B.M, off = other.includes(r); return `<tr><td><a class="link" href="#/stock/${esc(r.symbol)}/valuation">${esc(r.name || r.symbol)}</a></td><td class="num">₹${f(B.price, B.price % 1 ? (B.price * 10 % 1 > .001 && B.price * 10 % 1 < .999 ? 2 : 1) : 0)}<div class="k">${esc(short(B.on))}</div></td>${[0, 1, 2].map(i => `<td class="num">₹${f(M.cs[i].val)}${off ? `<div class="k">${esc(mon(r.data.pe.exit))}</div>` : ''}<div class="k ${cl(M.cs[i].yr)}">${pc(M.cs[i].yr)} a year</div></td>`).join('')}<td class="num">${B.dcf != null ? '₹' + f(B.dcf) : '–'}</td><td class="num ${cl(B.gap)}">${pc(B.gap)}</td><td class="num">${f(r.data.pe.cases[1].pe, 1)}x</td><td>${esc(r.data.upto || '–')}</td><td>${r.data.concall ? 'Yes' : 'No'}</td><td class="mut">${esc(say(String(r.updated_at || '').slice(0, 10)))}</td><td><a class="link" href="#/stock/${esc(r.symbol)}/notes">Notes</a> &nbsp;<button data-del="${esc(r.symbol)}" class="ed-reset">Remove</button></td></tr>`; };
+    const why = `Bear, Base and Bull are values for March 2029${other.length ? ` (${other.map(r => `${esc(String(r.name || r.symbol).split(' ')[0])}: ${esc(mon(r.data.pe.exit, 'long'))}`).join(', ')})` : ''}, from EPS × exit P/E. DCF is what future cash is worth today. The two cannot be compared directly.`;
+    box.innerHTML = `${old ? upgrade() : ''}<div class="card"><h3>Companies covered <span class="tag">${rows.length}</span></h3>${rows.length ? `<p class="mut" style="margin:0 0 10px">${why}</p>${swit()}<div style="overflow-x:auto"><table class="peer kv rsx rsc"><thead><tr><th>Company</th><th class="num">Price</th><th class="num">Bear, 2029</th><th class="num">Base, 2029</th><th class="num">Bull, 2029</th><th class="num">DCF base, today</th><th class="num">DCF against price</th><th class="num">Base exit P/E</th><th>Results to</th><th>Concall file</th><th>Uploaded</th><th></th></tr></thead><tbody>${rows.map(line).join('')}</tbody></table></div><p class="mut" style="font-size:12px;margin:10px 0 0">${ST.basis === 'file' ? 'Price and yearly returns are counted from the valuation date in each file, so they match Excel.' : 'Price and yearly returns are counted from the latest price on the site.'}</p>` : '<p class="mut">None yet. Upload the first file below.</p>'}</div>
       <div class="card"><h3>Add or update companies</h3><p class="mut" style="margin-top:0">Choose one or more <b>Company Analysis</b> files (.xlsx). They are read here in your browser and saved to the private table; they do not go to GitHub. Uploading a company again replaces its old version. A <b>Concall Analysis</b> file can be added once the company is there.</p>
       <p><input type="file" id="rsf" accept=".xlsx" multiple></p><div id="rsq"></div></div>`;
+    wire(box, SQL2); onSwit(box, () => { if (!q.some(x => x.d && !x.done) || confirm('Files you chose but did not save will be cleared. Go on?')) admin(view); });
     box.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to remove'; return; } try { await X.api('DELETE', '?symbol=eq.' + encodeURIComponent(b.dataset.del)); C.list = null; delete C.rows[b.dataset.del]; admin(view); } catch (e) { b.textContent = 'Not removed (' + e.message + ')'; } });
     const Q = box.querySelector('#rsq'), paint = () => {
       const good = q.filter(x => x.d && !x.done);
-      Q.innerHTML = q.length ? `<div style="overflow-x:auto"><table class="peer kv rsx"><thead><tr><th>File</th><th>Company</th><th class="num">Bear</th><th class="num">Base</th><th class="num">Bull</th><th>Check</th></tr></thead><tbody>${q.map((x, i) => { const d = x.d; return `<tr><td>${esc(x.f)}</td><td>${d ? (d.kind === 'concall' ? `<input data-sym="${i}" value="${esc(d.symbol)}" placeholder="NSE symbol" style="width:120px">` : esc(d.name) + ' (' + esc(d.symbol) + ')') : '–'}</td>${[0, 1, 2].map(j => `<td class="num">${d && d.pe ? '₹' + f(d.pe.cases[j].eps * d.pe.cases[j].pe) : ''}</td>`).join('')}<td>${x.err ? `<span class="neg">${esc(x.err)}</span>` : x.done ? '<b class="pos">Saved</b>' : esc(x.note)}</td></tr>`; }).join('')}</tbody></table></div>${good.length ? `<p><button class="primary" id="rssave">Save ${good.length} file${good.length > 1 ? 's' : ''}</button></p>` : ''}` : '';
+      Q.innerHTML = q.length ? `<div style="overflow-x:auto"><table class="peer kv rsx"><thead><tr><th>File</th><th>Company</th><th class="num">Bear, 2029</th><th class="num">Base, 2029</th><th class="num">Bull, 2029</th><th class="num">DCF base, today</th><th>Check</th></tr></thead><tbody>${q.map((x, i) => { const d = x.d; return `<tr><td>${esc(x.f)}</td><td>${d ? (d.kind === 'concall' ? `<input data-sym="${i}" value="${esc(d.symbol)}" placeholder="NSE symbol" style="width:120px">` : esc(d.name) + ' (' + esc(d.symbol) + ')') : '–'}</td>${[0, 1, 2].map(j => `<td class="num">${d && d.pe ? '₹' + f(d.pe.cases[j].eps * d.pe.cases[j].pe) : ''}</td>`).join('')}<td class="num">${d && d.pe ? (d.dcf.d ? '₹' + f(d.dcf.d.dcf_10_base) : '–') : ''}</td><td>${x.err ? `<span class="neg">${esc(x.err)}</span>` : x.done ? '<b class="pos">Saved</b>' : esc(x.note)}${d && d.dcf && d.dcf.note ? `<div class="${d.dcf.bad ? 'warnc' : 'mut'}">${d.dcf.bad ? '<b>' : ''}${esc(d.dcf.note)}${d.dcf.bad ? '</b>' : ''}</div>` : ''}</td></tr>`; }).join('')}</tbody></table></div>${good.length ? `<p><button class="primary" id="rssave">Save ${good.length} file${good.length > 1 ? 's' : ''}</button></p>` : ''}` : '';
       Q.querySelectorAll('[data-sym]').forEach(i => i.onchange = () => { q[+i.dataset.sym].d.symbol = i.value.trim().toUpperCase(); });
       const b = Q.querySelector('#rssave'); if (b) b.onclick = async () => {
         b.disabled = true; b.textContent = 'Saving…';
@@ -295,11 +363,11 @@ grant select, insert, update, delete on public.company_research to authenticated
         try {
           const d = x.d = await parse(await F.arrayBuffer());
           if (d.kind === 'concall') { if (!d.symbol) { const w = norm(d.name).split(' ')[0], m = L.concat(q.filter(z => z.d && z.d.kind === 'company').map(z => z.d)).find(z => norm(z.name || '').split(' ')[0] === w); d.symbol = m ? m.symbol : ''; } x.note = 'Concall file, ' + Object.keys(d.sheets).length + ' tabs'; }
-          else { const known = P && P.stocks.some(z => z.s === d.symbol), off = d.pe.cases.map((c, i) => { const v = d.pe.g1 && d.pe.g2 ? epsOf(d.pe, d.pe.g1[i], d.pe.g2[i], d.pe.mar[i]) : null; return v ? Math.abs(v / c.eps - 1) : 1; }); x.note = (known ? 'Read correctly' : d.symbol + ' is not a stock on the site') + (Math.max(...off) < .01 ? '' : '. EPS will not be editable: the drivers do not reproduce it') + (L.some(z => z.symbol === d.symbol) ? '. Replaces the current version' : ''); }
+          else { const known = P && P.stocks.some(z => z.s === d.symbol), off = d.pe.cases.map((c, i) => { const v = d.pe.g1 && d.pe.g2 ? epsOf(d.pe, d.pe.g1[i], d.pe.g2[i], d.pe.mar[i]) : null; return v ? Math.abs(v / c.eps - 1) : 1; }); if (!d.dcf.d && rows.some(z => z.symbol === d.symbol && num(z.dcf_10_base))) { d.dcf.note += '. The DCF saved earlier will be removed'; d.dcf.bad = true; } x.note = (known ? 'Read correctly' : d.symbol + ' is not a stock on the site') + (Math.max(...off) < .01 ? '' : '. EPS will not be editable: the drivers do not reproduce it') + (L.some(z => z.symbol === d.symbol) ? '. Replaces the current version' : ''); }
         } catch (er) { x.err = er.message === 'notzip' ? 'This is not an .xlsx file.' : er.message; }
       }
       e.target.value = ''; paint();
     };
   }
-  window.RESEARCH = { init: x => { X = x; }, list, one, parse, run, val: val1, notes, admin, epsOf, sql: SQL, clear: () => { C.list = null; C.rows = {}; } };
+  window.RESEARCH = { init: x => { X = x; }, list, one, parse, run, val: val1, notes, admin, epsOf, sql: SQL, sql2: SQL2, clear: () => { C.list = null; C.rows = {}; } };
 })();
