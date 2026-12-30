@@ -56,6 +56,8 @@ def split_check(sym, old, saved_on, exact, hist):
         return None, "no price history for the day the saved price was taken"
     if exact and k == len(hist) - 1 and saved_on == hist[k][0]:
         return 1.0, ""                          # second run on the same day: the price has simply moved since the first, it is not a split
+    if exact and saved_on > hist[-1][0]:
+        return 1.0, ""                          # the history ends before the day the price was saved: nothing to compare it with, so no split can be read from it
     r = old / hist[k][1]
     tol = 0.02 if exact else 0.12
     tol = max(tol, 0.011 / hist[k][1])          # penny stocks: closes are rounded to 0.01
