@@ -123,6 +123,20 @@ for group, period, is_full in ((full_long, PERIOD_LONG, True), (full_short, PERI
         print(f"{min(i + CHUNK, len(group))}/{len(group)} done", flush=True)
         time.sleep(2)
 
+# days Yahoo has not sent yet, from NSE's own closing files (see nse_fill.py). A failure here must not lose the run
+try:
+    import collections, nse_fill
+    filled = collections.Counter()
+    for sym, _ in items:
+        try:
+            if not os.path.exists(path(sym)): continue
+            df, new = nse_fill.fill(sym, pd.read_csv(path(sym), parse_dates=["Date"]).set_index("Date"), lambda m: print(m, flush=True))
+            if new:
+                repair(sym, df).to_csv(path(sym)); filled.update(new)
+        except Exception as e: print("NSE fill:", sym, repr(e)[:120])
+    print("Days added from NSE (stocks each):", dict(sorted(filled.items())), flush=True)
+except Exception as e: print("NSE fill skipped:", repr(e)[:200])
+
 # status + summary (written to files so they can be read on github.com)
 rows = []
 for sym, y in items:
