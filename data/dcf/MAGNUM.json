@@ -5,14 +5,14 @@
  "base": "financial year",
  "status": "not meaningful",
  "reliability": "not meaningful",
- "price": 17.48,
+ "price": 16.9,
  "fair_value": null,
  "fair_low": null,
  "fair_high": null,
  "upside_pct": null,
  "flags": [
   "growth path: first-year growth below terminal growth (path rises)",
-  "low return: ROIC 1.8% below WACC 9.1%",
+  "low return: ROIC 1.8% below WACC 9.0%",
   "not meaningful: negative equity value"
  ],
  "assumptions": {
@@ -21,8 +21,8 @@
   "beta_raw": 1.29,
   "beta_used": 1.19,
   "beta_weeks": 156,
-  "cost_of_equity_pct": 14.35,
-  "wacc_pct": 9.09,
+  "cost_of_equity_pct": 14.36,
+  "wacc_pct": 9.04,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -121,27 +121,27 @@
   }
  ],
  "terminal": {
-  "roic_pct": 9.1,
+  "roic_pct": 9.0,
   "fcff_cr": 6.0,
-  "pv_share_of_ev_pct": 98.3
+  "pv_share_of_ev_pct": 98.4
  },
  "bridge_cr": {
-  "enterprise_value": 111.0,
+  "enterprise_value": 112.0,
   "debt": 268.0,
   "cash": 10.0,
   "investments": 1.0,
   "minority": 0.0,
-  "equity_value": -146.0,
+  "equity_value": -145.0,
   "shares_cr": 6.841,
-  "market_cap": 120.0
+  "market_cap": 116.0
  },
  "sensitivity": {
   "wacc_pct": [
-   7.09,
-   8.09,
-   9.09,
-   10.09,
-   11.09
+   7.04,
+   8.04,
+   9.04,
+   10.04,
+   11.04
   ],
   "terminal_growth_pct": [
    5.5,
@@ -159,38 +159,38 @@
     null
    ],
    [
-    -17.6,
-    -18.9,
+    -17.4,
+    -18.7,
     null,
     null,
     null
    ],
    [
-    -21.1,
-    -22.4,
+    -21.0,
+    -22.2,
+    -23.5,
+    -24.8,
+    null
+   ],
+   [
     -23.6,
-    -24.9,
-    null
+    -24.8,
+    -26.1,
+    -27.3,
+    -28.6
    ],
    [
-    -23.7,
-    -25.0,
-    -26.2,
-    -27.4,
-    -28.7
-   ],
-   [
-    -25.8,
-    -27.0,
+    -25.7,
+    -26.9,
     -28.1,
     -29.3,
-    -30.6
+    -30.5
    ]
   ]
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 10.8,
+  "implied_ebit_margin_pct": 10.6,
   "implied_discount_rate_pct": null,
   "implied_rate_note": "not meaningful",
   "note": "growth outside -10% to 60%"
@@ -201,7 +201,7 @@
   "tax": 0.25,
   "s2c": 0.5,
   "g1": -0.008027147630931264,
-  "wacc": 0.0909454056037158,
+  "wacc": 0.09044353701515974,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -211,7 +211,7 @@
   "invest": 0.5248,
   "minority": 0.0,
   "shares_cr": 6.841131525423728,
-  "roll": 1.1066870468259955,
+  "roll": 1.1067878334493333,
   "mid_year": true
  }
 }

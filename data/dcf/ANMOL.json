@@ -5,24 +5,23 @@
  "base": "financial year",
  "status": "ok",
  "reliability": "indicative",
- "price": 10.25,
+ "price": 12.39,
  "fair_value": 10.5,
  "fair_low": 7.9,
  "fair_high": null,
- "upside_pct": 2.1,
+ "upside_pct": -15.6,
  "flags": [
-  "investments added: Rs 3 cr of non-operating investments (6% of market cap)",
   "growth path: first-year growth below terminal growth (path rises)",
-  "wacc clamped: 8.4% to 9.0%",
+  "wacc clamped: 8.7% to 9.0%",
   "low return: ROIC 6.9% below WACC 9.0%"
  ],
  "assumptions": {
   "rf_pct": 7.2,
   "erp_pct": 6.0,
-  "beta_raw": 1.22,
-  "beta_used": 1.15,
+  "beta_raw": 1.2,
+  "beta_used": 1.14,
   "beta_weeks": 156,
-  "cost_of_equity_pct": 14.1,
+  "cost_of_equity_pct": 14.01,
   "wacc_pct": 9.0,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
@@ -37,7 +36,7 @@
   "roic_now_pct": 6.9,
   "mid_year": true,
   "roll_forward_years": 0.76,
-  "roll_factor": 1.105
+  "roll_factor": 1.104
  },
  "projection_cr": [
   {
@@ -134,7 +133,7 @@
   "minority": 0.0,
   "equity_value": 54.0,
   "shares_cr": 5.691,
-  "market_cap": 58.0
+  "market_cap": 71.0
  },
  "sensitivity": {
   "wacc_pct": [
@@ -167,7 +166,7 @@
     null
    ],
    [
-    11.0,
+    10.9,
     10.7,
     10.5,
     null,
@@ -182,7 +181,7 @@
    ],
    [
     6.3,
-    6.1,
+    6.0,
     5.8,
     5.5,
     5.2
@@ -191,9 +190,9 @@
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 1.2,
-  "implied_discount_rate_pct": 9.1,
-  "implied_rate_note": "",
+  "implied_ebit_margin_pct": 1.3,
+  "implied_discount_rate_pct": null,
+  "implied_rate_note": "below 8.6%",
   "note": "growth outside -10% to 60%"
  },
  "model": {
@@ -211,8 +210,8 @@
   "cash": 127.0765,
   "invest": 3.36,
   "minority": 0.0,
-  "shares_cr": 5.69141513108614,
-  "roll": 1.1049145219567136,
+  "shares_cr": 5.691415131086139,
+  "roll": 1.1042354260165643,
   "mid_year": true
  }
 }

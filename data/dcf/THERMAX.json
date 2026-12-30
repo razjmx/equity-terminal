@@ -5,23 +5,23 @@
  "base": "last four quarters",
  "status": "ok",
  "reliability": "low confidence",
- "price": 2666.4,
- "fair_value": 425.1,
+ "price": 2500.0,
+ "fair_value": 425.2,
  "fair_low": 378.2,
- "fair_high": 482.8,
- "upside_pct": -84.1,
+ "fair_high": 482.9,
+ "upside_pct": -83.0,
  "flags": [
   "margin swing: latest core EBIT margin 5.9% vs 3-year average 8.2% (possible peak or trough)",
   "low return: ROIC 9.7% below WACC 11.6%",
-  "far from price: model value is 16% of the market price"
+  "far from price: model value is 17% of the market price"
  ],
  "assumptions": {
   "rf_pct": 7.2,
   "erp_pct": 6.0,
-  "beta_raw": 0.7,
+  "beta_raw": 0.71,
   "beta_used": 0.8,
   "beta_weeks": 156,
-  "cost_of_equity_pct": 12.0,
+  "cost_of_equity_pct": 12.02,
   "wacc_pct": 11.56,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
@@ -126,14 +126,14 @@
   "pv_share_of_ev_pct": 70.0
  },
  "bridge_cr": {
-  "enterprise_value": 4501.0,
+  "enterprise_value": 4502.0,
   "debt": 2906.0,
   "cash": 3360.0,
   "investments": 0.0,
   "minority": 34.0,
   "equity_value": 4922.0,
   "shares_cr": 11.916,
-  "market_cap": 31772.0
+  "market_cap": 29789.0
  },
  "sensitivity": {
   "wacc_pct": [
@@ -152,35 +152,35 @@
   ],
   "fair_value": [
    [
-    556.1,
-    561.2,
-    567.1,
-    574.3,
-    583.5
+    556.2,
+    561.3,
+    567.2,
+    574.4,
+    583.7
    ],
    [
-    478.9,
-    480.8,
-    482.8,
+    479.0,
+    480.9,
+    482.9,
     484.9,
-    487.0
+    487.1
    ],
    [
-    422.9,
-    424.0,
-    425.1,
-    426.3,
-    427.5
+    423.0,
+    424.1,
+    425.2,
+    426.4,
+    427.6
    ],
    [
-    377.2,
+    377.3,
     377.7,
     378.2,
     378.7,
     379.2
    ],
    [
-    339.4,
+    339.5,
     339.4,
     339.4,
     339.4,
@@ -190,7 +190,7 @@
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 21.7,
+  "implied_ebit_margin_pct": 20.4,
   "implied_discount_rate_pct": null,
   "implied_rate_note": "below 8.6%",
   "note": "growth outside -10% to 60%"
@@ -201,7 +201,7 @@
   "tax": 0.25,
   "s2c": 2.196148901759673,
   "g1": 0.07337564246749473,
-  "wacc": 0.11555962927131636,
+  "wacc": 0.11555426778265937,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -210,8 +210,8 @@
   "cash": 3360.28,
   "invest": 0.0,
   "minority": 33.9,
-  "shares_cr": 11.915629958718597,
-  "roll": 1.0292860211463397,
+  "shares_cr": 11.915629958718599,
+  "roll": 1.0293531497036275,
   "mid_year": true
  }
 }

@@ -5,25 +5,25 @@
  "base": "last four quarters",
  "status": "ok",
  "reliability": "indicative",
- "price": 149.8,
- "fair_value": 70.0,
- "fair_low": 57.3,
- "fair_high": 85.3,
- "upside_pct": -53.3,
+ "price": 143.25,
+ "fair_value": 70.9,
+ "fair_low": 58.0,
+ "fair_high": 86.4,
+ "upside_pct": -50.5,
  "flags": [
   "margin swing: latest core EBIT margin 7.6% vs 3-year average 5.8% (possible peak or trough)",
-  "investments added: Rs 3,865 cr of non-operating investments (6% of market cap)",
+  "investments added: Rs 3,865 cr of non-operating investments (7% of market cap)",
   "growth path: first-year growth below terminal growth (path rises)",
-  "low return: ROIC 7.6% below WACC 12.2%"
+  "low return: ROIC 7.6% below WACC 12.1%"
  ],
  "assumptions": {
   "rf_pct": 7.2,
   "erp_pct": 6.0,
-  "beta_raw": 1.44,
+  "beta_raw": 1.45,
   "beta_used": 1.3,
   "beta_weeks": 156,
-  "cost_of_equity_pct": 14.98,
-  "wacc_pct": 12.21,
+  "cost_of_equity_pct": 15.01,
+  "wacc_pct": 12.14,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
   "forecast_years": 10,
@@ -122,27 +122,27 @@
   }
  ],
  "terminal": {
-  "roic_pct": 12.2,
-  "fcff_cr": 4930.0,
-  "pv_share_of_ev_pct": 55.2
+  "roic_pct": 12.1,
+  "fcff_cr": 4900.0,
+  "pv_share_of_ev_pct": 55.4
  },
  "bridge_cr": {
-  "enterprise_value": 52384.0,
+  "enterprise_value": 52739.0,
   "debt": 31464.0,
   "cash": 3108.0,
   "investments": 3865.0,
   "minority": 0.0,
-  "equity_value": 27892.0,
+  "equity_value": 28247.0,
   "shares_cr": 413.053,
-  "market_cap": 61875.0
+  "market_cap": 59170.0
  },
  "sensitivity": {
   "wacc_pct": [
-   10.21,
-   11.21,
-   12.21,
-   13.21,
-   14.21
+   10.14,
+   11.14,
+   12.14,
+   13.14,
+   14.14
   ],
   "terminal_growth_pct": [
    5.5,
@@ -153,47 +153,47 @@
   ],
   "fair_value": [
    [
-    104.1,
-    104.2,
-    104.2,
-    104.3,
-    104.4
+    105.4,
+    105.5,
+    105.6,
+    105.7,
+    105.8
    ],
    [
-    85.7,
-    85.5,
-    85.3,
-    85.2,
-    85.0
+    86.8,
+    86.6,
+    86.4,
+    86.3,
+    86.1
    ],
    [
-    70.7,
-    70.3,
-    70.0,
-    69.6,
-    69.3
+    71.6,
+    71.2,
+    70.9,
+    70.5,
+    70.2
    ],
    [
-    58.3,
-    57.8,
-    57.3,
-    56.8,
-    56.3
+    59.0,
+    58.5,
+    58.0,
+    57.5,
+    57.1
    ],
    [
-    47.8,
-    47.2,
+    48.4,
+    47.9,
+    47.3,
     46.7,
-    46.1,
-    45.5
+    46.1
    ]
   ]
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 10.8,
-  "implied_discount_rate_pct": null,
-  "implied_rate_note": "below 8.6%",
+  "implied_ebit_margin_pct": 10.5,
+  "implied_discount_rate_pct": 8.7,
+  "implied_rate_note": "",
   "note": "growth outside -10% to 60%"
  },
  "model": {
@@ -202,7 +202,7 @@
   "tax": 0.25,
   "s2c": 1.3380765728140034,
   "g1": 0.025585463967296995,
-  "wacc": 0.12208065597305241,
+  "wacc": 0.12144418208138748,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -212,7 +212,7 @@
   "invest": 3864.8,
   "minority": 0.01,
   "shares_cr": 413.05250452084465,
-  "roll": 1.0362145040837571,
+  "roll": 1.0362820394722099,
   "mid_year": true
  }
 }
