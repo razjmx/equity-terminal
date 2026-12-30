@@ -796,13 +796,13 @@ async function sbApi(table,method,qs,body,prefer){
   const tok=await pfToken();if(!tok)throw new Error('signin');
   const h={apikey:C.key,'Content-Type':'application/json',Prefer:prefer||'return=representation',Authorization:'Bearer '+tok};
   const r=await fetch(C.url.replace(/\/+$/,'')+'/rest/v1/'+table+(qs||''),{method,headers:h,body:body?JSON.stringify(body):undefined});
-  if(!r.ok){const t=await r.text().catch(()=>'');throw new Error(r.status===404||/relation|schema cache|does not exist/i.test(t)?'notable':(r.status===401||r.status===403)?'denied':'http '+r.status)}
+  if(!r.ok){const t=await r.text().catch(()=>'');throw new Error(/PGRST204|42703|column/i.test(t)&&r.status===400?'nocol':r.status===404||/relation|schema cache|does not exist/i.test(t)?'notable':(r.status===401||r.status===403)?'denied':'http '+r.status)}
   if(r.status===204)return null;const t=await r.text();return t?JSON.parse(t):null;
 }
 // Our own company research (PE Valuation, Research Notes): private Supabase table company_research. The pages live in research.js
 let RSJS=null;
 function loadResearch(){
-  if(!RSJS)RSJS=(window.RESEARCH?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='research.js?v=1';s.onload=ok;s.onerror=()=>{RSJS=null;no(new Error('research.js missing'))};document.head.appendChild(s)})).then(()=>{RESEARCH.init({get,esc,T,readBook:window.RV.readBook,api:(m,q,b,p)=>sbApi('company_research',m,q,b,p)});return RESEARCH});
+  if(!RSJS)RSJS=(window.RESEARCH?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='research.js?v=2';s.onload=ok;s.onerror=()=>{RSJS=null;no(new Error('research.js missing'))};document.head.appendChild(s)})).then(()=>{RESEARCH.init({get,esc,T,readBook:window.RV.readBook,api:(m,q,b,p)=>sbApi('company_research',m,q,b,p)});return RESEARCH});
   return RSJS;
 }
 async function researchOf(s){   // the saved research of one stock, or null; never holds the page up for long
