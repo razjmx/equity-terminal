@@ -36,6 +36,11 @@ for name, tickers in WANT.items():
             break
         except Exception as e:
             log.append(f"{name}: {t} failed {e!r}")
+    try:                                                      # the latest day from NSE when Yahoo has not sent it yet
+        import pandas as pd, nse_fill
+        d, new = nse_fill.fill(name, pd.read_csv(f"{OUT}/{name}.csv", parse_dates=["Date"]).set_index("Date"), log.append)
+        if new: d.round(2).to_csv(f"{OUT}/{name}.csv"); log.append(f"{name}: {', '.join(new)} added from NSE")
+    except Exception as e: log.append(f"{name}: NSE fill failed {e!r}"[:160])
     if not done:
         log.append(f"{name}: NOT AVAILABLE (site will show a proxy from our own stocks if one exists)")
 open("data/indices_fetch.txt", "w").write("\n".join(log) + "\n")
