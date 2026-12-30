@@ -5,14 +5,14 @@
  "base": "financial year",
  "status": "not meaningful",
  "reliability": "not meaningful",
- "price": 17.0,
+ "price": 15.84,
  "fair_value": null,
  "fair_low": null,
  "fair_high": null,
  "upside_pct": null,
  "flags": [
   "margin swing: latest core EBIT margin 6.0% vs 3-year average 2.9% (possible peak or trough)",
-  "investments added: Rs 65 cr of non-operating investments (16% of market cap)",
+  "investments added: Rs 65 cr of non-operating investments (17% of market cap)",
   "growth gap: 2-year growth differs from 3-year CAGR (-7.4%) by over 10 points",
   "low return: ROIC 5.4% below WACC 10.5%",
   "not meaningful: negative equity value"
@@ -20,10 +20,10 @@
  "assumptions": {
   "rf_pct": 7.2,
   "erp_pct": 6.0,
-  "beta_raw": 0.63,
-  "beta_used": 0.75,
+  "beta_raw": 0.65,
+  "beta_used": 0.76,
   "beta_weeks": 88,
-  "cost_of_equity_pct": 11.7,
+  "cost_of_equity_pct": 11.79,
   "wacc_pct": 10.5,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
@@ -38,7 +38,7 @@
   "roic_now_pct": 5.4,
   "mid_year": true,
   "roll_forward_years": 0.76,
-  "roll_factor": 1.087
+  "roll_factor": 1.088
  },
  "projection_cr": [
   {
@@ -125,7 +125,7 @@
  "terminal": {
   "roic_pct": 10.5,
   "fcff_cr": 38.0,
-  "pv_share_of_ev_pct": -615.7
+  "pv_share_of_ev_pct": -615.6
  },
  "bridge_cr": {
   "enterprise_value": -59.0,
@@ -135,7 +135,7 @@
   "minority": 0.0,
   "equity_value": -121.0,
   "shares_cr": 24.234,
-  "market_cap": 412.0
+  "market_cap": 384.0
  },
  "sensitivity": {
   "wacc_pct": [
@@ -168,7 +168,7 @@
     -3.0
    ],
    [
-    -5.0,
+    -5.1,
     -5.2,
     -5.4,
     -5.6,
@@ -192,7 +192,7 @@
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 10.2,
+  "implied_ebit_margin_pct": 10.0,
   "implied_discount_rate_pct": null,
   "implied_rate_note": "not meaningful",
   "note": "growth outside -10% to 60%"
@@ -203,7 +203,7 @@
   "tax": 0.25,
   "s2c": 1.200815879245425,
   "g1": 0.18950100164827366,
-  "wacc": 0.10504085926824352,
+  "wacc": 0.10504302354378939,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -212,8 +212,8 @@
   "cash": 4.1044,
   "invest": 65.4498,
   "minority": 0.0,
-  "shares_cr": 24.234321112828443,
-  "roll": 1.087260784086503,
+  "shares_cr": 24.234321112828447,
+  "roll": 1.0879070425486577,
   "mid_year": true
  }
 }

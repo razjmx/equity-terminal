@@ -5,25 +5,25 @@
  "base": "last four quarters",
  "status": "ok",
  "reliability": "low confidence",
- "price": 706.45,
+ "price": 690.6,
  "fair_value": 107.5,
  "fair_low": 100.6,
- "fair_high": 115.4,
- "upside_pct": -84.8,
+ "fair_high": 115.5,
+ "upside_pct": -84.4,
  "flags": [
   "growth clamped: 2-year -8.9% to -5%",
   "growth gap: 2-year growth differs from 3-year CAGR (4.7%) by over 10 points",
   "growth path: first-year growth below terminal growth (path rises)",
   "low return: ROIC 9.4% below WACC 15.1%",
-  "far from price: model value is 15% of the market price"
+  "far from price: model value is 16% of the market price"
  ],
  "assumptions": {
   "rf_pct": 7.2,
   "erp_pct": 6.0,
-  "beta_raw": 1.67,
+  "beta_raw": 1.68,
   "beta_used": 1.45,
   "beta_weeks": 156,
-  "cost_of_equity_pct": 15.9,
+  "cost_of_equity_pct": 15.91,
   "wacc_pct": 15.14,
   "terminal_growth_pct": 6.5,
   "tax_pct": 25.0,
@@ -125,7 +125,7 @@
  "terminal": {
   "roic_pct": 15.1,
   "fcff_cr": 145.0,
-  "pv_share_of_ev_pct": 29.3
+  "pv_share_of_ev_pct": 29.4
  },
  "bridge_cr": {
   "enterprise_value": 1498.0,
@@ -133,9 +133,9 @@
   "cash": 508.0,
   "investments": 251.0,
   "minority": 1.0,
-  "equity_value": 1394.0,
+  "equity_value": 1395.0,
   "shares_cr": 13.467,
-  "market_cap": 9514.0
+  "market_cap": 9301.0
  },
  "sensitivity": {
   "wacc_pct": [
@@ -155,21 +155,21 @@
   "fair_value": [
    [
     124.0,
-    124.3,
-    124.7,
+    124.4,
+    124.8,
     125.0,
     125.2
    ],
    [
-    114.9,
+    115.0,
     115.2,
-    115.4,
-    115.6,
-    115.7
+    115.5,
+    115.7,
+    115.8
    ],
    [
-    107.1,
-    107.3,
+    107.2,
+    107.4,
     107.5,
     107.6,
     107.6
@@ -182,17 +182,17 @@
     100.6
    ],
    [
-    94.4,
     94.5,
     94.5,
+    94.6,
     94.5,
-    94.4
+    94.5
    ]
   ]
  },
  "reverse_dcf": {
   "implied_first_year_growth_pct": null,
-  "implied_ebit_margin_pct": 56.7,
+  "implied_ebit_margin_pct": 55.4,
   "implied_discount_rate_pct": null,
   "implied_rate_note": "below 8.6%",
   "note": "growth outside -10% to 60%"
@@ -203,7 +203,7 @@
   "tax": 0.25,
   "s2c": 1.2198622895207778,
   "g1": -0.05,
-  "wacc": 0.15144266540856693,
+  "wacc": 0.15137610234285057,
   "terminal_g": 0.065,
   "n": 10,
   "hold_years": 3,
@@ -212,8 +212,8 @@
   "cash": 508.23,
   "invest": 250.73,
   "minority": 1.05,
-  "shares_cr": 13.467376511313796,
-  "roll": 1.038322540503269,
+  "shares_cr": 13.467376511313795,
+  "roll": 1.038345758743708,
   "mid_year": true
  }
 }
