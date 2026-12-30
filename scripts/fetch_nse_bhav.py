@@ -129,6 +129,11 @@ def reconcile(hist, log, odir="data/orderflow"):
                 info.update({"status": "pending", "why": ["NSE's file for this date is not available yet"]})
                 pend += 1
             d["nse"] = info
+            if info.get("nse"):              # show NSE's closing price: the last 5-minute bar misses the closing auction
+                old, c, pc = d.get("chg"), info["nse"]["c"], sd["c"][k - 1] if k else None
+                chg = round((c / pc - 1) * 100, 2) if pc else old
+                d["px"], d["chg"] = c, chg if old is None or chg is None or abs(chg - old) < 5 else old      # further apart: a split or bonus day
+                if s in rmap: rmap[s]["px"], rmap[s]["chg"] = d["px"], d["chg"]
             json.dump(d, open(p, "w"), separators=(",", ":"))
             if s in rmap:
                 rmap[s]["q"] = info["status"]
