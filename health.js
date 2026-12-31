@@ -6,7 +6,7 @@
   const IST = { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' };
   // path, label, max age in days before amber (red at twice that), what the date means
   const FILES = [
-    ['data/last_updated.json', 'Daily refresh stamp', 4],
+    ['data/last_updated.json', 'Evening update stamp', 4],
     ['data/market.json', 'Market overview', 4],
     ['data/market_health.json', 'Market health (breadth, groups)', 4],
     ['data/orderflow.json', 'Order flow (daily)', 4],
@@ -141,9 +141,24 @@
     return rows;
   }
 
+  // the last trading day whose prices should be here: weekdays that are not in the holiday list (data/events_macro.csv). Today counts from 10 pm.
+  async function lastDay() {
+    const [u, ev] = await Promise.all([getJson('data/last_updated.json'), getText('data/events_macro.csv')]);
+    const hol = new Set((ev || '').split(/\r?\n/).filter(l => /holiday/i.test(l)).map(l => (/\d{4}-\d{2}-\d{2}/.exec(l) || [''])[0]));
+    const d = new Date(Date.now() + 19800000), iso = x => x.toISOString().slice(0, 10), have = u.o && u.o.price_date; if (d.getUTCHours() < 22) d.setUTCDate(d.getUTCDate() - 1);
+    const closed = x => x.getUTCDay() % 6 === 0 || hol.has(iso(x)); while (closed(d)) d.setUTCDate(d.getUTCDate() - 1);
+    const want = iso(d); let n = 0; if (have) while (iso(d) > have && n < 30) { if (!closed(d)) n++; d.setUTCDate(d.getUTCDate() - 1); }
+    return { have, want, n: have ? n : null };
+  }
+  // the parts of each job (data/jobs/<job>.json, written by scripts/jobs.py)
+  async function partRows() {
+    const J = [['evening', 'Evening'], ['results', 'Evening, second half'], ['day', 'Morning and afternoon'], ['funds', 'Mutual funds'], ['weekly-stocks', 'Weekly'], ['weekly-holders', 'Weekly'], ['weekly-annual', 'Weekly'], ['weekly-funds', 'Weekly, funds']];
+    const r = await Promise.all(J.map(x => getJson(`data/jobs/${x[0]}.json`)));
+    return r.flatMap((x, i) => x.o ? Object.keys(x.o).map(k => ({ job: J[i][1], part: k, ...x.o[k] })) : []);
+  }
   async function page(view) {
     view.innerHTML = `<h2 style="margin:4px 0 2px">Data health</h2><p class="mut" style="margin:0 0 14px">Is the data fresh, did the automatic updates run, and do the models pass their own checks. Checked live when you open this page.</p><div id="hl-sum"></div><div class="skel" style="height:300px"></div>`;
-    const [rows, jb, js, jm, rn] = await Promise.all([fileRows(), getJson('data/quant/barra.json'), getJson('data/quant/statarb.json'), getJson('data/quant/meanrev.json'), runs().then(v => ({ v }), e => ({ e }))]);
+    const [ld, parts, rows, jb, js, jm, rn] = await Promise.all([lastDay(), partRows(), fileRows(), getJson('data/quant/barra.json'), getJson('data/quant/statarb.json'), getJson('data/quant/meanrev.json'), runs().then(v => ({ v }), e => ({ e }))]);
     const checks = modelChecks({ barra: jb, statarb: js, meanrev: jm });
     const cnt = g => rows.filter(r => r.g === g).length;
     let wf = '', wfBad = 0, wfN = 0;
@@ -159,12 +174,13 @@
         const a = age({ d: new Date(x.updated_at), dateOnly: false });
         const last = good ? 'this run' : w.ok ? `${age({ d: new Date(w.ok.updated_at), dateOnly: false }).label}` : 'none in the last 100 runs';
         return `<tr>${'<td class="l">' + dot(g) + ' <b>' + esc(w.name) + '</b></td>'}<td class="l"><a href="${esc(x.html_url)}" target="_blank" rel="noopener">${going ? 'running' : esc(run)}${x.run_number ? ' #' + x.run_number : ''}</a></td><td>${new Date(x.updated_at).toLocaleString('en-IN', IST)}</td><td>${a.label}</td><td class="l ${g === 'bad' ? 'neg' : ''}">${esc(last)}</td></tr>`;
-      }).join('')}</table></div><p class="mut" style="font-size:12px;margin:8px 0 0">Covers the last 100 runs. A failed run can often be fixed with Re-run failed jobs on its page. Jobs started by hand, such as Order flow extras, can look old without being broken.</p>`;
+      }).join('')}</table></div><p class="mut" style="font-size:12px;margin:8px 0 0">Covers the last 100 runs. A failed run can often be fixed with Re-run failed jobs on its page. Jobs started by hand, such as Tools, can look old without being broken.</p>`;
     }
     const tile = (k, v, c) => `<div class="stat"><div class="k">${k}</div><div class="sv ${c || ''}">${v}</div></div>`;
     view.innerHTML = `<h2 style="margin:4px 0 2px">Data health</h2><p class="mut" style="margin:0 0 14px">Is the data fresh, did the automatic updates run, and do the models pass their own checks. Checked live when you open this page.</p>
-    <div class="card"><div class="stats" style="margin:0">${tile('Files on time', cnt('ok') + ' of ' + rows.length, cnt('ok') === rows.length ? 'pos' : '')}${tile('Files late or missing', cnt('warn') + cnt('bad'), cnt('bad') ? 'neg' : cnt('warn') ? 'warnc' : 'pos')}${rn.e ? tile('Workflows', 'not checked') : tile('Workflows failing', wfBad + ' of ' + wfN, wfBad ? 'neg' : 'pos')}${tile('Checked', new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) + ' IST')}</div><p style="margin:12px 0 0"><button id="hl-re" class="btn">Check again</button></p></div>
+    <div class="card"><div class="stats" style="margin:0">${ld.n == null ? '' : tile('Closing prices', ld.n === 0 ? 'Up to date' : ld.n + (ld.n === 1 ? ' trading day behind' : ' trading days behind'), ld.n ? 'neg' : 'pos')}${tile('Files on time', cnt('ok') + ' of ' + rows.length, cnt('ok') === rows.length ? 'pos' : '')}${tile('Files late or missing', cnt('warn') + cnt('bad'), cnt('bad') ? 'neg' : cnt('warn') ? 'warnc' : 'pos')}${rn.e ? tile('Workflows', 'not checked') : tile('Workflows failing', wfBad + ' of ' + wfN, wfBad ? 'neg' : 'pos')}${tile('Checked', new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) + ' IST')}</div>${ld.n ? `<p class="neg" style="margin:12px 0 0">Prices are up to ${esc(ld.have)}, but ${esc(ld.want)} should be here by now. Run the <b>Evening update</b> workflow with the part "prices".</p>` : ''}<p style="margin:12px 0 0"><button id="hl-re" class="btn">Check again</button></p></div>
     <div class="card"><h3>Workflows</h3>${wf}</div>
+    ${parts.length ? `<div class="card scroll"><h3>Parts of each workflow</h3><table class="stmt"><tr><th class="l">Part</th><th class="l">Workflow</th><th>Last run (IST)</th><th>Minutes</th><th class="l">Result</th></tr>${parts.map(p => { const t = parseDate(p.utc + ' UTC'); return `<tr><td class="l">${dot(p.ok ? 'ok' : 'bad')} <b>${esc(p.part)}</b></td><td class="l">${esc(p.job)}</td><td>${t ? t.d.toLocaleString('en-IN', IST) : '–'}</td><td>${esc(p.min)}</td><td class="l ${p.ok ? '' : 'neg'}">${p.ok ? 'done' : 'failed: ' + esc((p.failed || []).join(', '))}</td></tr>`; }).join('')}</table></div>` : ''}
     <div class="card scroll"><h3>Data files</h3><table class="stmt"><tr><th class="l">File</th><th>Date inside</th><th>Age</th><th>Expected within</th><th>Stocks</th></tr>${rows.map(r => `<tr><td class="l">${dot(r.g)} <b>${esc(r.label)}</b><div class="mut" style="font-size:11px">${esc(r.path)}${r.key ? ' · ' + esc(r.key) : ''}</div></td><td>${esc(r.date) || '–'}</td><td class="${r.g === 'bad' ? 'neg' : r.g === 'warn' ? 'warnc' : ''}">${esc(r.when)}</td><td>${r.max} days</td><td>${fmtN(r.cov)}</td></tr>`).join('')}</table></div>
     <div class="card"><h3>Model checks</h3>${checks.length ? `<table class="stmt"><tr><th class="l">Check</th><th>Value</th><th class="l">Healthy range</th></tr>${checks.map(c => `<tr><td class="l">${dot(c[3])} ${esc(c[0])}</td><td><b>${esc(c[1])}</b></td><td class="l mut">${esc(c[2])}</td></tr>`).join('')}</table>` : '<p class="mut">No model results found yet.</p>'}</div>`;
     const b = document.getElementById('hl-re');

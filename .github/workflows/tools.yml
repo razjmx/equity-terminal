@@ -1,0 +1,36 @@
+name: Tools (run by hand)
+# Jobs that are needed only now and then. On the 1st of each month it refreshes the industry list by itself.
+on:
+  schedule:
+    - cron: "7 4 1 * *"    # monthly, 1st at 09:37 IST
+  workflow_dispatch:
+    inputs:
+      tool:
+        description: "What to run"
+        required: true
+        type: choice
+        options: [metrics, dcf, risk, realty, prices-full-history, repair-prices, fundamentals-new-stocks, fundamentals-all, industry, industry-new-stocks, stock-lists, older-results, older-deals, splits, statements, shareholding, holders, annual-results]
+      only:
+        description: "Test on a few stocks, e.g. TCS,HDFCBANK (works for splits, older-results, annual-results; leave empty for all)"
+        default: ""
+permissions:
+  contents: write
+concurrency:
+  group: stock-data
+  cancel-in-progress: false
+jobs:
+  tool:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    env:
+      ONLY: ${{ inputs.only }}
+      HIST_ONLY: ${{ inputs.only }}
+      ANNUAL_ONLY: ${{ inputs.only }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python scripts/jobs.py tools "${{ inputs.tool || 'industry' }}"

@@ -1,0 +1,30 @@
+name: Mutual funds and ETFs
+on:
+  schedule:
+    - cron: "37 19 * * *"    # 01:07 IST daily: add the day's NAVs (AMFI publishes late in the evening)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "daily = add today's NAV only (fast) | full = download every fund's NAV history (30 to 60 minutes)"
+        default: daily
+        type: choice
+        options: [daily, full]
+permissions:
+  contents: write
+concurrency:
+  group: funds
+  cancel-in-progress: false
+jobs:
+  funds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    env:
+      MODE: ${{ inputs.mode || 'daily' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python scripts/jobs.py funds

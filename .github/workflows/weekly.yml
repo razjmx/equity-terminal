@@ -1,0 +1,79 @@
+name: Weekly update
+# Sundays: splits and bonuses, statements, shareholding, named holders, annual results; and for funds: costs, managers, holdings, full NAV history
+on:
+  schedule:
+    - cron: "7 2 * * 0"    # Sundays 07:37 IST
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Run one part only, or all"
+        default: all
+        type: choice
+        options: [all, splits, statements, shareholding, holders, annual, costs, managers, navs]
+permissions:
+  contents: write
+jobs:
+  stocks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    concurrency:
+      group: stock-data
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python scripts/jobs.py weekly-stocks "${{ inputs.only }}"
+  holders:
+    needs: stocks
+    if: "!cancelled()"
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    concurrency:
+      group: stock-data
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python scripts/jobs.py weekly-holders "${{ inputs.only }}"
+  annual:
+    needs: holders
+    if: "!cancelled()"
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    concurrency:
+      group: stock-data
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python scripts/jobs.py weekly-annual "${{ inputs.only }}"
+  funds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    concurrency:
+      group: funds
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python scripts/jobs.py weekly-funds "${{ inputs.only }}"

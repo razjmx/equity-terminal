@@ -1,0 +1,45 @@
+name: Evening update
+# Everything that follows the market close, in one run: prices, valuation, relative strength, order flow, CAN SLIM, index levels, quant, news;
+# then FII/DII, IPOs, deals and quarterly results. The parts are listed in scripts/jobs.py. GitHub can start it some hours late.
+on:
+  schedule:
+    - cron: "7 14 * * 1-5"   # 19:37 IST, Mon-Fri: NSE's end-of-day files are out by then
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Run one part only, or all"
+        default: all
+        type: choice
+        options: [all, prices, rs, orderflow, canslim, indices, global, quant, fii, news, market, results]
+permissions:
+  contents: write
+concurrency:
+  group: stock-data
+  cancel-in-progress: false
+jobs:
+  evening:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python scripts/jobs.py evening "${{ inputs.only }}"
+  results:
+    needs: evening
+    if: "!cancelled()"
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # the newest version, with what the first half has just saved
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python scripts/jobs.py results "${{ inputs.only }}"

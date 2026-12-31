@@ -1,5 +1,5 @@
 """data/universe.csv (top 750) + data/universe_ext.csv (other main-board NSE stocks) -> data/universe_all.csv, same columns as universe.csv.
-Extra stocks get index = 'ext' and an industry taken from the Yahoo sector saved in data/ext/SYM.json (blank becomes 'Other')."""
+Extra stocks get index = 'ext' and an industry taken from the Yahoo sector saved with their fundamentals (blank becomes 'Other')."""
 import json, os
 import pandas as pd
 
@@ -10,10 +10,13 @@ ext = ext[~ext["symbol"].astype(str).str.startswith("DUMMY")]
 ext = ext[~ext["symbol"].isin(core["symbol"])].drop_duplicates("symbol")
 
 
+OLD = dict(pd.read_csv("data/universe_all.csv")[["symbol", "industry"]].dropna().values) if os.path.exists("data/universe_all.csv") else {}
+
+
 def sector(sym):
+    if OLD.get(sym, "Other") != "Other": return OLD[sym]           # keep what is there
     try:
-        d = json.load(open(f"data/ext/{sym}.json"))
-        return (d.get("info") or {}).get("sector") or "Other"
+        return (json.load(open(f"data/fundamentals/{sym}.json")).get("info") or {}).get("sector") or "Other"
     except Exception:
         return "Other"
 

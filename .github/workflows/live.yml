@@ -1,35 +1,27 @@
-name: Live prices
+name: Live prices and order flow
+# One run stays on from the market open to the close: prices every 5 minutes, order flow every 15. See scripts/live_loop.py.
+# The start is tried every 30 minutes because GitHub starts scheduled runs late. While one run is on, the next only waits.
 on:
   schedule:
-    - cron: "*/5 3-10 * * 1-5"   # every 5 minutes; the script itself only works 09:10-15:40 IST
+    - cron: "10,40 3-9 * * 1-5"    # 08:40 to 15:10 IST
   workflow_dispatch:
-    inputs:
-      probe:
-        description: "Also test the single-stock quote call (1 = yes)"
-        default: "1"
-
 permissions:
   contents: write
-
 concurrency:
   group: live
-  cancel-in-progress: true
-
+  cancel-in-progress: false
 jobs:
   live:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 358
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
       - run: pip install growwapi pyotp
-      - name: Previous live file (for stocks refreshed every 15 minutes)
-        run: |
-          git fetch --depth=1 origin live 2>/dev/null && git show FETCH_HEAD:live.json > /tmp/prev_live.json 2>/dev/null || echo '{}' > /tmp/prev_live.json
       - name: Today's date (IST)
         id: day
         run: echo "d=$(TZ=Asia/Kolkata date +%F)" >> "$GITHUB_OUTPUT"
@@ -38,25 +30,11 @@ jobs:
         with:
           path: ~/.groww_token.json
           key: groww-token-${{ steps.day.outputs.d }}
-      - name: Fetch prices
+      - run: python scripts/pack.py unpack stock
+      - name: Live loop
         env:
           GROWW_TOTP_TOKEN: ${{ secrets.GROWW_TOTP_TOKEN }}
           GROWW_TOTP_SECRET: ${{ secrets.GROWW_TOTP_SECRET }}
-          PROBE: ${{ github.event.inputs.probe || '0' }}
-          LIVE_FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
-          OUT: /tmp/live_out
-        run: python scripts/fetch_live.py
-      - name: Publish to the live branch
-        run: |
-          [ -f /tmp/live_out/live_log.txt ] || exit 0
-          cp -r /tmp/live_out /tmp/pub
-          # a bad run (for example Groww refusing every call) must not wipe the last good prices: keep the previous live.json
-          if [ ! -f /tmp/pub/live.json ] && [ -s /tmp/prev_live.json ] && [ "$(cat /tmp/prev_live.json)" != '{}' ]; then cp /tmp/prev_live.json /tmp/pub/live.json; fi
-          git config user.name "github-actions"
-          git config user.email "actions@github.com"
-          git checkout --orphan live-tmp
-          git rm -rf . -q
-          cp /tmp/pub/* .
-          git add -A
-          git commit -q -m "live $(date -u +%H:%M)"
-          git push -f origin HEAD:live
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          TOP_N: "750"
+        run: python -u scripts/live_loop.py

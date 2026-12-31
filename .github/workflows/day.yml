@@ -1,0 +1,30 @@
+name: Morning and afternoon update
+# New fund offers, global markets, company dates, FII/DII and deals (catch-up), stock news, fund news. Weekends: new fund offers only.
+on:
+  schedule:
+    - cron: "37 2 * * *"      # 08:07 IST every day
+    - cron: "7 10 * * 1-5"    # 15:37 IST, Mon-Fri
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Run one part only, or all"
+        default: all
+        type: choice
+        options: [all, nfo, global, events, market, news, fundnews]
+permissions:
+  contents: write
+concurrency:
+  group: day
+  cancel-in-progress: false
+jobs:
+  day:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python scripts/jobs.py day "${{ inputs.only }}"

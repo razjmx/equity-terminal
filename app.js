@@ -10,7 +10,21 @@ const CAP_LARGE=105000,CAP_MID=35000;
 const BRC=()=>(getComputedStyle(document.documentElement).getPropertyValue('--brand')||'#1877f2').trim();
 const capOf=mc=>mc==null||!isFinite(mc)?'':mc>=CAP_LARGE?'Large cap':mc>=CAP_MID?'Mid cap':'Small cap';
 function saveA(){try{localStorage.setItem('tl_assump',JSON.stringify(A))}catch(e){}}
+// Many small data files are stored together, one combined file per stock (scripts/pack.py). Path of a small file -> [combined file, key, name of the entry]
+const PACK={stock:['metrics','ratios','risk','dcf','fin','realty','quant','delivery'],co:['statements','nsefin','nsefin_h','nsefin_x','nsefin_a','shareholding','holders']};
+const PACKDIR={};Object.keys(PACK).forEach(g=>PACK[g].forEach(d=>PACKDIR[d]=g));
+function packPath(p){
+  let m=/^data\/mf\/(roll|news)\/(\d+)\.json$/.exec(p);if(m)return [`data/mf/${m[1]}p/${m[2].slice(-2).padStart(2,'0')}.json`,m[1],m[2]];
+  m=/^data\/quant\/intraday\/(.+)\.json$/.exec(p);if(m)return [`data/bars/${m[1]}.json`,'intraday'];
+  m=/^data\/orderflow\/(.+?)(\.tf)?\.json$/.exec(p);if(m)return [`data/bars/${m[1]}.json`,m[2]?'orderflow_tf':'orderflow'];
+  m=/^data\/([a-z_]+)\/([A-Z0-9][^/]*)\.json$/.exec(p);if(!m||!PACKDIR[m[1]])return null;
+  return [`data/${PACKDIR[m[1]]}/${m[1].startsWith('nsefin')?m[2].replace(/_/g,'&'):m[2]}.json`,m[1]];
+}
+const inflight={};
 async function get(path,type){
+  const pk=cache[path]===undefined?packPath(path):null;
+  if(pk){const j=await (inflight[pk[0]]||(inflight[pk[0]]=get(pk[0],'json').finally(()=>{delete inflight[pk[0]]})));
+    let v=j?j[pk[1]]:null;if(v&&pk[2])v=v[pk[2]];if(cache[path]===undefined)cache[path]=v==null?null:v}
   if(cache[path]===undefined){
     try{const r=await fetch(path,{cache:'no-cache'});if(!r.ok)throw 0;
       cache[path]=type==='json'?await r.json():await r.text()}catch(e){cache[path]=null}
@@ -1413,7 +1427,7 @@ let QW={value:25,quality:25,momentum:25,lowvol:25,growth:0};
 try{const s=JSON.parse(localStorage.getItem('tl_qw')||'null');if(s&&typeof s.value==='number')QW=s}catch(e){}
 const saveQW=()=>{try{localStorage.setItem('tl_qw',JSON.stringify(QW))}catch(e){}};
 const qnone=(m)=>`<div class="card"><p class="mut">${m}</p></div>`;
-const NOQ='Quant data is not available yet. Run the <b>Quant models</b> workflow in GitHub Actions (Actions → Quant models → Run workflow).';
+const NOQ='Quant data is not available yet. Run the <b>Evening update</b> workflow in GitHub Actions with the part "quant".';
 const qtile=(k,v,sub,c)=>`<div class="tile"><div class="k">${k}</div><div class="tv ${c||''}">${v}</div>${sub?`<div class="mut" style="font-size:11px">${sub}</div>`:''}</div>`;
 const qleg=a=>`<div class="qleg">${a.map(x=>`<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('')}</div>`;
 const pfx=v=>v==null?'–':(v>0?'+':'')+T.fmt(v,1)+'%';
@@ -1445,7 +1459,7 @@ function scatterChart(cv,pts,opt={}){   // pts: [{x,y,c,r,l}]
     cv.onclick=e=>{const p=near(e);if(p&&p.h)location.hash=p.h};
   }
 }
-// ----- near-live prices (Groww, via the Live prices workflow; delayed by 5 to 10 minutes) -----
+// ----- near-live prices (Groww, via the Live prices and order flow workflow; delayed by 5 to 10 minutes) -----
 let LV=null;
 let LVLAST=null;
 async function liveLoad(){
@@ -1459,7 +1473,7 @@ async function liveLoad(){
   return LV;
 }
 // newest live file: fresh (25 min) or, failing that, one from earlier today (up to 3 hours old)
-// today's last live snapshot stays in use, however old, until the Daily refresh has stored a newer set of prices (data/market_health.json 'generated')
+// today's last live snapshot stays in use, however old, until the Evening update has stored a newer set of prices (data/market_health.json 'generated')
 let SGEN=0;
 function liveKeep(){if(!LVLAST)return false;const ist=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),t=Date.parse(LVLAST.j.t);return isFinite(t)&&ist(t)===ist(Date.now())&&t>SGEN}
 function liveSrc(){
@@ -1531,7 +1545,7 @@ async function liveMovers(){
   box.innerHTML=`<div class="card"><h3>Live movers <span class="tag">${tm} IST · about 5 to 10 min delayed</span></h3><div class="ngrid"><div><h4 style="margin:0 0 4px">Top gainers</h4><ul class="news evl">${li(rows.slice(0,6))}</ul></div><div><h4 style="margin:0 0 4px">Top losers</h4><ul class="news evl">${li(rows.slice(-6).reverse())}</ul></div></div><p class="mut" style="font-size:12px;margin:8px 0 0">Change from the previous close, among stocks trading at least ₹10 crore a day.</p></div>`;
 }
 
-// ----- upcoming dates: market calendar (data/events_macro.csv, editable) + company dates (Yahoo, via the Events workflow) -----
+// ----- upcoming dates: market calendar (data/events_macro.csv, editable) + company dates (Yahoo, via the Morning and afternoon update workflow) -----
 const EVT={Policy:'Policy',Holiday:'Holiday',Expiry:'F&O expiry',Budget:'Budget',Results:'Results'};
 function evWhen(iso){const d=new Date(iso+'T00:00:00'),t=new Date();t.setHours(0,0,0,0);const n=Math.round((d-t)/864e5);
   return {txt:d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'}),n,rel:n===0?'today':n===1?'tomorrow':n>1?'in '+n+' days':''}}
@@ -1657,7 +1671,7 @@ async function newsTab(s,u){   // company page: this company's headlines only
   const L=(s[0]||'_').toUpperCase(),sh=/[A-Z]/.test(L)?L:'_';
   const Sd=await get(`data/news/s_${sh}.json`,'json');
   const it=(Sd&&Sd.stocks&&Sd.stocks[s])||[];
-  box.innerHTML=`<div class="card"><h3>News on ${esc((u&&u.company)||s)} <span class="tag">${it.length} headlines</span></h3>${it.length?'<div class="nscroll">'+newsList(it)+'</div>':'<p class="mut">'+(Sd?'No recent headlines found for this company.':'News has not been collected yet. Run the <b>News</b> workflow once from the Actions tab.')+'</p>'}<p class="mut" style="font-size:12px;margin:14px 0 0">Headlines and links only, collected from Google News (India edition). Each link opens the publisher's own page. ${Sd&&Sd.updated?'Last collected '+istTxt(Sd.updated)+'. ':''}This is not investment advice, and a headline can be wrong or out of date.</p></div>`;
+  box.innerHTML=`<div class="card"><h3>News on ${esc((u&&u.company)||s)} <span class="tag">${it.length} headlines</span></h3>${it.length?'<div class="nscroll">'+newsList(it)+'</div>':'<p class="mut">'+(Sd?'No recent headlines found for this company.':'News has not been collected yet. Run the <b>Morning and afternoon update</b> workflow (part "news") once from the Actions tab.')+'</p>'}<p class="mut" style="font-size:12px;margin:14px 0 0">Headlines and links only, collected from Google News (India edition). Each link opens the publisher's own page. ${Sd&&Sd.updated?'Last collected '+istTxt(Sd.updated)+'. ':''}This is not investment advice, and a headline can be wrong or out of date.</p></div>`;
 }
 async function macroNews(){   // Company research page: world news, split into Global and Domestic
   const sub=$('#msub'),box=$('#mbody'),nav=$('#mnav');if(!sub||!box)return;
@@ -1673,7 +1687,7 @@ async function macroNews(){   // Company research page: world news, split into G
     if(nav){nav.innerHTML=ts.length>1?ts.map(t=>[t.n,t.n]).map(([k,l])=>`<button data-k="${esc(k)}" class="${k===topic?'on':''}">${esc(l)}</button>`).join(''):'';
       nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{topic=b.dataset.k;draw()})}
     const shownT=topic?ts.filter(t=>t.n===topic):ts;
-    box.innerHTML=ts.length?`<div class="mwrap"><div class="ngrid one">${shownT.map(t=>`<div class="card"><h3>${esc(t.n)}</h3><div class="nscroll">${newsList(t.items)}</div></div>`).join('')}</div><p class="mut" style="font-size:12px;margin:14px 0 0">Headlines and links only, collected from Google News. Each link opens the publisher's own page. ${Md&&Md.updated?'Last collected '+istTxt(Md.updated)+'. ':''}Not investment advice.</p></div>`:`<div class="card"><p class="mut">${Md?'No headlines in this group yet.':'Macro news has not been collected yet. Run the <b>News</b> workflow once from the Actions tab.'}</p></div>`;
+    box.innerHTML=ts.length?`<div class="mwrap"><div class="ngrid one">${shownT.map(t=>`<div class="card"><h3>${esc(t.n)}</h3><div class="nscroll">${newsList(t.items)}</div></div>`).join('')}</div><p class="mut" style="font-size:12px;margin:14px 0 0">Headlines and links only, collected from Google News. Each link opens the publisher's own page. ${Md&&Md.updated?'Last collected '+istTxt(Md.updated)+'. ':''}Not investment advice.</p></div>`:`<div class="card"><p class="mut">${Md?'No headlines in this group yet.':'Macro news has not been collected yet. Run the <b>Morning and afternoon update</b> workflow (part "news") once from the Actions tab.'}</p></div>`;
   };
   draw();
 }
@@ -1762,7 +1776,7 @@ async function quantTabs(s,tech){
     <div class="card"><h3>Behaves like <span class="tag">${cl?esc(cl.label):'cluster '+p.cl}</span></h3>${mem.length?`<p class="mut" style="margin-top:0">${mem.length} other stocks move in a similar way (same cluster of the non-market factors). The first few:</p><p>${mem.slice(0,24).map(x=>`<a class="tag" href="#/stock/${esc(x)}/quant">${esc(x)}</a>`).join('')}</p>`:'<p class="mut">No cluster peers found.</p>'}</div>`;
   }
   function qExe(){
-    if(!IN)return qnone('Intraday volume profile is not available for this stock yet. It is built by the Quant models workflow from Yahoo 5-minute bars (about 60 days).');
+    if(!IN)return qnone('Intraday volume profile is not available for this stock yet. It is built by the Evening update workflow from Yahoo 5-minute bars (about 60 days).');
     const lab=IN.labels,mx=Math.max(...IN.profile,...IN.own);
     const bars=lab.map((l,i)=>`<div class="qcol" title="${l}  stock ${T.fmt(IN.own[i]*100,1)}%  estimate ${T.fmt(IN.profile[i]*100,1)}%"><i class="o" style="height:${IN.own[i]/mx*100}%"></i><i class="e" style="height:${IN.profile[i]/mx*100}%"></i><span>${i%3===0?l:''}</span></div>`).join('');
     const tk=IN.trk;
@@ -1926,7 +1940,7 @@ async function quantLab(){
   draw();
 }
 function labMr(b,MR,redraw){
-  if(!MR||!MR.full){b.innerHTML=qnone('Mean-reversion data is not available yet. Run the Quant models workflow once.');return}
+  if(!MR||!MR.full){b.innerHTML=qnone('Mean-reversion data is not available yet. Run the Evening update workflow once.');return}
   const L=MR.full.long,Sh=MR.full.short,H=MR.holdout;
   const bps=v=>v==null?'–':(v>0?'+':'')+T.fmt(v,0)+' bps';
   const tl=x=>x==null||x.mean_bps==null?'too few trades':`${x.trades} trades, ${bps(x.mean_bps)} per trade after costs, ${T.fmt(x.win,0)}% winners (t ${T.fmt(x.t,1)})`;
@@ -1981,7 +1995,7 @@ function labKelly(b){
   const cv=$('#kcv');if(cv)lineChart(cv,[{name:'Growth',x:xs,y:ys.map(v=>v==null?-50:v),color:BRC()}],{dec:2,zero:true});
 }
 function labPairs(b,SA){
-  if(!SA||!SA.pairs){b.innerHTML=qnone('Pairs data is not available yet. Run the Quant models workflow once.');return}
+  if(!SA||!SA.pairs){b.innerHTML=qnone('Pairs data is not available yet. Run the Evening update workflow once.');return}
   const H=SA.holdout,S=H.selected,R=H.random,P=SA.pairs;
   if(QLS.sp==null||QLS.sp>=P.length)QLS.sp=0;
   const rd=z=>Math.abs(z)>=2?'Stretched':Math.abs(z)>=1.5?'Getting stretched':'Near fair';
@@ -2082,7 +2096,7 @@ async function riskCard(p,nm,r){
   const el=$('#pfrisk');if(!el)return;
   if(BARRA===undefined)BARRA=await get('data/quant/barra.json','json');
   const B=BARRA,el2=$('#pfrisk');if(!el2)return;
-  if(!B){el2.innerHTML='<h3>Where the risk comes from</h3><p class="mut">The factor risk model has not been built yet. Run the <b>Quant models</b> workflow (Actions → Quant models → Run workflow).</p>';return}
+  if(!B){el2.innerHTML='<h3>Where the risk comes from</h3><p class="mut">The factor risk model has not been built yet. Run the <b>Evening update</b> workflow (part "quant").</p>';return}
   const nS=B.styles.length,K=B.inds.length+nS,nI=B.inds.length,names=B.inds.concat(B.styles);
   const use=[];r.syms.forEach((s,i)=>{if(B.stocks[s]&&r.w[i]>1e-9)use.push({s,w:r.w[i],b:B.stocks[s]})});
   const miss=r.syms.filter((s,i)=>r.w[i]>1e-9&&!B.stocks[s]);
@@ -2209,14 +2223,14 @@ async function ofStock(s){
   try{const L=await ofLive();
     if(L&&L.stocks.some(x=>x.s===s)){const r=await fetch(window.OFLIVE_URL+'/of/'+encodeURIComponent(s)+'.json?t='+Math.floor(Date.now()/60000),{cache:'no-store'});
       if(r.ok){const dl=await r.json();if(dl&&dl.bars&&(!d0||dl.d>=d0.d)){d0=dl;lvTxt=`<span class="pos" style="font-weight:600">● Live</span> · updated ${ofHM(L.gt)} IST · refreshed about every 15 minutes while the market is open`}}}}catch(e){}
-  if(!d0){box.innerHTML='<div class="card"><h3>Order flow</h3><p class="mut">No order-flow data for this stock yet. It is built by the <b>Order flow (5-minute bars)</b> workflow in Actions, which runs after the market close on weekdays.</p></div>';return}
+  if(!d0){box.innerHTML='<div class="card"><h3>Order flow</h3><p class="mut">No order-flow data for this stock yet. It is built by the <b>Evening update</b> workflow (part "orderflow") in Actions, which runs after the market close on weekdays.</p></div>';return}
   if(OF_LONG[OFS.tf]&&ofTf[s]===undefined)await loadTf(s);
   const draw=()=>{
     const long=!!OF_LONG[OFS.tf];let d=d0,first=0,bars;
     const seg=`<span class="seg" id="ofk" style="margin-left:auto">${OF_TFS.map(x=>`<button data-k="${x[0]}" class="${OFS.tf===x[0]?'on':''}">${x[1]}</button>`).join('')}</span>`;
     const wire=()=>document.querySelectorAll('#ofk button').forEach(b=>b.onclick=async()=>{OFS.tf=b.dataset.k;OFP.tf=b.dataset.k;if(OF_LONG[OFS.tf]&&ofTf[s]===undefined)await loadTf(s);draw()});
     if(long){const tt=ofTf[s]&&ofTf[s]!=='none'?ofTf[s][OFS.tf]:null;
-      if(!tt){box.innerHTML=`<div class="card"><h3>Order flow ${seg}</h3><p class="mut">No ${OFS.tf.toUpperCase()} order-flow data for this stock yet. It is built by the <b>Order flow</b> workflow after the market close; stocks with a short price history or no 1-hour data are left out.</p></div>`;wire();return}
+      if(!tt){box.innerHTML=`<div class="card"><h3>Order flow ${seg}</h3><p class="mut">No ${OFS.tf.toUpperCase()} order-flow data for this stock yet. It is built by the <b>Evening update</b> workflow (part "orderflow") after the market close; stocks with a short price history or no 1-hour data are left out.</p></div>`;wire();return}
       d=tt;bars=d.bars}
     else{const maxd=d0.days.length-1,k=Math.min(OFS.tf==='1d'?1:5,d0.days.length),minDay=maxd-k+1;
       first=d0.bars.findIndex(b=>b[0]>=minDay);bars=d0.bars.slice(first)}
@@ -2571,7 +2585,7 @@ async function marketData(only){
       <p class="mut" style="font-size:12px;margin:8px 0 0">Bulk deals: trades of more than 0.5% of a company's shares. Block deals: single large trades in the special window. A block deal that is also more than 0.5% of a company is reported by the exchange under both lists; it is shown here once as “Bulk + Block”, so totals are not doubled. Last 30 trading days are kept.</p>${src(Dl.at)}</div>`}
   }else if(tab==='holders'){
     const Hs=await get('data/holders_summary.json','json').catch(()=>null),R=Hs&&Hs.rows||[];
-    if(!R.length)h=empty('Named-holder data has not been built yet. Run the <b>Named shareholders (quarterly)</b> workflow in GitHub Actions.');
+    if(!R.length)h=empty('Named-holder data has not been built yet. Run the <b>Weekly update</b> workflow (part "holders") in GitHub Actions.');
     else{
       const q=(sessionStorage.getItem('hq')||'').toUpperCase(),md=window._hm||'chg',ty=window._ht||'All';
       const TY={F:'Foreign investor',M:'Mutual fund',I:'Insurer',A:'AIF',O:'Other institution'},grp=c=>c==='F'?'Foreign':c==='M'?'Mutual fund':'Other';
@@ -3102,7 +3116,7 @@ ${vscard}</div><div><div class="card" id="sipc"><h3>What if you had invested?</h
     portfolio:portCard,
     flows:tab==='flows'?(window.FLOWS?FLOWS.fund(AF&&AF.f&&AF.f[dcode],{esc,T,at:AF&&AF.at}):soon('Size and flows','The Fund Flows file (flows.js) is not uploaded yet.')):'',
     news:(()=>{const fi=(NWF&&NWF.items)||[],gi=(NWG&&NWG.items)||[];
-      return `<div class="card"><h3>News on ${esc(nm)} <span class="tag">${fi.length} headlines</span></h3>${fi.length?'<div class="nscroll">'+newsList(fi)+'</div>':'<p class="mut" style="margin:0">'+(NWG?'No recent headlines found for this fund. News is collected for the 500 biggest funds.':'News has not been collected yet. Run the <b>Fund news</b> workflow once from the Actions tab.')+'</p>'}</div>`+(gi.length?`<div class="card"><h3>Mutual fund industry news</h3><div class="nscroll">${newsList(gi.slice(0,25))}</div></div>`:'')+`<p class="mut" style="font-size:12px;margin:0 0 14px">Headlines and links only, collected from Google News. Each link opens the publisher's own page.${NWG&&NWG.updated?' Last collected '+istTxt(NWG.updated)+'.':''} Not investment advice.</p>`})(),
+      return `<div class="card"><h3>News on ${esc(nm)} <span class="tag">${fi.length} headlines</span></h3>${fi.length?'<div class="nscroll">'+newsList(fi)+'</div>':'<p class="mut" style="margin:0">'+(NWG?'No recent headlines found for this fund. News is collected for the 500 biggest funds.':'News has not been collected yet. Run the <b>Morning and afternoon update</b> workflow (part "fundnews") once from the Actions tab.')+'</p>'}</div>`+(gi.length?`<div class="card"><h3>Mutual fund industry news</h3><div class="nscroll">${newsList(gi.slice(0,25))}</div></div>`:'')+`<p class="mut" style="font-size:12px;margin:0 0 14px">Headlines and links only, collected from Google News. Each link opens the publisher's own page.${NWG&&NWG.updated?' Last collected '+istTxt(NWG.updated)+'.':''} Not investment advice.</p>`})(),
     others:`${detailsCard}${mgCard}${naCard}`
   };
   view.innerHTML=`<div class="crumb"><a href="#/mf">Mutual funds</a> › ${esc(nm)}</div>
@@ -3193,7 +3207,7 @@ async function relStrength(){
   if(D&&RSS.bm!=='NIFTY500'){const D2=await get('data/rs_'+RSS.bm+'.json','json').catch(()=>null);if(D2&&D2.stocks)D=to0(D2);else RSS.bm='NIFTY500'}
   const BN=(BL.find(b=>b.k===RSS.bm)||{n:'Nifty 500'}).n;
   let CI=null;if(RSS.w==='c'&&D&&D.stocks){CI=await rsEnsureCustom(D);if(!CI.ok){RSS.w='1y';CI=null}}
-  if(!D||!D.stocks||!D.stocks.length){view.innerHTML='<div class="card"><h3>Relative strength</h3><p class="mut">Not built yet. Run the <b>Relative strength</b> workflow in the Actions tab once; after that it updates every weekday evening.</p></div>';return}
+  if(!D||!D.stocks||!D.stocks.length){view.innerHTML='<div class="card"><h3>Relative strength</h3><p class="mut">Not built yet. Run the <b>Evening update</b> workflow (part "rs") in the Actions tab once; after that it updates every weekday evening.</p></div>';return}
   const P=await get('data/peers.json','json');const nm={};if(P&&P.stocks)P.stocks.forEach(x=>nm[x.s]=x.n);
   // index filter: show only the stocks that belong to the chosen index
   await ixMembers('Nifty 50');
@@ -3254,7 +3268,7 @@ function alignSides(root,target){
 async function orderFlowPage(){
   view.innerHTML='<div class="skel" style="height:300px"></div>';
   const D0=await get('data/orderflow.json','json');
-  if(!D0||!D0.stocks||!D0.stocks.length){view.innerHTML='<div class="card"><h3>Order flow</h3><p class="mut">Not built yet. Run the <b>Order flow (5-minute bars)</b> workflow in the Actions tab once; after that it updates on weekdays after the market close.</p></div>';return}
+  if(!D0||!D0.stocks||!D0.stocks.length){view.innerHTML='<div class="card"><h3>Order flow</h3><p class="mut">Not built yet. Run the <b>Evening update</b> workflow (part "orderflow") in the Actions tab once; after that it updates on weekdays after the market close.</p></div>';return}
   const mem=await get('data/index_members.json','json');
   const P=await get('data/peers.json','json');const nm={};if(P&&P.stocks)P.stocks.forEach(x=>nm[x.s]=x.n);
   const U=[['all','All stocks'],['nifty50','Nifty 50'],['midcap150','Midcap 150'],['smallcap250','Smallcap 250'],['smallcap500','Smallcap 500'],['microcap250','Microcap 250']].filter(x=>x[0]==='all'||(mem&&mem[x[0]]));
@@ -3319,7 +3333,7 @@ function fiiCard(F,set){
     b:`<div class="card"><h3>FII / FPI holding by stock <span class="mut" style="font-weight:400;font-size:12px">${esc(F.label)} vs ${esc(F.prev_label)}</span></h3><div class="seg fiitab" style="margin-bottom:10px"><button data-k="add" class="${ft==='add'?'on':''}">Bullish</button><button data-k="cut" class="${ft==='cut'?'on':''}">Bearish</button></div>${lst(ft==='add'?adds:cuts)}${note}</div>`};
 }
 function btCard(B){
-  if(!B)return `<div class="card" style="margin-top:14px"><h3>How reliable is the score?</h3><p class="mut">The back-test has not been run yet. Run the <b>Order flow</b> workflow.</p></div>`;
+  if(!B)return `<div class="card" style="margin-top:14px"><h3>How reliable is the score?</h3><p class="mut">The back-test has not been run yet. Run the <b>Evening update</b> workflow (part "orderflow").</p></div>`;
   const rows=[];
   for(const w of ['21','63','126'])for(const h of ['21','5']){const x=B.win[w]&&B.win[w].h[h];if(x)rows.push([w,h,x])}
   const sig=x=>x.ic_t>=2?['pos','Predicts']:x.ic_t<=-2?['neg','Predicts the opposite']:['mut','No reliable edge'];
@@ -3447,66 +3461,6 @@ dailyQuote();
 
 // ---------- search suggestions ----------
 
-// ---------- standard coverage: listed stocks beyond the top 750 (one small file each in data/ext) ----------
-const EXT={list:[],core:new Set(),idx:{},p:null};
-function extLoad(){
-  if(EXT.p)return EXT.p;
-  EXT.p=(async()=>{const a=await get('data/ext_index.json','json');
-    if(Array.isArray(a)){EXT.core=new Set((D.uni||[]).map(u=>u.symbol));EXT.list=a.filter(e=>e&&e.s).map(e=>({symbol:e.s,company:e.n||e.s,ind:e.ind||''}));a.forEach(e=>{if(e&&e.s)EXT.idx[e.s]=e})}})();
-  return EXT.p}
-function extStock(s,X,tab){
-  tab=tab==='financials'?'financials':'overview';
-  const I=X.info||{},P=X.px||{},c=P.c||[],d=P.d||[],v=P.v||[],n=c.length;
-  const px=n?c[n-1]:I.currentPrice,prev=n>1?c[n-2]:I.previousClose;
-  const chg=px&&prev?(px/prev-1)*100:null,chgAbs=px&&prev?px-prev:null;
-  const stat=(k,val)=>`<div class="stat"><div class="k">${k}</div><div class="sv">${val}</div></div>`;
-  const tile=(k,val)=>`<div class="tile"><div class="k">${k}</div><div class="tv">${val}</div></div>`;
-  const f=(x,dd,suf)=>x==null||!isFinite(x)?'–':T.fmt(x,dd)+(suf||'');
-  const w52=c.slice(-252),hi=w52.length?Math.max(...w52):I.fiftyTwoWeekHigh,lo=w52.length?Math.min(...w52):I.fiftyTwoWeekLow;
-  const mcCr=I.marketCap!=null?I.marketCap/1e7:null;
-  const pctv=x=>x==null?'–':T.fmt(x*100,1)+'%';
-  const TABS=[['overview','Overview'],['financials','Financials']],OFF=['Valuation','Peers','Order Flow','Quant','News','Compare','Shareholding'];
-  const tabsH=`<div class="tabs">${TABS.map(t=>`<a href="#/stock/${esc(s)}/${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</a>`).join('')}${OFF.map(x=>`<span title="Available for the top 750 stocks only">${x}</span>`).join('')}<b class="mini">${esc(s)} <em>₹${T.fmt(px,2)}</em>${chg!=null?` <i class="${cls(chg)}">${chg>=0?'+':''}${T.fmt(chg,2)}%</i>`:''}</b></div>`;
-  const ini=(X.n||s).split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
-  let h=tabsH+`<div class="crumb"><a href="#/research">Research</a> › ${esc(s)}</div>
-  <div class="card"><div class="sh"><div class="logo">${esc(ini)}</div>
-   <div><h1>${esc(X.n||s)}</h1><div class="sub">${esc(s)}.NSE</div>${I.industry||I.sector?`<span class="tag">${esc(I.industry||I.sector)}</span>`:''}${mcCr!=null?`<span class="tag">${capOf(mcCr)}</span>`:''}<span class="tag" title="Prices, key ratios and statements are available for this company. The nine valuation models, order flow and quant tabs cover the top 750 only.">Standard coverage</span>${X.series==='BE'||X.series==='BZ'?'<span class="tag" title="Traded in the trade-for-trade segment, with surveillance restrictions.">Restricted segment</span>':''}</div></div>
-   <div class="pricerow"><div><span class="bigp">₹${T.fmt(px,2)}</span>${chg!=null?`<span class="chg ${cls(chg)}">${chgAbs>=0?'+':''}${T.fmt(chgAbs,2)} (${chg>=0?'+':''}${T.fmt(chg,2)}%)</span>`:''}<div class="k" style="margin-top:6px">NSE · daily close${d.length?' as of '+esc(d[n-1]):''}</div></div>
-   <div class="stats">${stat('Market cap',mcCr!=null?'₹'+T.fmt(mcCr,0)+' Cr':'–')}${stat('P/E',f(I.trailingPE,1,'x'))}${stat('P/B',f(I.priceToBook,2,'x'))}${stat('ROE',pctv(I.returnOnEquity))}${stat('Net margin',pctv(I.profitMargins))}${stat('Debt / equity',I.debtToEquity!=null?T.fmt(I.debtToEquity/100,2)+'x':'–')}${stat('Dividend yield',I.dividendYield!=null?T.fmt(I.dividendYield>1?I.dividendYield:I.dividendYield*100,2)+'%':'–')}${stat('52-week range',hi!=null&&lo!=null?'₹'+T.fmt(lo,1)+' – ₹'+T.fmt(hi,1):'–')}</div></div></div>`;
-  const tbl=(title,B,rows)=>{if(!B||!B.p||!B.p.length)return '';
-    const lines=rows.filter(r=>B[r[0]]&&B[r[0]].some(x=>x!=null));if(!lines.length)return '';
-    const cell=(x,k)=>x==null?'–':k==='eps'?T.fmt(x,2):T.fmt(x/1e7,0);
-    return `<div class="card"><h3>${title} <span class="tag">₹ Cr${rows.some(r=>r[0]==='eps')?', EPS in ₹':''}</span></h3><div style="overflow-x:auto"><table class="stmt"><tr><th class="l"></th>${B.p.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${lines.map(r=>`<tr><td class="l">${r[1]}</td>${B[r[0]].map(x=>`<td>${cell(x,r[0])}</td>`).join('')}</tr>`).join('')}</table></div></div>`};
-  const IR=[['rev','Revenue'],['ebitda','EBITDA'],['ebit','Operating profit (EBIT)'],['ni','Net profit'],['eps','EPS']];
-  const BR=[['assets','Total assets'],['eq','Shareholders\' equity'],['debt','Total debt'],['cash','Cash']];
-  const CR=[['cfo','Cash from operations'],['capex','Capital expenditure'],['fcf','Free cash flow']];
-  const note=`<div class="card"><p class="mut" style="margin:0;font-size:13px">Standard coverage: prices, key ratios and recent statements for listed companies outside the top 750. Valuation models, order flow, quant risk and the screener are for the top 750 only. Figures come from public market data feeds and can lag or have gaps for smaller companies. Last updated ${istTxt(X.at)}.</p></div>`;
-  if(tab==='overview'){
-    const ratios=`<div class="card"><h3>Key ratios (latest)</h3><div class="tiles">${tile('P/E',f(I.trailingPE,1))}${tile('P/B',f(I.priceToBook,2))}${tile('ROE %',I.returnOnEquity!=null?f(I.returnOnEquity*100,1):'–')}${tile('ROA %',I.returnOnAssets!=null?f(I.returnOnAssets*100,1):'–')}${tile('Net margin %',I.profitMargins!=null?f(I.profitMargins*100,1):'–')}${tile('Operating margin %',I.operatingMargins!=null?f(I.operatingMargins*100,1):'–')}${tile('Debt / equity',I.debtToEquity!=null?f(I.debtToEquity/100,2):'–')}${tile('Revenue growth %',I.revenueGrowth!=null?f(I.revenueGrowth*100,1):'–')}${tile('Earnings growth %',I.earningsGrowth!=null?f(I.earningsGrowth*100,1):'–')}${tile('Beta',f(I.beta,2))}${tile('EPS (₹)',f(I.trailingEps,2))}${tile('Book value (₹)',f(I.bookValue,1))}</div></div>`;
-    const rt=[['1M',1],['3M',3],['6M',6],['1Y',12]].map(([l,k])=>{const q=n>1?cutAt(d,k):null,x=q&&!q.short&&q.i>0?(c[n-1]/c[q.i-1]-1)*100:null;return tile(l+' return',x==null?'–':`<span class="${cls(x)}">${x>=0?'+':''}${T.fmt(x,1)}%</span>`)}).join('');
-    h+=`<div class="ov"><div><div class="card"><h3 style="align-items:flex-start">Price<span class="pctl"><span class="ctr"><span class="range" id="mode">${[['area','Area'],['line','Line']].map(x=>`<button data-m="${x[0]}">${x[1]}</button>`).join('')}</span><span class="range" id="rng">${['3M','6M','1Y','All'].map(x=>`<button data-r="${x}">${x}</button>`).join('')}</span></span><div class="retline" id="retline"></div></span></h3><canvas id="pc" style="height:380px;touch-action:pan-y"></canvas><div class="k" style="margin-top:4px">hover or tap the chart for details · ${n} trading days of history</div></div></div>
-     <div>${ratios}<div class="card"><h3>Returns</h3><div class="tiles">${rt}</div></div></div></div>`;
-  }else{
-    h+=tbl('Annual results',X.inc,IR)+tbl('Quarterly results',X.qinc,IR)+tbl('Balance sheet',X.bal,BR)+tbl('Cash flow',X.cf,CR);
-    if(!X.inc&&!X.qinc&&!X.bal&&!X.cf)h+='<div class="card"><p class="mut" style="margin:0">Financial statements are not available for this company yet.</p></div>';
-  }
-  view.innerHTML=h+note;
-  if(tab==='overview'&&n>2){
-    let range='1Y',mode='area';
-    const all=c.map((x,i)=>({d:d[i],c:x,v:v[i]||0}));
-    const sma=m=>c.map((_,j)=>{if(j<m-1)return null;let t=0;for(let q=j-m+1;q<=j;q++)t+=c[q];return t/m});
-    const s50=sma(50),s200=sma(200);
-    const drawP=()=>{const rows=RMON[range]?all.slice(Math.max(0,cutAt(d,RMON[range]).i-1)):all,off=all.length-rows.length;
-      priceChart($('#pc'),rows,{mode,volume:true,smas:[{y:s50.slice(off),color:'#2f6fdb'},{y:s200.slice(off),color:'#9b59d0'}]});
-      try{const a0=rows[0],a1=all[all.length-1],ch=a1.c/a0.c-1,hi2=Math.max(...rows.map(r=>r.c)),lo2=Math.min(...rows.map(r=>r.c));
-        $('#retline').innerHTML=`<div class="r1"><span class="rb ${cls(ch)}">${T.pct(ch*100)}</span><span class="mut">${range==='All'?'since '+esc(a0.d):range+' return'}</span></div><div class="r2 mut">${esc(a0.d)} ₹${T.fmt(a0.c,1)} → ${esc(a1.d)} ₹${T.fmt(a1.c,1)} · High ₹${T.fmt(hi2,1)} · Low ₹${T.fmt(lo2,1)}</div>`}catch(e){}
-      document.querySelectorAll('#rng button').forEach(b=>b.classList.toggle('on',b.dataset.r===range));
-      document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode))};
-    document.querySelectorAll('#rng button').forEach(b=>b.onclick=()=>{range=b.dataset.r;drawP()});
-    document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;drawP()});
-    drawP();
-  }
-}
 async function mfSearchItems(q,ne,nf){
   q=q.toLowerCase();
   if(!window.MFQ){window.MFQ={f:[],e:[]};try{const [I,E]=await Promise.all([get('data/mf/index.json','json'),get('data/mf/etf.json','json')]);MFQ.f=((I&&I.rows)||[]).filter(r=>r.p==='D'&&!r.x);MFQ.e=(E&&E.rows)||[]}catch(x){}}
@@ -3549,7 +3503,7 @@ function nfoRows(list,td,upcoming){
 }
 function nfoCard(NF){
   const head=(c)=>`<div><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px"><h3 style="margin:0">New fund offers</h3>${c||''}</div>`;
-  if(!NF||!NF.rows)return head()+'<div class="card" style="padding:14px 16px;margin:0"><p class="mut" style="margin:0">The NFO list is not loaded yet. Run the <b>NFOs (open and upcoming)</b> workflow in Actions, then refresh.</p></div></div>';
+  if(!NF||!NF.rows)return head()+'<div class="card" style="padding:14px 16px;margin:0"><p class="mut" style="margin:0">The NFO list is not loaded yet. Run the <b>Morning and afternoon update</b> workflow (part "nfo") in Actions, then refresh.</p></div></div>';
   const S=nfoSplit(NF);
   return head(`<div class="seg" id="nfot"><button data-t="o" class="on">Open now (${S.o.length})</button><button data-t="u">Upcoming (${S.u.length})</button><button data-t="c">Recently closed (${S.c.length})</button></div>`)
     +`<div class="card" id="nfob" style="padding:0;margin:0;max-height:430px;overflow-y:auto">${nfoRows(S.o,S.td,false)}</div><p class="mut" style="font-size:12px;margin:8px 0 0">Source: AMFI's new fund offer listing, updated ${esc(String(NF.at||'').slice(0,16).replace('T',' '))} UTC. Dates are as filed by the fund houses. Read the offer document before investing. For information only, not investment advice.<span id="nfon" hidden> Recently closed covers 6 months. AMFI removes an offer once it closes, so offers closed before mid-December 2026 are shown as Launched, with the date of the fund's first NAV instead of the offer dates. Older closed-ended plans (FMPs) are not included.</span></p></div>`;
@@ -3655,10 +3609,10 @@ function attachSuggest(inp){
   let IXL=null;const ixItems=q=>{if(q.length<2)return [];if(!IXL){IXL=Object.keys(IXF);get('data/index_heat.json','json').then(h=>{if(h&&h.groups)Object.values(h.groups).forEach(g=>g.forEach(r=>{if(!/^nifty bank$/i.test(r.n)&&!IXL.some(x=>x.toLowerCase()===r.n.toLowerCase()))IXL.push(r.n)}));if(inp.value)find()})}
     const w=q.split(/\s+/).filter(Boolean),f=n=>n.toUpperCase();return IXL.filter(n=>w.every(x=>f(n).includes(x)||f(n).replace(/\s/g,'').includes(x))).sort((a,b)=>(f(a)===q?0:f(a).startsWith(q)?1:2)-(f(b)===q?0:f(b).startsWith(q)?1:2)).slice(0,4).map(n=>({symbol:n,company:'Index',h:ixHref(n)}))};
   const find=()=>{if(MODE.cur==='m'||MODE.cur==='e')return findMF();const q=inp.value.trim().toUpperCase();if(!q){items=[];cur=-1;paint();return}
-    const U=(D.uni||[]).concat(EXT.list.filter(e=>!EXT.core.has(e.symbol)));const sc=u=>{const s=u.symbol.toUpperCase(),c=(u.company||'').toUpperCase();return s===q?0:s.startsWith(q)?1:c.startsWith(q)?2:s.includes(q)?3:c.includes(q)?4:9};
+    const U=D.uni||[];const sc=u=>{const s=u.symbol.toUpperCase(),c=(u.company||'').toUpperCase();return s===q?0:s.startsWith(q)?1:c.startsWith(q)?2:s.includes(q)?3:c.includes(q)?4:9};
     items=U.map(u=>[sc(u),u]).filter(x=>x[0]<9).sort((x,y)=>x[0]-y[0]||x[1].symbol.localeCompare(y[1].symbol)).slice(0,6).map(x=>x[1]);{const I=ixItems(q),ex=items.length&&items[0].symbol.toUpperCase()===q;items=/^(NIFTY|SENSEX|BANK ?N)/.test(q)&&!ex?I.concat(items).slice(0,7):items.concat(I.slice(0,2))}cur=items.length?0:-1;paint();
     if(q.length>=3)mfSearchItems(q,2,3).then(r=>{if(MODE.cur!=='s'||inp.value.trim().toUpperCase()!==q||!r.length)return;items=items.concat(r).slice(0,8);if(cur<0)cur=0;paint()})};
-  inp.addEventListener('input',()=>{extLoad().then(()=>{if(inp.value)find()});find()});
+  inp.addEventListener('input',find);
   inp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){cur=Math.min(items.length-1,cur+1);paint();e.preventDefault()}else if(e.key==='ArrowUp'){cur=Math.max(0,cur-1);paint();e.preventDefault()}else if(e.key==='Enter'&&items[cur]){e.preventDefault();go(items[cur].h||items[cur].symbol)}else if(e.key==='Escape'){box.hidden=true}});
   const pick=e=>{const t=e.target.closest('.sgi');if(t&&!box.hidden){e.preventDefault();go(t.dataset.s)}};
   box.addEventListener('pointerdown',pick);box.addEventListener('mousedown',pick);box.addEventListener('touchstart',pick,{passive:false});
@@ -3839,7 +3793,7 @@ async function indexPage(q){
 }
 async function market(){
   const data=await get('data/market_health.json','json');
-  if(!data){const lg=await marketLegacy();view.insertAdjacentHTML('afterbegin','<div class="card"><h3>Market Health</h3><span class="mut">Run the Daily refresh once (it now includes compute_market_health.py) to unlock the grouped market dashboard.</span></div>');return lg}
+  if(!data){const lg=await marketLegacy();view.insertAdjacentHTML('afterbegin','<div class="card"><h3>Market Health</h3><span class="mut">Run the Evening update once (it now includes compute_market_health.py) to unlock the grouped market dashboard.</span></div>');return lg}
   try{const ic=await get('data/industry.csv');D.ind={};if(ic)T.parseCSV(ic).forEach(r=>{if(r.symbol)D.ind[r.symbol]=r})}catch(e){D.ind={}}
   MH.data=data;MH.idx=null;
   try{if(window.OFLIVE_URL){const r=await fetch(window.OFLIVE_URL+'/idx.json?t='+Math.floor(Date.now()/60000),{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&j.idx&&j.d>=data.last_date)MH.idx=j}}}catch(e){}
@@ -3931,7 +3885,7 @@ function renderMarket(anim){
   try{const sel=$('#brdsel');if(sel)sel.onchange=()=>{BRD.ix=sel.value;brdUpdate()};brdUpdate()}catch(e){}
   try{glPanel()}catch(e){}
   try{w52Panel()}catch(e){}
-  try{idxHeatPanel()}catch(e){const w=$('#hmwrap');if(w)w.innerHTML='<div class="card"><p class="mut">Heatmap needs the latest market data. Run the Daily refresh once.</p></div>'}
+  try{idxHeatPanel()}catch(e){const w=$('#hmwrap');if(w)w.innerHTML='<div class="card"><p class="mut">Heatmap needs the latest market data. Run the Evening update once.</p></div>'}
   countUps(view);
 }
 let _rz;window.addEventListener('resize',()=>{clearTimeout(_rz);_rz=setTimeout(()=>{if(document.getElementById('hmbox'))try{hmDraw()}catch(e){}
@@ -3945,7 +3899,7 @@ const GL_TF=[['r1d','1D'],['r1w','1W'],['r1m','1M'],['r3m','3M']];
 async function glPanel(){
   const box=$('#glbox');if(!box)return;
   const mem=await get('data/index_members.json','json');
-  if(!mem){box.innerHTML='<div class="card"><p class="mut">Index lists are not built yet. Run the Daily refresh once (step 5d).</p></div>';return}
+  if(!mem){box.innerHTML='<div class="card"><p class="mut">Index lists are not built yet. Run the Evening update once (step 5d).</p></div>';return}
   const IXS=GL_IX.filter(x=>mem[x[0]]&&mem[x[0]].length);if(!IXS.some(x=>x[0]===GL.ix))GL.ix=IXS.length?IXS[0][0]:GL.ix;
   const P=await get('data/peers.json','json');
   const nm={},px={};if(P&&P.stocks)P.stocks.forEach(x=>{nm[x.s]=x.n;px[x.s]=x._o?x._o.px:x.px});
@@ -3969,7 +3923,7 @@ async function glPanel(){
     const src=(mem.source||{})[GL.ix]==='NSE'?'official NSE constituent list':'approximated by market-cap rank (NSE list not available)';
     box.innerHTML=`<div class="card"><div class="seg" id="gl-ix" style="margin:0 0 8px">${IXS.map(([k,l])=>`<button data-k="${k}" class="${GL.ix===k?'on':''}">${l}</button>`).join('')}</div>
       <div class="two"><div><h3 style="margin:0 0 6px">Top gainers</h3>${tb(top)}</div><div><h3 style="margin:0 0 6px">Top losers</h3>${tb(bot)}</div></div>
-      <p class="mut" style="font-size:12px;margin:10px 0 0">${rows.length} stocks in ${esc(IXS.find(x=>x[0]===GL.ix)[1])} with data · ${src} · ${liveOn?(old?('<b class="neg">last synced price from '+lt+' IST</b> (kept until the Daily refresh stores the close) · '):'<b class="pos">● Live</b> prices at '+lt+' IST, about 5 to 10 minutes delayed · ')+(GL.tf==='r1d'?'change from the previous close':'on top of the last close'):'price returns to the last close (no live prices file from today)'}.</p></div>`;
+      <p class="mut" style="font-size:12px;margin:10px 0 0">${rows.length} stocks in ${esc(IXS.find(x=>x[0]===GL.ix)[1])} with data · ${src} · ${liveOn?(old?('<b class="neg">last synced price from '+lt+' IST</b> (kept until the Evening update stores the close) · '):'<b class="pos">● Live</b> prices at '+lt+' IST, about 5 to 10 minutes delayed · ')+(GL.tf==='r1d'?'change from the previous close':'on top of the last close'):'price returns to the last close (no live prices file from today)'}.</p></div>`;
     box.querySelectorAll('#gl-ix button').forEach(b=>b.onclick=()=>{GL.ix=b.dataset.k;draw()});
     box.querySelectorAll('#gl-tf button').forEach(b=>b.onclick=()=>{GL.tf=b.dataset.k;draw()});
   };
@@ -4075,7 +4029,7 @@ async function idxHeatPanel(){
   await liveLoad();
   const asof=String(D0.asof).slice(0,10),todayIST=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
   const LGf=liveSrc();
-  const GX=LGf&&LGf.ix&&todayIST>asof?LGf.ix:null;   // Groww index prices, every 5 minutes (Live prices workflow)
+  const GX=LGf&&LGf.ix&&todayIST>asof?LGf.ix:null;   // Groww index prices, every 5 minutes (Live prices and order flow workflow)
   const LVI=MH&&MH.idx&&MH.idx.idx&&MH.idx.d>asof?MH.idx:null;let nlive=0;   // Yahoo intraday as a fallback for the rest
   const find=(o,n)=>{if(!o)return null;const k=Object.keys(o).find(x=>x.toLowerCase()===n.toLowerCase());return k?o[k]:null};
   const L=(D0.groups[IXH.g]||[]).map(r=>{if(!r.c)return r;let lv=null;
@@ -4111,7 +4065,7 @@ async function ixDrill(box,ix,gname,sc,tfo){
 }
 function stocksHeat(box){
   const d=MH&&MH.data;
-  if(!d||!d.stocks){box.innerHTML='<div class="card"><p class="mut">Stock data is not available. Run the Daily refresh once.</p></div>';return}
+  if(!d||!d.stocks){box.innerHTML='<div class="card"><p class="mut">Stock data is not available. Run the Evening update once.</p></div>';return}
   const tf=IXH.tf,tfo=IXH_TF.find(x=>x[0]===tf),sc=HM_SC[tf],have=D.ind&&Object.keys(D.ind).length>0;
   const lvs=HM_LV.filter(([k])=>have&&Object.values(D.ind).some(r=>r[k]));
   if(have&&lvs.length&&!lvs.some(([k])=>k===HM.level))HM.level=lvs[0][0];
@@ -4193,7 +4147,7 @@ const medOf=a=>{a=a.filter(v=>v!=null&&isFinite(v)).sort((x,y)=>x-y);if(!a.lengt
 async function peersTab(s){
   const box=$('#peerbody');if(!box)return;
   const P=await get('data/peers.json','json');
-  if(!P||!P.stocks){box.innerHTML='<div class="card"><p class="mut">Peer data not built yet. Run the Daily refresh once.</p></div>';return}
+  if(!P||!P.stocks){box.innerHTML='<div class="card"><p class="mut">Peer data not built yet. Run the Evening update once.</p></div>';return}
   const me=P.stocks.find(x=>x.s===s);
   if(!me){box.innerHTML='<div class="card"><p class="mut">This stock is not in the peer table.</p></div>';return}
   const members=lv=>P.stocks.filter(x=>x[lv]&&x[lv]===me[lv]);
@@ -4233,7 +4187,7 @@ const SR={sort:'mc',dir:-1};
 async function sectorPage(lv,name){
   view.innerHTML=SKEL;
   const P=await get('data/peers.json','json');
-  if(!P||!P.stocks){view.innerHTML='<div class="card"><p class="mut">Peer data not built yet. Run the Daily refresh once.</p></div>';return}
+  if(!P||!P.stocks){view.innerHTML='<div class="card"><p class="mut">Peer data not built yet. Run the Evening update once.</p></div>';return}
   const num=v=>v!=null&&isFinite(v);
   const g=P.stocks.filter(x=>x[lv]===name),all=P.stocks.filter(x=>num(x.mc));
   if(!g.length){view.innerHTML=`<div class="crumb"><a href="#/market">Market Overview</a></div><div class="card"><p class="mut">No stocks found for ${esc(name)}.</p></div>`;return}
@@ -4535,7 +4489,7 @@ async function screener(){
       return `<td class="num ${SIGN.has(c)?cls(v):''}">${nn(v)?(SIGN.has(c)&&v>0?'+':'')+T.fmt(v,dec[c]??1):'–'}</td>`};
     const pg=[];for(let i=1;i<=pages;i++){if(i===1||i===pages||Math.abs(i-SCQ.page)<=1)pg.push(i);else if(pg[pg.length-1]!=='…')pg.push('…')}
     const msn=(SCQ.preset==='CAN SLIM'&&SCQ.mode==='f')?(()=>{const M=CSD&&CSD.m;const st=M?M.state:null,col=st==='Confirmed uptrend'?'#16a34a':st==='Downtrend'?'#dc2626':'#d97706';
-      return `<div class="sxmk" style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--b);border-left:4px solid ${M?col:'var(--b)'};border-radius:8px;font-size:13px"><b>M: market direction</b> ${M?`<span style="color:${col};font-weight:600">${esc(st)}</span> · Nifty 500 ${T.fmt(M.close,0)} against its 50-day ${T.fmt(M.m50,0)} and 200-day ${T.fmt(M.m200,0)} average, ${T.fmt(Math.abs(M.off),1)}% below its 52-week high (to ${esc(M.d)})${M.dd!=null?'; '+M.dd+' heavy-volume down day'+(M.dd===1?'':'s')+' in the last 25 sessions (6 or more is a warning)':''}. `:'<span class="mut">not loaded yet. Run the CAN SLIM data workflow once.</span> '}<span class="mut">O\'Neil buys leaders only in a confirmed uptrend; three out of four stocks follow the market.</span><div class="mut" style="margin-top:6px;font-size:12px"><b>C</b> quarter EPS up 25%+ · <b>A</b> EPS up 25%+ a year over 3 years with no down year, and ROE 17%+ on two independent calculations (the lower one must pass) · <b>N</b> within 15% of the 52-week high · <b>S</b> last 5 days\' volume above the 50-day average and more volume on up days than down days · <b>L</b> RS rating 80+ (price strength ranked 1 to 99 against liquid stocks). Only liquid stocks (₹1 crore+ traded a day) are shown. Growth comes only from NSE-filed results; a stock with a missing or too-short history is left out rather than guessed. † profit growth stood in for EPS · <b>I</b> FII + DII holding and its change can be added as filters, but are not in this screen because the holding data is missing for some stocks.</div></div>`})():'';
+      return `<div class="sxmk" style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--b);border-left:4px solid ${M?col:'var(--b)'};border-radius:8px;font-size:13px"><b>M: market direction</b> ${M?`<span style="color:${col};font-weight:600">${esc(st)}</span> · Nifty 500 ${T.fmt(M.close,0)} against its 50-day ${T.fmt(M.m50,0)} and 200-day ${T.fmt(M.m200,0)} average, ${T.fmt(Math.abs(M.off),1)}% below its 52-week high (to ${esc(M.d)})${M.dd!=null?'; '+M.dd+' heavy-volume down day'+(M.dd===1?'':'s')+' in the last 25 sessions (6 or more is a warning)':''}. `:'<span class="mut">not loaded yet. Run the Evening update workflow once (part "canslim").</span> '}<span class="mut">O\'Neil buys leaders only in a confirmed uptrend; three out of four stocks follow the market.</span><div class="mut" style="margin-top:6px;font-size:12px"><b>C</b> quarter EPS up 25%+ · <b>A</b> EPS up 25%+ a year over 3 years with no down year, and ROE 17%+ on two independent calculations (the lower one must pass) · <b>N</b> within 15% of the 52-week high · <b>S</b> last 5 days\' volume above the 50-day average and more volume on up days than down days · <b>L</b> RS rating 80+ (price strength ranked 1 to 99 against liquid stocks). Only liquid stocks (₹1 crore+ traded a day) are shown. Growth comes only from NSE-filed results; a stock with a missing or too-short history is left out rather than guessed. † profit growth stood in for EPS · <b>I</b> FII + DII holding and its change can be added as filters, but are not in this screen because the holding data is missing for some stocks.</div></div>`})():'';
     $('#sx-res').innerHTML=msn+`<div class="sxrh"><h3>Results <span>(${all.length})</span></h3><span class="mut sxat">Last run: ${SCQ.at.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}, ${SCQ.at.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}</span></div>
      <div class="sxsort"><label>Sort by <select id="sx-sort">${SORTS.map(c=>`<option value="${c}"${c===k?' selected':''}>${esc(LBL[c])}</option>`).join('')}</select></label><button id="sx-dir" class="sxb" title="Reverse order">${d>0?'Low → High':'High → Low'}</button></div>
      <div class="scroll"><table class="sxtb"><tr><th class="l">Stock</th>${cs.map(c=>`<th>${esc(LBL[c])}</th>`).join('')}</tr>
@@ -4855,7 +4809,7 @@ async function finTabs(s){
     tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{FS.sub=b.dataset.s;draw()});
     if(FS.sub==='ra'){body.innerHTML=FIN_RATIO;bindRatios();return}
     if(FS.sub==='sh'){const paint=()=>{body.innerHTML=shareholdingHtml(st,sh);bindHolders(body)};window._shRedraw=paint;paint();return}
-    if(!st){body.innerHTML='<div class="card"><p class="mut">Statements are not downloaded yet. Run the <b>Fetch financial statements</b> workflow in Actions, then refresh.</p></div>';return}
+    if(!st){body.innerHTML='<div class="card"><p class="mut">Statements are not downloaded yet. Run the <b>Weekly update</b> workflow (part "statements") in Actions, then refresh.</p></div>';return}
     const kind=FS.sub,pc=FS.per==='quarterly'?'q':'a';
     const map={pl:['annual_income','quarterly_income'],bs:['annual_balance','quarterly_balance'],cf:['annual_cashflow','quarterly_cashflow']}[kind];
     let tb=st[map[pc==='q'?1:0]];
@@ -5172,7 +5126,7 @@ async function multPanel(s,price){
   const box=SUMBOX||$('#multbox');if(!box)return;
   const P=await get('data/peers.json','json');
   const me=P&&P.stocks&&P.stocks.find(x=>x.s===s);
-  if(!me){box.innerHTML='<div class="card"><p class="mut">Peer data not built yet. Run the Daily refresh once.</p></div>';return}
+  if(!me){box.innerHTML='<div class="card"><p class="mut">Peer data not built yet. Run the Evening update once.</p></div>';return}
   const ok=v=>v!=null&&isFinite(v)&&v>0;
   const LV=[['ind','Industry'],['sec','Sector'],['macro','NSE group']];
   let lv=null,peers=[];
@@ -5215,7 +5169,7 @@ async function evPanel(s,price){
   const box=SUMBOX||$('#multbox');if(!box)return;
   const P=await get('data/peers.json','json');
   const me=P&&P.stocks&&P.stocks.find(x=>x.s===s);
-  if(!me){box.innerHTML='<div class="card"><p class="mut">Peer data not built yet. Run the Daily refresh once.</p></div>';return}
+  if(!me){box.innerHTML='<div class="card"><p class="mut">Peer data not built yet. Run the Evening update once.</p></div>';return}
   const pos=v=>v!=null&&isFinite(v)&&v>0;
   const evm=x=>pos(x.mc)&&pos(x.ebitda)&&x.nd!=null?(x.mc+x.nd)/x.ebitda:null;
   const mine=evm(me);
@@ -5620,7 +5574,6 @@ async function stock(s,tab){
   const [dcf,met,rsk,pcsv,rat,fin,rl]=await Promise.all([get(`data/dcf/${s}.json`,'json'),get(`data/metrics/${s}.json`,'json'),get(`data/risk/${s}.json`,'json'),get(`data/prices/${s}.csv`),get(`data/ratios/${s}.json`,'json'),get(`data/fin/${s}.json`,'json'),get(`data/realty/${s}.json`,'json')]);
   const u=D.uni.find(x=>x.symbol===s)||{};
   if((!u.symbol||u.index==='ext')&&!dcf&&!met&&!rsk&&!pcsv){
-    const XD=await get(`data/ext/${s}.json`,'json');if(XD){extStock(s,XD,tab);return}
     view.innerHTML=`<div class="card" style="max-width:720px"><h3 style="margin-top:0">${esc(s)} is not covered yet</h3>
       <p><b>${esc(s)}</b> is not in our lists yet, so there is no price history, financials or models for it here. Full coverage (all nine models, order flow, quant) is being rolled out to every main-board NSE stock. Recently listed companies are added when the lists are refreshed.</p>
       <p class="mut" style="font-size:13px">Check the spelling, or search by company name in the box on the left. Suggestions appear as you type, and only covered companies are listed.</p>
@@ -5783,7 +5736,7 @@ function ols(pts){const n=pts.length;if(n<4)return null;const mx=pts.reduce((a,p
 let FSUB='Bank + NBFC';
 async function financials(){
   const rows=await table('data/financials_summary.csv');
-  if(!rows.length){view.innerHTML='<div class="card">No financials data yet. Run the Daily refresh once after adding compute_financials.py.</div>';return}
+  if(!rows.length){view.innerHTML='<div class="card">No financials data yet. Run the Evening update once after adding compute_financials.py.</div>';return}
   const inp={rf:A.rf/100,erp:A.erp/100,g:A.g/100};
   const data=rows.map(r=>{const f=finFromRow(r),m=T.finModel(f,inp),pb=T.num(r.pb);return {sym:r.symbol,sub:r.subtype,price:T.num(r.price),pb,roe:T.num(r.roe_pct),fairPB:m&&m.fairPB,fair:m&&m.fair,up:m&&m.fair!=null&&f.price?(m.fair/f.price-1)*100:null,imp:m&&m.impliedROE!=null?m.impliedROE*100:null,flag:r.flags}});
   const inSub=d=>FSUB==='All'||(FSUB==='Bank + NBFC'?(d.sub==='Bank'||d.sub==='NBFC'):d.sub===FSUB);
