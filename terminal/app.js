@@ -2390,7 +2390,7 @@ async function marketData(only){
   if(!only&&(tab==='fii'||tab==='ipo')){location.replace('#/'+(tab==='fii'?'fiidii':'ipo'));return}
   if(tab==='insider')tab='deals';
   const TABS=[['deals','Bulk & block deals'],['holders','Institutional holdings'],['fno','F&O'],['global','Global markets'],['fx','Currency & commodities'],['rates','Bonds & rates'],['reit','REITs / InvITs']];
-  const IT=window._ipt||'open',IPS=only==='ipo'?decodeURIComponent(location.hash.split('/')[2]||''):'',th=IPS?`<a class="link" href="#/ipo" style="display:inline-block;margin:4px 0 14px;font-weight:600">← Back to IPOs</a>`:only==='ipo'?`<div class="seg" style="margin:4px 0 14px;border-radius:999px;padding:3px">${[['open','Open now'],['up','Upcoming'],['past','Recent listings']].map(([k,l])=>`<button type="button" data-ipt="${k}" class="${IT===k?'on':''}" style="border-radius:999px;padding:8px 18px;font-size:14px">${l}</button>`).join('')}</div>`:only?`<h2 style="margin:4px 0 14px">FII / DII activity</h2>`:`<div class="tabs">${TABS.map(t=>`<a href="#/data/${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</a>`).join('')}</div>`;
+  const IT=window._ipt||'open',IPS=only==='ipo'?decodeURIComponent(location.hash.split('/')[2]||''):'',th=IPS?`<a class="link" href="#/ipo" style="display:inline-block;margin:4px 0 14px;font-weight:600">← Back to IPOs</a>`:only==='ipo'?`<div class="seg" style="margin:4px 0 14px;border-radius:999px;padding:3px">${[['open','Open now'],['up','Upcoming'],['past','Recent listings'],['ins','Insights']].map(([k,l])=>`<button type="button" data-ipt="${k}" class="${IT===k?'on':''}" style="border-radius:999px;padding:8px 18px;font-size:14px">${l}</button>`).join('')}</div>`:only?`<h2 style="margin:4px 0 14px">FII / DII activity</h2>`:`<div class="tabs">${TABS.map(t=>`<a href="#/data/${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</a>`).join('')}</div>`;
   view.innerHTML=th+SKEL;
   const J=n=>get(`data/mkt/${n}.json`,'json');
   const empty=m=>`<div class="card"><p class="mut" style="margin:0">${m||'This data has not been loaded yet. It updates every weekday evening after NSE publishes its files.'}</p></div>`;
@@ -2488,8 +2488,10 @@ async function marketData(only){
         <div class="card"><h3>Daily comparison</h3><div class="scroll"><table class="peer"><thead><tr><th>Date</th><th class="num">FII net</th><th class="num">DII net</th><th class="num">Difference (FII − DII)</th><th class="num">Combined</th><th class="num">Higher net</th><th class="num">DII absorption of FII selling</th></tr></thead><tbody>${drows}</tbody></table></div>${foot}</div>`;
     }
   }else if(tab==='ipo'){
-    const P=await J('ipo'),GL=await J('ipo_groww_list');
-    if(!P)h=empty();
+    const ins=IT==='ins'&&!IPS;if(ins){try{if(!window.IPOINS)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/ipo_insights.js?v=1';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}catch(e){}}
+    const P=ins?null:await J('ipo'),GL=ins?null:await J('ipo_groww_list'),IY=ins?await J('ipo_year'):null;
+    if(ins)h=window.IPOINS&&IY&&IY.rows&&IY.rows.length?IPOINS.html(IY,{esc,T,cls}):empty('No IPO has been listed this year yet, or the list has not been loaded.');
+    else if(!P)h=empty();
     else{
       const nm=r=>esc(r.companyName||r.company||r.symbol||''),dt=(a,b)=>esc([a,b].filter(Boolean).join(' to '));
       const MONS={JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11};
@@ -2664,6 +2666,7 @@ async function marketData(only){
   keep('dq','dq');keep('iq','iq');keep('fq','fq');keep('hq','hq');
   view.querySelectorAll('[data-ipg]').forEach(b=>b.onclick=()=>{window._ipg=b.dataset.ipg;marketData('ipo')});
   view.querySelectorAll('[data-ipt]').forEach(b=>b.onclick=()=>{window._ipt=b.dataset.ipt;marketData('ipo')});
+  if(only==='ipo'&&IT==='ins'&&!IPS&&window.IPOINS)IPOINS.wire(view,()=>marketData('ipo'));
   view.querySelectorAll('[data-fiir]').forEach(b=>b.onclick=()=>{window._fiir=b.dataset.fiir;marketData('fii')});
   {const rows=[...view.querySelectorAll('tr[data-sr]')],mp={},op=new Set(),ea=view.querySelector('#ipall');rows.forEach(r=>mp[r.dataset.sr]=r);
    const vis=()=>{rows.forEach(r=>{let p=r.dataset.par,ok=true;while(p){if(!op.has(p)){ok=false;break}p=mp[p]?mp[p].dataset.par:''}r.style.display=ok?'':'none';const c=r.querySelector('.ipchv');if(c)c.textContent=op.has(r.dataset.sr)?'▾':'▸'});if(ea)ea.textContent=op.size?'Collapse all':'Expand all'};
