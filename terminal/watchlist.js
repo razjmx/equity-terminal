@@ -27,7 +27,7 @@ window.WATCH = (() => {
 .wl-add{position:relative;flex:1 1 230px;max-width:340px}.wl-add input{width:100%;box-sizing:border-box}.wl-c .btn,.wl-i .btn{padding:7px 12px;font-size:13px;cursor:pointer}.wl-i{border-top:1px solid var(--b);margin-top:14px;padding-top:12px}.wl-i textarea{width:100%;box-sizing:border-box;min-height:84px;margin:8px 0}
 .wl-i label{font-size:13px;margin-right:14px;display:inline-block;padding:3px 0}.wl-t th.s{cursor:pointer}.wl-t th.num{text-align:right}table.peer.wl-t th,table.peer.wl-t td{padding-left:8px;padding-right:8px}.wl-t td.ind{text-align:left;color:var(--m);font-size:12px;max-width:140px;overflow:hidden;text-overflow:ellipsis}.wl-t td:first-child .k{max-width:170px}.wl-t tr.sec{cursor:pointer;user-select:none}.wl-t tr.sec td{background:var(--bg);font-weight:700}.wl-t tr.sec:hover td{background:var(--brand2)}.wl-t tr.sec:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}.wl-ar{display:inline-block;width:18px;color:var(--m)}.wl-ct{font-weight:400;font-size:12px;color:var(--m);margin-left:8px}.wl-x{border:0;background:none;color:var(--m);font-size:17px;line-height:1;cursor:pointer;padding:4px 8px}.wl-x:hover{color:var(--r)}
 .wl-n{display:inline-flex;align-items:center;border:1px solid var(--b);border-radius:9px;padding:2px 2px 2px 10px;margin:4px 6px 0 0;font-size:13px}
-.wl-flat{margin:16px 0}.wl-w{border:1px solid var(--b);border-radius:0 0 12px 12px;background:var(--p)}table.peer.wl-t{border-collapse:separate;border-spacing:0}table.peer.wl-t tbody tr:last-child td{border-bottom:0}@media(min-width:861px){table.peer.wl-t th{top:var(--wl-top,0px);z-index:3}}@media(max-width:860px){.wl-w{overflow-x:auto}}
+table.peer.wl-t th{user-select:none}.wl-tabs{margin:12px 0 0}.wl-tabs button.soon.on{color:#fff}.wl-tabs button{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}.wl-flat{margin:16px 0}.wl-w{border:1px solid var(--b);border-radius:0 0 12px 12px;background:var(--p)}table.peer.wl-t{border-collapse:separate;border-spacing:0}table.peer.wl-t tbody tr:last-child td{border-bottom:0}@media(min-width:861px){table.peer.wl-t th{top:var(--wl-top,0px);z-index:3}}@media(max-width:860px){.wl-w{overflow-x:auto}}
 @media(min-width:861px) and (max-width:1450px){table.peer.wl-t th,table.peer.wl-t td{padding-left:5px;padding-right:5px;font-size:12.5px}table.peer.wl-t th{white-space:normal;vertical-align:bottom;font-size:11px}table.peer.wl-t td.ind{max-width:92px}table.peer.wl-t td:first-child .k{max-width:135px}table.peer.wl-t .wl-x{padding:4px}}table.peer.wl-t th:first-child,table.peer.wl-t td:first-child{padding-left:14px}`;
   async function page(view, h) {
     const { get, esc, T, D, lsGet, lsSet } = h, here = () => /^#\/watchlist/.test(location.hash), at = x => esc(x).replace(/"/g, '&quot;');
@@ -55,19 +55,19 @@ window.WATCH = (() => {
 
     function draw() {
       const L = load(), id = curId(), l = L.find(x => x.id === id), items = l ? l.i : [];
-      const shut = shutOf(id), rows = [], miss = [], seen = new Set(); let sec = '';
+      const add = S.imp === 'new' || !L.length, shut = shutOf(id), rows = [], miss = [], seen = new Set(); let sec = '';
       items.forEach(w => { if (w.startsWith('###')) { sec = w.slice(3); rows.push({ head: sec }); return } const s = find(w); if (!s) miss.push(w); else if (!seen.has(s)) { seen.add(s); rows.push(row(s, w)) } });
       const R = rows.filter(r => !r.head), up = R.filter(r => r.chg > 0).length, dn = R.filter(r => r.chg < 0).length, unk = R.filter(r => r.chg == null).length;
       const asof = live && live.t && R.some(r => ps[r.s]._o && ps[r.s].px === (live.s[r.s] || [])[0]) ? 'Live prices, ' + new Date(live.t).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST' : OF && OF.last_date ? 'Closing prices of ' + day(OF.last_date) : '';
       root.innerHTML = `<div class="card"><h2 style="margin:0 0 4px">Watchlist</h2><p class="mut" style="margin:0">Your own lists. Only you see them, and they follow your login to other devices.</p>
-        <div class="wl-c">${L.length ? `<select id="wl-s" aria-label="List">${L.map(x => `<option value="${at(x.id)}"${x.id === id ? ' selected' : ''}>${esc(x.n)}</option>`).join('')}</select><div class="wl-add"><input type="text" id="wl-a" placeholder="Add a stock by name or symbol" autocomplete="off"><div class="sgl" id="wl-g" hidden></div></div>` : ''}
-          <button class="btn" id="wl-im">Load a list</button>${l ? '<button class="btn" id="wl-rn">Rename</button><button class="btn" id="wl-dl">Delete list</button>' : ''}</div>
+        ${L.length ? `<div class="subtabs wl-tabs" role="tablist">${L.map(x => `<button type="button" role="tab" data-l="${at(x.id)}" class="${!add && x.id === id ? 'on' : ''}" aria-selected="${!add && x.id === id}">${esc(x.n)}</button>`).join('')}<button type="button" role="tab" id="wl-new" class="soon${add ? ' on' : ''}" aria-selected="${add}">+ Add list</button></div>` : ''}
+        ${l && !add ? `<div class="wl-c"><div class="wl-add"><input type="text" id="wl-a" placeholder="Add a stock to ${at(l.n)}" aria-label="Add a stock" autocomplete="off"><div class="sgl" id="wl-g" hidden></div></div><button class="btn" id="wl-im">Update from file</button><button class="btn" id="wl-rn">Rename</button><button class="btn" id="wl-dl">Delete list</button></div>` : ''}
         <div id="wl-ib"></div></div>
-        ${l ? `<div class="wl-flat"><p class="mut" style="margin:0 0 10px;font-size:13px"><b style="color:var(--t)">${R.length} stock${R.length === 1 ? '' : 's'}</b>${R.length ? ` · <span class="pos">${up} up</span>, <span class="neg">${dn} down</span> on the day` : ''}${asof ? ' · ' + asof : ''}${S.sort[0] ? ' · <a class="link" href="#" id="wl-or">Back to list order</a>' : rows.some(r => r.head != null) ? ` · <a class="link" href="#" id="wl-all">${heads(rows).every(h => shut.has(h)) ? 'Open all sections' : 'Close all sections'}</a>` : ''}</p>
+        ${l && !add ? `<div class="wl-flat"><p class="mut" style="margin:0 0 10px;font-size:13px"><b style="color:var(--t)">${R.length} stock${R.length === 1 ? '' : 's'}</b>${R.length ? ` · <span class="pos">${up} up</span>, <span class="neg">${dn} down</span> on the day` : ''}${asof ? ' · ' + asof : ''}${S.sort[0] ? ' · <a class="link" href="#" id="wl-or">Back to list order</a>' : rows.some(r => r.head != null) ? ` · <a class="link" href="#" id="wl-all">${heads(rows).every(h => shut.has(h)) ? 'Open all sections' : 'Close all sections'}</a>` : ''}</p>
           ${rows.length ? `<div class="wl-w"><table class="peer wl-t"><thead><tr>${COL.map(([k, t, left]) => `<th class="s${left ? '' : ' num'}" data-k="${k}">${t}${S.sort[0] === k ? (S.sort[1] < 0 ? ' ▼' : ' ▲') : ''}</th>`).join('')}<th></th></tr></thead><tbody>${body(rows, shut)}</tbody></table></div>` : '<p style="margin:0">This list is empty. Add a stock above, or load a list.</p>'}
           <p class="mut" style="font-size:12px;margin:10px 0 0;line-height:1.6">Strength is the return over 3 months against the Nifty 500. Strength and order flow cover the top 750 stocks. Next results shows only dates already announced or expected. A dash means we have no value.</p></div>` : ''}
-        ${miss.length ? `<div class="card"><h3 style="margin-top:0">Not on this site <span class="tag">${miss.length}</span></h3><p class="mut" style="margin:0 0 4px;font-size:13px">We cover shares that trade on NSE. These stay in your list and will appear in the table if we add them.</p>${miss.map(w => `<span class="wl-n">${esc(w)}<button class="wl-x" data-x="${at(w)}" aria-label="Remove ${at(w)}" title="Remove">×</button></span>`).join('')}</div>` : ''}`;
-      wire(L, l); if (S.imp || !L.length) importer(l);
+        ${miss.length && !add ? `<div class="card"><h3 style="margin-top:0">Not on this site <span class="tag">${miss.length}</span></h3><p class="mut" style="margin:0 0 4px;font-size:13px">We cover shares that trade on NSE. These stay in your list and will appear in the table if we add them.</p>${miss.map(w => `<span class="wl-n">${esc(w)}<button class="wl-x" data-x="${at(w)}" aria-label="Remove ${at(w)}" title="Remove">×</button></span>`).join('')}</div>` : ''}`;
+      wire(L, l); if (S.imp || add) importer(add ? null : l, L.length);
       const need = R.filter(r => r.chg == null && !(r.s in dayOf) && r.px != null).map(r => r.s).slice(0, 120);
       if (need.length) Promise.all(need.map(async s => { dayOf[s] = null; try { const t = (await get(`data/prices/${s}.csv`)).trim().split('\n').slice(-2).map(x => x.split(',')), a = +t[0][4], b = +t[1][4]; if (a > 0 && b > 0 && (!OF || t[1][0] === OF.last_date)) dayOf[s] = (b / a - 1) * 100 } catch (e) { } })).then(() => { if (here() && root.isConnected && !S.imp && !(root.querySelector('#wl-a') || {}).value) draw() });
     }
@@ -84,8 +84,9 @@ window.WATCH = (() => {
     }
     function wire(L, l) {
       const $ = q => root.querySelector(q), on = (q, f) => { const e = $(q); if (e) e.onclick = f };
-      if ($('#wl-s')) $('#wl-s').onchange = e => { lsSet('watch_cur', e.target.value); S.imp = false; draw() };
-      on('#wl-im', () => { S.imp = !S.imp; draw() });
+      root.querySelectorAll('.wl-tabs [data-l]').forEach(b => b.onclick = () => { lsSet('watch_cur', b.dataset.l); S.imp = false; draw() });
+      on('#wl-new', () => { S.imp = 'new'; draw(); const n = root.querySelector('#wl-nm'); if (n) n.focus() });
+      on('#wl-im', () => { S.imp = S.imp ? false : 'upd'; draw() });
       on('#wl-rn', () => { const n = (prompt('Name of the list:', l.n) || '').trim().slice(0, 60); if (n) change(x => x.n = n) });
       on('#wl-dl', () => { if (confirm(`Delete the list "${l.n}"? This cannot be undone.`)) { save(load().filter(x => x.id !== l.id)); draw() } });
       const flip = h => { const id = curId(), x = shutOf(id); x.has(h) ? x.delete(h) : x.add(h); shutSet(id, x); const y = window.scrollY; draw(); window.scrollTo(0, y); const t = [...root.querySelectorAll('tr.sec')].find(t => t.dataset.h === h); if (t) t.focus({ preventScroll: true }) };
@@ -103,22 +104,21 @@ window.WATCH = (() => {
       a.onblur = () => setTimeout(() => g.hidden = true, 200);
       g.onmousedown = e => { const t = e.target.closest('.sgi'); if (t) { e.preventDefault(); add(t.dataset.a) } };
     }
-    function importer(l) {
+    function importer(l, any) {   // l: the list to update, or null for a new list
       const b = root.querySelector('#wl-ib'); let fn = '';
-      b.innerHTML = `<div class="wl-i"><b>Load a list</b><p class="mut" style="margin:4px 0 8px;font-size:13px">In TradingView, open the watchlist's Advanced view and press Export list. Choose that .txt file here, or paste the symbols.</p>
+      b.innerHTML = `<div class="wl-i"><b>${l ? 'Update ' + esc(l.n) : 'Add a list'}</b>${l ? '' : '<div style="margin:8px 0"><input type="text" id="wl-nm" placeholder="Name of the list" maxlength="60" aria-label="Name of the list"></div>'}<p class="mut" style="margin:4px 0 8px;font-size:13px">In TradingView, open the watchlist's Advanced view and press Export list. Choose that .txt file here, or paste the symbols.${l ? '' : ' You can also leave this empty and add stocks later.'}</p>
         <input type="file" id="wl-f" accept=".txt,.csv,text/plain" aria-label="Watchlist file"><textarea id="wl-p" placeholder="NSE:TCS, NSE:INFY, NSE:HDFCBANK" aria-label="Symbols"></textarea><div id="wl-m" class="mut" style="font-size:13px;margin-bottom:8px"></div>
-        <div>${l ? `<label><input type="radio" name="wl-h" value="new" checked> Make a new list</label><label><input type="radio" name="wl-h" value="rep"> Replace "${esc(l.n)}"</label><label><input type="radio" name="wl-h" value="add"> Add to "${esc(l.n)}"</label>` : ''}</div>
-        <div class="wl-c"><input type="text" id="wl-nm" placeholder="Name of the new list" maxlength="60" aria-label="Name"><button class="btn" id="wl-go">Load</button>${l ? '<button class="btn" id="wl-no">Cancel</button>' : ''}</div></div>`;
+        <div>${l ? `<label><input type="radio" name="wl-h" value="rep" checked> Replace the whole list</label><label><input type="radio" name="wl-h" value="add"> Keep it and add the new ones</label>` : ''}</div>
+        <div class="wl-c"><button class="btn" id="wl-go">${l ? 'Update' : 'Add list'}</button>${any ? '<button class="btn" id="wl-no">Cancel</button>' : ''}</div></div>`;
       const $ = q => b.querySelector(q), how = () => (b.querySelector('[name=wl-h]:checked') || { value: 'new' }).value, msg = (t, bad) => { $('#wl-m').textContent = t; $('#wl-m').className = bad ? 'neg' : 'mut' };
       const show = () => { const I = parse($('#wl-p').value).filter(x => !x.startsWith('###')), n = I.filter(x => !find(x)); msg(I.length ? `${I.length} symbol${I.length === 1 ? '' : 's'} found, ${I.length - n.length} on this site${n.length ? '. Not on this site: ' + n.slice(0, 12).join(', ') + (n.length > 12 ? ' and ' + (n.length - 12) + ' more' : '') : ''}` : '') };
       $('#wl-p').oninput = show;
-      $('#wl-f').onchange = async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 1e6) return msg('This file is too big to be a watchlist.', 1); $('#wl-p').value = await f.text(); if (!$('#wl-nm').value) $('#wl-nm').value = f.name.replace(/\.[^.]+$/, '').slice(0, 60); show() };
-      b.querySelectorAll('[name=wl-h]').forEach(r => r.onchange = () => $('#wl-nm').hidden = how() !== 'new');
+      $('#wl-f').onchange = async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 1e6) return msg('This file is too big to be a watchlist.', 1); $('#wl-p').value = await f.text(); if ($('#wl-nm') && !$('#wl-nm').value) $('#wl-nm').value = f.name.replace(/\.[^.]+$/, '').slice(0, 60); show() };
       if ($('#wl-no')) $('#wl-no').onclick = () => { S.imp = false; draw() };
       $('#wl-go').onclick = () => {
         const I = parse($('#wl-p').value), m = how(); if (m !== 'new' && !I.length) return msg('Choose a file or paste some symbols first.', 1);
         const L = load(), x = L.find(y => y.id === curId());
-        if (m === 'new') { const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); L.push({ id, n: $('#wl-nm').value.trim() || 'My watchlist', i: I }); save(L); lsSet('watch_cur', id) }
+        if (m === 'new') { const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); L.push({ id, n: $('#wl-nm').value.trim() || 'List ' + (L.length + 1), i: I }); save(L); lsSet('watch_cur', id) }
         else { if (m === 'rep') x.i = I; else { const h0 = new Set(x.i.map(i => find(i) || i)); x.i = x.i.concat(I.filter(i => i.startsWith('###') || !h0.has(find(i) || i))) } save(L) }
         S.imp = false; S.sort = ['', 1]; draw();
       };
