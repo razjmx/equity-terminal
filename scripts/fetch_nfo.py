@@ -63,29 +63,33 @@ def clean(x, n=300):
     return re.sub(r"\s+", " ", x or "").strip(" :-–.,;")[:n]
 
 
+SID_V = 2          # raise this when the reading rules below change: documents are then read again
+LEVEL = r"(Low to Moderate|Moderately High|Very High|Moderate|High|Low)"
+
+
 def sid_fields(t):
-    """benchmark, fund managers, exit load, riskometer, expense ratio from the scheme information document text; a field is left out when not found"""
-    o = {}
-    flat = re.sub(r"[ \t]+", " ", t or "")
-    def grab(pat, n=260, flags=re.I | re.S):
-        m = re.search(pat, flat, flags)
-        return clean(m.group(1), n) if m else ""
-    b = grab(r"(?:Name of the |Scheme )?Benchmark(?: Index)?\s*(?:\(Tier[- ]?1\))?\s*[:\-]\s*([^\n]{4,200})")
-    if not b: b = grab(r"Benchmark\s*(?:\(Tier[- ]?1\))?\s*\n\s*([^\n]{4,160})")
-    if b and not re.match(r"(?i)(index|name|the benchmark is)\s*$", b): o["benchmark"] = b
-    fm = grab(r"(?:Fund Manager[s]?|Name of the Fund Manager[s]?)\s*[:\-]\s*([^\n]{3,200})")
-    if fm: o["managers"] = fm
-    el = grab(r"Exit Load\s*[:\-]?\s*((?:Nil|NIL|[^\n]{3,260}))", 300)
-    if el and not re.match(r"(?i)(structure|details)\s*$", el): o["exit_load"] = el
-    rk = re.search(r"(?:Riskometer|risk-o-meter|level of risk)[^\n]{0,120}?(Low to Moderate|Moderately High|Very High|Moderate|Low|High)", flat, re.I)
-    if rk: o["risk"] = rk.group(1).title()
-    er = grab(r"(?:Total )?Expense Ratio[^\n]{0,80}?([\d.]+ ?%[^\n]{0,120})", 160)
-    if er: o["expense"] = er
+    """benchmark, fund managers, exit load, riskometer, expense ratio, allocation from the scheme information document.
+    A value is kept only when it has the exact shape expected. A missing value is fine, a wrong one is not."""
+    o = {}; flat = re.sub(r"[ \t\xa0]+", " ", t or ""); one = re.sub(r"\s+", " ", flat)
+    m = re.search(r"\bBenchmark(?: Index)?\s*(?:\((?:Total Return Index|TRI)\))?\s*[:\-]?\s*((?:Nifty|NIFTY|BSE|S&P|NSE|CRISIL|MSCI)\b[^.;:]{0,90}?(?:\(?TRI\)?|Total Return Index|\bIndex)(?: \(?TRI\)?)?)(?=[\s.,;)]|$)", one)
+    if m: o["benchmark"] = clean(m.group(1), 120)
+    w = re.search(r"WHO MANAGES THE SCHEME", one, re.I)
+    if w:
+        names = re.findall(r"\b(?:Mr|Ms|Mrs|Dr)\.? ((?:[A-Z][a-z]+|[A-Z]\.?)(?: (?:[A-Z][a-z]+|[A-Z]\.?)){1,3})", one[w.end():w.end() + 3000])
+        names = [n for n in dict.fromkeys(x.strip() for x in names) if not re.search(r"(?i)fund|index|scheme|limited|name|asset|manag", n)]
+        if names: o["managers"] = ", ".join(names[:4])
+    for m in re.finditer(r"Exit Load\s*[:\-]?\s*([^\n]{3,260}(?:\n[^\n]{3,160})?)", flat, re.I):
+        v = clean(re.split(r"(?i)exit load\s*[:\-]\s*", m.group(1))[-1], 300)
+        if re.match(r"(?i)nil\b", v) or (re.search(r"\d ?%", v) and re.search(r"(?i)redeem|redemption|switch|allotment", v)): o["exit_load"] = v; break
+    m = re.search(r"risk of the scheme is (?:at )?(?:an? )?" + LEVEL + r"\b", one, re.I)
+    if m: o["risk"] = m.group(1).title()
+    m = re.search(r"(?:estimated that|AMC (?:may|will|can) charge)[^.%]{0,80}?up ?to ([0-3](?:\.\d+)?) ?% [^.]{0,40}?daily net assets", one, re.I)
+    if m: o["expense"] = f"Up to {m.group(1)}%"
     aa = re.search(r"Asset Allocation[^\n]*\n((?:[^\n]*\n){1,14})", flat, re.I)
     if aa:
         rows = []
         for ln in aa.group(1).split("\n"):
-            m = re.search(r"^\s*(.{6,110}?)\s+(\d{1,3}\s*%?\s*(?:to|-|–)\s*\d{1,3}\s*%)\s+(?:(Low|Medium|High|Moderate|Very High|Low to Medium|Medium to High)[^\n]*)?$", ln, re.I)
+            m = re.search(r"^\s*([A-Z][^%]{5,109}?)\s+(\d{1,3}\s*%?\s*(?:to|-|–)\s*\d{1,3}\s*%)\s*(?:(?:Low|Medium|High|Moderate|Very High)[^\n]*)?$", ln)
             if m: rows.append({"instrument": clean(m.group(1), 110), "range": clean(m.group(2), 30)})
         if rows: o["allocation"] = rows[:8]
     return o
@@ -198,7 +202,7 @@ def main():
              "load": f.get("indicate load separately", "")[:240], "objective": f.get("objective of scheme", "")[:900], "site": f.get("for further details please visit website", "")[:120],
              "url": f"{LIST_URL}?intId={iid}", "sid": sid, "first_seen": (old.get(iid) or {}).get("first_seen") or today}
         o = old.get(iid) or {}
-        if o.get("sid_done") and o.get("sid") == sid:
+        if o.get("sid_done") == SID_V and o.get("sid") == sid:
             for k2 in ("benchmark", "managers", "exit_load", "risk", "expense", "allocation", "sid_done"):
                 if k2 in o: r[k2] = o[k2]
         elif (r["open"] or r["close"]) and pdfs_done < 12:
@@ -207,8 +211,9 @@ def main():
             t = pdf_text(b) if b else ""
             sf = sid_fields(t) if t else {}
             r.update(sf)
-            if t: r["sid_done"] = True            # an unreadable document is tried again next run
+            if t: r["sid_done"] = SID_V            # an unreadable document is tried again next run
             log(f"  {iid} offer document: {len(b or b'')//1024} KB, {len(t)} chars, read {sorted(sf.keys())}")
+            if t and "managers" not in sf: w = re.search(r"WHO MANAGES THE SCHEME", t, re.I); log("   manager text:", " ".join(t[w.start():w.start() + 420].split()) if w else "section not found")
             if pdfs_done <= 2: log("   sample:", json.dumps(sf, ensure_ascii=False)[:700])
         if not r.get("exit_load") and r["load"]: r["exit_load"] = clean(r["load"], 300)
         if not r["name"] or not (r["open"] or r["close"]):
