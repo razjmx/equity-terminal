@@ -802,7 +802,7 @@ async function sbApi(table,method,qs,body,prefer){
 // Our own company research (PE Valuation, Research Notes): private Supabase table company_research. The pages live in research.js
 let RSJS=null;
 function loadResearch(){
-  if(!RSJS)RSJS=(window.RESEARCH?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='research.js?v=2';s.onload=ok;s.onerror=()=>{RSJS=null;no(new Error('research.js missing'))};document.head.appendChild(s)})).then(()=>{RESEARCH.init({get,esc,T,readBook:window.RV.readBook,api:(m,q,b,p)=>sbApi('company_research',m,q,b,p)});return RESEARCH});
+  if(!RSJS)RSJS=(window.RESEARCH?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='research.js?v=3';s.onload=ok;s.onerror=()=>{RSJS=null;no(new Error('research.js missing'))};document.head.appendChild(s)})).then(()=>{RESEARCH.init({get,esc,T,readBook:window.RV.readBook,api:(m,q,b,p)=>sbApi('company_research',m,q,b,p)});return RESEARCH});
   return RSJS;
 }
 async function researchOf(s){   // the saved research of one stock, or null; never holds the page up for long
@@ -5114,7 +5114,8 @@ async function valTabs(s,dcf,fin,rl,price,met,u,prices){
   const fnc=(met&&met.type==='financial')||!!fin,ins=(/life/i.test((u&&u.industry)||(met&&met.industry)||'')||/\blife\b/i.test((u&&u.company)||''))&&!/health|general|reinsur/i.test((u&&u.company)||'');
   window.__ins=ins;let payer=null;
   try{const st=await get(`data/statements/${s}.json`,'json');const cf=st&&st.annual_cashflow;if(cf){const row=cf.rows.find(r=>/dividend/i.test(r[0])&&/paid/i.test(r[0]))||cf.rows.find(r=>/dividend/i.test(r[0]));payer=row?row[1].slice(-3).some(v=>v!=null&&Math.abs(v)>0):false}}catch(e){}
-  const live=[];if(dcf)live.push(['dcf','DCF']);if(fin)live.push(['fin','Justified P/B']);if(rl)live.push(['rl','Realty NAV']);
+  const ownD=RS&&RS.dcf_10_base!=null;      // our own DCF exists too: name the two apart
+  const live=[];if(dcf)live.push(['dcf',ownD?'DCF (site model)':'DCF']);if(fin)live.push(['fin','Justified P/B']);if(rl)live.push(['rl','Realty NAV']);
   live.push(RS?['pev','PE Valuation']:['mult','Price multiples']);if(RS&&VS.sub==='mult')VS.sub='pev';if(!RS&&VS.sub==='pev')VS.sub='mult';if(!fnc)live.push(['ev','EV multiples']);const soon=[];if(payer)live.push(['ddm','DDM']);else soon.push('ddm');live.push(['ri','Residual income'],['asset','Asset based']);if(!fnc)live.push(['epv','Earnings power']);live.push(['graham','Graham value'],['sotp','Sum of the parts']);if(ins)live.push(['embv','Embedded value']);live.push(['ff','Summary']);
   const subs=live.concat(soon.map(k=>[k,VAL_MODELS[k].label,true]));
   if(!VS.sub||!subs.some(x=>x[0]===VS.sub))VS.sub=subs[0][0];
@@ -5127,7 +5128,8 @@ async function valTabs(s,dcf,fin,rl,price,met,u,prices){
     const t=$('#vsub'),b=$('#vbody');if(!t||!b)return;
     t.innerHTML=subs.map(x=>`<button data-s="${x[0]}" class="${VS.sub===x[0]?'on':''}${x[2]?' soon':''}">${x[1]}${x[0]==='ddm'&&payer===false?' <small>n/a</small>':''}</button>`).join('');
     t.querySelectorAll('button').forEach(x=>x.onclick=()=>{VS.sub=x.dataset.s;draw()});
-    if(VS.sub==='dcf'){b.innerHTML='<div id="dcfbox"></div><div id="scbox"></div>';dcfPanel(dcf,price);scenarioDCF('#scbox',s,dcf,price)}
+    if(VS.sub==='dcf'){b.innerHTML='<div id="dcfbox"></div><div id="scbox"></div>';dcfPanel(dcf,price);scenarioDCF('#scbox',s,dcf,price);
+      if(ownD)$('#dcfbox').insertAdjacentHTML('beforebegin',`<p class="mut" style="margin:0 0 12px">This is the <b>site model</b>, worked out the same way for every stock. Our own DCF for this company is ₹${T.fmt(RS.dcf_10_base,0)} a share in our file: <a class="link" id="ownd" href="#/stock/${esc(s)}/notes">Our DCF</a>.</p>`);const od=$('#ownd');if(od)od.onclick=()=>RESEARCH.open('a:DCF')}
     else if(VS.sub==='fin'){b.innerHTML='<div id="finbox"></div><div id="scbox"></div>';finPanel(fin);scenarioFin('#scbox',fin,price)}
     else if(VS.sub==='rl'){b.innerHTML='<div id="rlbox"></div>';realtyPanel(rl)}
     else if(VS.sub==='ddm'){b.innerHTML='<div id="multbox"><div class="skel" style="height:260px"></div></div>';ddmPanel(s,price,dcf,fin)}
@@ -5572,7 +5574,7 @@ async function ffPanel(s,price,dcf,fin,rl,fnc,payer,RS,prices){
   const box=$('#ffbox');if(!box)return;
   const rows=[];const ffIns=!!(window.__ins);
   const sr=scenarioRows(dcf,fin,price);
-  sr.forEach(m=>{const v=m.res.map(x=>x.fair);if(v.every(x=>x!=null&&x>0))rows.push({k:m.title.startsWith('DCF')?'dcf':'fin',n:m.title.startsWith('DCF')?'DCF':'Justified P/B',v})});
+  sr.forEach(m=>{const v=m.res.map(x=>x.fair);if(v.every(x=>x!=null&&x>0))rows.push({k:m.title.startsWith('DCF')?'dcf':'fin',n:m.title.startsWith('DCF')?(RS&&RS.dcf_10_base!=null?'DCF (site model)':'DCF'):'Justified P/B',v})});
   if(rl&&rl.fair_value>0)rows.push({k:'rl',n:'Realty NAV',v:[rl.fair_value,rl.fair_value,rl.fair_value]});
   if(RS){   // our March 2029 values, brought back to today at the cost of equity, so they can stand beside the other models
     const m=RESEARCH.run(RS.data,price,prices,{}),ke=(A.rf+((dcf&&dcf.assumptions&&dcf.assumptions.beta_used)||1)*A.erp)/100,v=m.cs.map(c=>c.val/Math.pow(1+ke,m.days/365));
@@ -5663,7 +5665,7 @@ async function stock(s,tab){
   const vrow=(k,v)=>`<div class="vrow"><span class="mut">${k}</span><b>${v}</b></div>`;
   const vbig=(fair,label)=>{const up=fair!=null&&price?(fair/price-1)*100:null;return `<div class="vbig"><div class="tile"><div class="k">${label}</div><div class="tv">${fair!=null?'₹'+T.fmt(fair,0):'–'}</div></div><div class="tile"><div class="k">Upside</div><div class="tv ${cls(up)}">${up!=null?(up>=0?'+':'')+T.fmt(up,1)+'%':'–'}</div></div></div>`};
   if(dcf){const r=T.recompute(dcf,{rf:A.rf/100,erp:A.erp/100,gT:A.g/100});
-    vs=`<div class="card"><h3>DCF valuation <span class="tag">${esc(dcf.reliability||'')}</span></h3>${vbig(r?r.perShare:null,'DCF fair value')}${vrow('WACC',r?T.fmt(r.wacc*100,2)+'%':'–')}${vrow('Terminal growth',T.fmt(A.g,1)+'%')}${vrow('Cost of equity',r&&r.ke!=null?T.fmt(r.ke*100,2)+'%':'–')}${vrow('Beta used',T.fmt(dcf.assumptions.beta_used,2))}<div style="margin-top:8px"><a class="link" href="#/stock/${esc(s)}/valuation">View DCF model →</a></div></div>`}
+    vs=`<div class="card"><h3>DCF valuation, site model <span class="tag">${esc(dcf.reliability||'')}</span></h3>${vbig(r?r.perShare:null,'DCF fair value')}${vrow('WACC',r?T.fmt(r.wacc*100,2)+'%':'–')}${vrow('Terminal growth',T.fmt(A.g,1)+'%')}${vrow('Cost of equity',r&&r.ke!=null?T.fmt(r.ke*100,2)+'%':'–')}${vrow('Beta used',T.fmt(dcf.assumptions.beta_used,2))}<div style="margin-top:8px"><a class="link" href="#/stock/${esc(s)}/valuation">View DCF model →</a></div></div>`}
   else if(fin){const r=T.finModel(fin,fx(fin,{rf:A.rf/100,erp:A.erp/100,g:A.g/100}));
     vs=`<div class="card"><h3>Financials model <span class="tag">${esc(fin.subtype||'')}</span></h3>${vbig(r?r.fair:null,'Fair value (P/B–ROE)')}${vrow('Fair P/B',r&&r.fairPB!=null?T.fmt(r.fairPB,2)+'x':'–')}${vrow('Current P/B',r&&r.pb!=null?T.fmt(r.pb,2)+'x':'–')}${vrow('Cost of equity',r?T.fmt(r.ke*100,2)+'%':'–')}${vrow('Implied ROE at price',r&&r.impliedROE!=null?T.fmt(r.impliedROE*100,1)+'%':'–')}<div style="margin-top:8px"><a class="link" href="#/stock/${esc(s)}/valuation">View model →</a></div></div>`}
   else if(rl){const rit=rl.type==='reit';
