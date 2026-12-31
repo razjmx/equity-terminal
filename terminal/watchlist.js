@@ -25,8 +25,9 @@ window.WATCH = (() => {
   }
   const CSS = `.wl-c{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}.wl-c select,.wl-c input[type=text],.wl-i input[type=text],.wl-i textarea{padding:8px 10px;border:1px solid var(--b);border-radius:9px;background:var(--p);color:var(--t);font-size:13px;max-width:100%;font-family:inherit}
 .wl-add{position:relative;flex:1 1 230px;max-width:340px}.wl-add input{width:100%;box-sizing:border-box}.wl-c .btn,.wl-i .btn{padding:7px 12px;font-size:13px;cursor:pointer}.wl-i{border-top:1px solid var(--b);margin-top:14px;padding-top:12px}.wl-i textarea{width:100%;box-sizing:border-box;min-height:84px;margin:8px 0}
-.wl-i label{font-size:13px;margin-right:14px;display:inline-block;padding:3px 0}.wl-t th.s{cursor:pointer}.wl-t th.num{text-align:right}.wl-t th,.wl-t td{padding-left:8px;padding-right:8px}.wl-t td.ind{text-align:left;color:var(--m);font-size:12px;max-width:140px;overflow:hidden;text-overflow:ellipsis}.wl-t td:first-child .k{max-width:170px}.wl-t tr.sec td{background:var(--bg);font-weight:700}.wl-x{border:0;background:none;color:var(--m);font-size:17px;line-height:1;cursor:pointer;padding:4px 8px}.wl-x:hover{color:var(--r)}
-.wl-n{display:inline-flex;align-items:center;border:1px solid var(--b);border-radius:9px;padding:2px 2px 2px 10px;margin:4px 6px 0 0;font-size:13px}`;
+.wl-i label{font-size:13px;margin-right:14px;display:inline-block;padding:3px 0}.wl-t th.s{cursor:pointer}.wl-t th.num{text-align:right}table.peer.wl-t th,table.peer.wl-t td{padding-left:8px;padding-right:8px}.wl-t td.ind{text-align:left;color:var(--m);font-size:12px;max-width:140px;overflow:hidden;text-overflow:ellipsis}.wl-t td:first-child .k{max-width:170px}.wl-t tr.sec{cursor:pointer;user-select:none}.wl-t tr.sec td{background:var(--bg);font-weight:700}.wl-t tr.sec:hover td{background:var(--brand2)}.wl-t tr.sec:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}.wl-ar{display:inline-block;width:18px;color:var(--m)}.wl-ct{font-weight:400;font-size:12px;color:var(--m);margin-left:8px}.wl-x{border:0;background:none;color:var(--m);font-size:17px;line-height:1;cursor:pointer;padding:4px 8px}.wl-x:hover{color:var(--r)}
+.wl-n{display:inline-flex;align-items:center;border:1px solid var(--b);border-radius:9px;padding:2px 2px 2px 10px;margin:4px 6px 0 0;font-size:13px}
+@media(min-width:861px) and (max-width:1450px){table.peer.wl-t th,table.peer.wl-t td{padding-left:5px;padding-right:5px;font-size:12.5px}table.peer.wl-t th{white-space:normal;vertical-align:bottom;font-size:11px}table.peer.wl-t td.ind{max-width:92px}table.peer.wl-t td:first-child .k{max-width:135px}table.peer.wl-t .wl-x{padding:4px}}`;
   async function page(view, h) {
     const { get, esc, T, D, lsGet, lsSet } = h, here = () => /^#\/watchlist/.test(location.hash), at = x => esc(x).replace(/"/g, '&quot;');
     if (!document.getElementById('wl-css')) { const s = document.createElement('style'); s.id = 'wl-css'; s.textContent = CSS; document.head.appendChild(s) }
@@ -39,6 +40,7 @@ window.WATCH = (() => {
     const load = () => { const w = lsGet('watch'); return w && Array.isArray(w.lists) ? w.lists.filter(l => l && l.id && Array.isArray(l.i)) : [] };
     const save = L => { lsSet('watch', { lists: L }); };
     const curId = () => { const L = load(), c = lsGet('watch_cur'); return L.some(l => l.id === c) ? c : (L[0] || {}).id };
+    const shutOf = id => { const o = lsGet('watch_shut') || {}; return new Set(Array.isArray(o[id]) ? o[id] : []) }, shutSet = (id, S1) => { const o = lsGet('watch_shut') || {}, ids = new Set(load().map(l => l.id)); Object.keys(o).forEach(k => { if (!ids.has(k)) delete o[k] }); o[id] = [...S1]; lsSet('watch_shut', o) };
     const change = f => { const L = load(), l = L.find(x => x.id === curId()); if (l) { f(l, L); save(L) } draw() };
     const row = (s, raw) => {
       const x = ps[s] || {}, o = of[s] || {}, r = (rs[s] || {}).v || [], b = RS && RS.base === 100 ? 100 : 0, lv = live && live.s && live.s[s], e = ((ev[s] || {}).e || []).filter(d => d >= today).sort()[0] || null;
@@ -51,7 +53,7 @@ window.WATCH = (() => {
 
     function draw() {
       const L = load(), id = curId(), l = L.find(x => x.id === id), items = l ? l.i : [];
-      const rows = [], miss = [], seen = new Set(); let sec = '';
+      const shut = shutOf(id), rows = [], miss = [], seen = new Set(); let sec = '';
       items.forEach(w => { if (w.startsWith('###')) { sec = w.slice(3); rows.push({ head: sec }); return } const s = find(w); if (!s) miss.push(w); else if (!seen.has(s)) { seen.add(s); rows.push(row(s, w)) } });
       const R = rows.filter(r => !r.head), up = R.filter(r => r.chg > 0).length, dn = R.filter(r => r.chg < 0).length, unk = R.filter(r => r.chg == null).length;
       const asof = live && live.t && R.some(r => ps[r.s]._o && ps[r.s].px === (live.s[r.s] || [])[0]) ? 'Live prices, ' + new Date(live.t).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST' : OF && OF.last_date ? 'Closing prices of ' + day(OF.last_date) : '';
@@ -59,8 +61,8 @@ window.WATCH = (() => {
         <div class="wl-c">${L.length ? `<select id="wl-s" aria-label="List">${L.map(x => `<option value="${at(x.id)}"${x.id === id ? ' selected' : ''}>${esc(x.n)}</option>`).join('')}</select><div class="wl-add"><input type="text" id="wl-a" placeholder="Add a stock by name or symbol" autocomplete="off"><div class="sgl" id="wl-g" hidden></div></div>` : ''}
           <button class="btn" id="wl-im">Load a list</button>${l ? '<button class="btn" id="wl-rn">Rename</button><button class="btn" id="wl-dl">Delete list</button>' : ''}</div>
         <div id="wl-ib"></div></div>
-        ${l ? `<div class="card"><p class="mut" style="margin:0 0 10px;font-size:13px"><b style="color:var(--t)">${R.length} stock${R.length === 1 ? '' : 's'}</b>${R.length ? ` · <span class="pos">${up} up</span>, <span class="neg">${dn} down</span> on the day` : ''}${asof ? ' · ' + asof : ''}${S.sort[0] ? ' · <a class="link" href="#" id="wl-or">Back to list order</a>' : ''}</p>
-          ${rows.length ? `<div class="scroll"><table class="peer wl-t"><thead><tr>${COL.map(([k, t, left]) => `<th class="s${left ? '' : ' num'}" data-k="${k}">${t}${S.sort[0] === k ? (S.sort[1] < 0 ? ' ▼' : ' ▲') : ''}</th>`).join('')}<th></th></tr></thead><tbody>${body(rows)}</tbody></table></div>` : '<p style="margin:0">This list is empty. Add a stock above, or load a list.</p>'}
+        ${l ? `<div class="card"><p class="mut" style="margin:0 0 10px;font-size:13px"><b style="color:var(--t)">${R.length} stock${R.length === 1 ? '' : 's'}</b>${R.length ? ` · <span class="pos">${up} up</span>, <span class="neg">${dn} down</span> on the day` : ''}${asof ? ' · ' + asof : ''}${S.sort[0] ? ' · <a class="link" href="#" id="wl-or">Back to list order</a>' : rows.some(r => r.head != null) ? ` · <a class="link" href="#" id="wl-all">${heads(rows).every(h => shut.has(h)) ? 'Open all sections' : 'Close all sections'}</a>` : ''}</p>
+          ${rows.length ? `<div class="scroll"><table class="peer wl-t"><thead><tr>${COL.map(([k, t, left]) => `<th class="s${left ? '' : ' num'}" data-k="${k}">${t}${S.sort[0] === k ? (S.sort[1] < 0 ? ' ▼' : ' ▲') : ''}</th>`).join('')}<th></th></tr></thead><tbody>${body(rows, shut)}</tbody></table></div>` : '<p style="margin:0">This list is empty. Add a stock above, or load a list.</p>'}
           <p class="mut" style="font-size:12px;margin:10px 0 0;line-height:1.6">Strength is the return over 3 months against the Nifty 500. Strength and order flow cover the top 750 stocks. Next results shows only dates already announced or expected. A dash means we have no value.</p></div>` : ''}
         ${miss.length ? `<div class="card"><h3 style="margin-top:0">Not on this site <span class="tag">${miss.length}</span></h3><p class="mut" style="margin:0 0 4px;font-size:13px">We cover shares that trade on NSE. These stay in your list and will appear in the table if we add them.</p>${miss.map(w => `<span class="wl-n">${esc(w)}<button class="wl-x" data-x="${at(w)}" aria-label="Remove ${at(w)}" title="Remove">×</button></span>`).join('')}</div>` : ''}`;
       wire(L, l); if (S.imp || !L.length) importer(l);
@@ -68,8 +70,13 @@ window.WATCH = (() => {
       if (need.length) Promise.all(need.map(async s => { dayOf[s] = null; try { const t = (await get(`data/prices/${s}.csv`)).trim().split('\n').slice(-2).map(x => x.split(',')), a = +t[0][4], b = +t[1][4]; if (a > 0 && b > 0 && (!OF || t[1][0] === OF.last_date)) dayOf[s] = (b / a - 1) * 100 } catch (e) { } })).then(() => { if (here() && root.isConnected && !S.imp && !(root.querySelector('#wl-a') || {}).value) draw() });
     }
     const line = r => `<tr data-s="${at(r.s)}">${COL.map(([k]) => k === 'n' ? `<td><b>${esc(r.s)}</b><div class="k">${esc(r.n)}</div></td>` : k === 'ind' ? `<td class="ind" title="${at(r.ind)}">${esc(r.ind)}</td>` : `<td class="num">${cell(r, k)}</td>`).join('')}<td class="num"><button class="wl-x" data-x="${at(r.raw)}" aria-label="Remove ${at(r.s)}" title="Remove from this list">×</button></td></tr>`;
-    function body(rows) {
-      const [k, d] = S.sort; if (!k) return rows.map(r => r.head != null ? `<tr class="sec"><td colspan="${COL.length + 1}">${esc(r.head)}</td></tr>` : line(r)).join('');
+    const heads = rows => rows.filter(r => r.head != null).map(r => r.head);
+    function body(rows, shut) {
+      const [k, d] = S.sort;
+      if (!k) { let hide = false; return rows.map((r, i) => {
+        if (r.head == null) return hide ? '' : line(r);
+        hide = shut.has(r.head); let n = 0, u = 0, w = 0; for (let j = i + 1; j < rows.length && rows[j].head == null; j++) { n++; if (rows[j].chg > 0) u++; if (rows[j].chg < 0) w++ }
+        return `<tr class="sec" data-h="${at(r.head)}" tabindex="0" role="button" aria-expanded="${!hide}"><td colspan="${COL.length + 1}"><span class="wl-ar">${hide ? '▸' : '▾'}</span>${esc(r.head)} <span class="wl-ct">${n} stock${n === 1 ? '' : 's'}${n ? ` · <span class="pos">${u} up</span>, <span class="neg">${w} down</span>` : ''}</span></td></tr>` }).join('') }
       const v = r => k === 'n' ? r.s : r[k] === '' ? null : r[k];
       return rows.filter(r => r.head == null).sort((x, y) => { const a = v(x), b = v(y); return a == null ? (b == null ? 0 : 1) : b == null ? -1 : (typeof a === 'string' ? a.localeCompare(b) : a - b) * d }).map(line).join('');
     }
@@ -79,13 +86,16 @@ window.WATCH = (() => {
       on('#wl-im', () => { S.imp = !S.imp; draw() });
       on('#wl-rn', () => { const n = (prompt('Name of the list:', l.n) || '').trim().slice(0, 60); if (n) change(x => x.n = n) });
       on('#wl-dl', () => { if (confirm(`Delete the list "${l.n}"? This cannot be undone.`)) { save(load().filter(x => x.id !== l.id)); draw() } });
+      const flip = h => { const id = curId(), x = shutOf(id); x.has(h) ? x.delete(h) : x.add(h); shutSet(id, x); const sc = root.querySelector('.scroll'), y = sc ? sc.scrollTop : 0; draw(); const s2 = root.querySelector('.scroll'); if (s2) s2.scrollTop = y; const t = [...root.querySelectorAll('tr.sec')].find(t => t.dataset.h === h); if (t) t.focus({ preventScroll: true }) };
+      root.querySelectorAll('tr.sec').forEach(t => { t.onclick = () => flip(t.dataset.h); t.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(t.dataset.h) } } });
+      on('#wl-all', e => { e.preventDefault(); const id = curId(), H = l.i.filter(i => i.startsWith('###')).map(i => i.slice(3)), x = shutOf(id); shutSet(id, new Set(H.every(h => x.has(h)) ? [] : H)); draw() });
       on('#wl-or', e => { e.preventDefault(); S.sort = ['', 1]; draw() });
       root.querySelectorAll('th.s').forEach(t => t.onclick = () => { const k = t.dataset.k; S.sort = S.sort[0] === k ? [k, -S.sort[1]] : [k, ['n', 'ind', 'pe', 'ev'].includes(k) ? 1 : -1]; draw() });
       root.querySelectorAll('.wl-x').forEach(b => b.onclick = e => { e.stopPropagation(); const w = b.dataset.x, s = find(w); change(x => x.i = x.i.filter(i => i !== w && !(s && !i.startsWith('###') && find(i) === s))) });
       root.querySelectorAll('tr[data-s]').forEach(t => t.onclick = () => location.hash = '#/stock/' + encodeURIComponent(t.dataset.s));
       const a = $('#wl-a'), g = $('#wl-g'); if (!a) return; let it = [], c = 0;
       const paint = () => { g.innerHTML = it.map((u, i) => `<div class="sgi${i === c ? ' on' : ''}" data-a="${at(u.symbol)}"><b>${esc(u.symbol)}</b><span>${esc(u.company)}</span></div>`).join(''); g.hidden = !it.length };
-      const add = s => { change(x => { if (!x.i.some(i => !i.startsWith('###') && find(i) === s)) x.i.push(s) }); const n = root.querySelector('#wl-a'); if (n) n.focus() };
+      const add = s => { { const H = l.i.filter(i => i.startsWith('###')), id = curId(), x = shutOf(id); if (H.length && x.delete(H[H.length - 1].slice(3))) shutSet(id, x) } change(x => { if (!x.i.some(i => !i.startsWith('###') && find(i) === s)) x.i.push(s) }); const n = root.querySelector('#wl-a'); if (n) n.focus() };
       a.oninput = () => { const q = a.value.trim().toUpperCase(), sc = u => { const s = u.symbol.toUpperCase(), n = (u.company || '').toUpperCase(); return s === q ? 0 : s.startsWith(q) ? 1 : n.startsWith(q) ? 2 : s.includes(q) ? 3 : n.includes(q) ? 4 : 9 }; it = q ? D.uni.map(u => [sc(u), u]).filter(x => x[0] < 9).sort((x, y) => x[0] - y[0] || x[1].symbol.localeCompare(y[1].symbol)).slice(0, 7).map(x => x[1]) : []; c = 0; paint() };
       a.onkeydown = e => { if (e.key === 'ArrowDown') { c = Math.min(it.length - 1, c + 1); paint(); e.preventDefault() } else if (e.key === 'ArrowUp') { c = Math.max(0, c - 1); paint(); e.preventDefault() } else if (e.key === 'Enter' && it[c]) add(it[c].symbol); else if (e.key === 'Escape') g.hidden = true };
       a.onblur = () => setTimeout(() => g.hidden = true, 200);
