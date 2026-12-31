@@ -859,7 +859,7 @@ async function overlapPage(codes){
 // Watchlist (Stocks menu). The page lives in watchlist.js
 async function watchPage(){
   if(!window.WATCH){
-    try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/watchlist.js?v=2';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+    try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/watchlist.js?v=3';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
     catch(e){view.innerHTML='<div class="card"><p>The Watchlist file (watchlist.js) is not uploaded yet.</p></div>';return}
     if(!/^#\/watchlist/.test(location.hash))return;
   }
