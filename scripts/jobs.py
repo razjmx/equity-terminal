@@ -13,7 +13,7 @@ PRICES = [("fetch_prices", 60, {"MODE": "update"}), ("sync_prices", 10), ("compu
           ("fetch_indices", 10), ("compute_market_health", 15), ("compute_peers", 10), ("compute_index_members", 10), ("stamp", 1)]
 NEWS = [("fetch_news", 30)]
 GLOBAL = [("fetch_global", 20)]
-MARKET = [("fetch_market_extra", 20), ("fetch_fii_deriv", 15), ("fetch_ipo_detail", 15), ("fetch_groww_ipo", 15)]
+MARKET = [("fetch_market_extra", 20), ("fetch_fii_deriv", 15), ("fetch_ipo_detail", 15), ("fetch_groww_ipo", 15), ("fetch_ipo_year", 20)]
 JOBS = {
     "evening": [("prices", PRICES), ("rs", [("compute_rs", 10), ("compute_rs_series", 10)]), SAVE,
                 ("orderflow", [("fetch_orderflow", 45), ("fetch_delivery_history", 30), ("fetch_orderflow_tf", 30), ("fetch_nse_bhav", 15)]),
