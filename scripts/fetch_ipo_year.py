@@ -78,19 +78,32 @@ def bhav(S, ex, day):
     return out
 
 
-def pick(r, L):
-    """the share of this IPO in the file of its listing day. The first day's 'previous close' is the issue price, so that and the close confirm the name"""
-    if r.get("s"):
+def before(S, ex, day):
+    """symbols that already traded on the last trading day before this one"""
+    d0 = dt.date.fromisoformat(day)
+    for i in range(1, 8):
+        d = d0 - dt.timedelta(days=i)
+        if d.weekday() > 4: continue
+        L = bhav(S, ex, d.isoformat())
+        if L: return {x["s"] for x in L}
+    return None
+
+
+def find(S, r):
+    """the share of this IPO in the files of its listing day. First by name on both exchanges, confirmed by the issue price (= 'previous close' of the first day) or by the close.
+    Then shares with another trading name (Oravel Stays = PRISMOYO), but only if they did not trade the day before: otherwise an old share at the same price could be taken"""
+    F2 = {ex: bhav(S, ex, r["lt"]) for ex in ("NSE", "BSE")}; best = []
+    for i, (ex, L) in enumerate(F2.items()):
         for x in L:
-            if x["s"] == r["s"]: return x
-    best, bs = None, 0
-    for x in L:
-        q = max(same(x["n"], r["n"]), .9 if len(x["s"]) >= 4 and nm(r["n"]).startswith(x["s"].lower()) else 0)
-        ip = bool(x["p"] and r["ip"] and abs(x["p"] / r["ip"] - 1) < .002); cl = bool(r.get("cl") and abs(x["c"] / r["cl"] - 1) < .012)
-        if not (ip or cl): continue
-        v = q + (.35 if ip else 0) + (.5 if cl else 0)
-        if (q >= .8 or (ip and cl and q >= .3)) and v > bs: best, bs = x, v
-    return best
+            q = 1 if r.get("s") and x["s"] == r["s"] else max(same(x["n"], r["n"]), .9 if len(x["s"]) >= 4 and nm(r["n"]).startswith(x["s"].lower()) else 0)
+            ip = bool(x["p"] and r["ip"] and abs(x["p"] / r["ip"] - 1) < .002); cl = bool(r.get("cl") and abs(x["c"] / r["cl"] - 1) < .012)
+            best.append((q, ip, cl, -i, x))
+    a = [b for b in best if b[0] >= .8 and (b[1] or b[2] or (r.get("s") and b[4]["s"] == r["s"]))]
+    if not a: a = [b for b in best if b[0] >= .9 or (b[1] and b[2])]; a = [b for b in a if b[4]["s"] not in (before(S, b[4]["ex"], r["lt"]) or {b[4]["s"]})]
+    if not a: return None
+    b = max(a, key=lambda b: (b[0] + .35 * b[1] + .5 * b[2], b[3]))
+    if b[0] < .8: print(f"other trading name: {r['n']} = {b[4]['s']} ({b[4]['n']}, {b[4]['ex']})")
+    return b[4]
 
 
 def add_new(d):
@@ -134,10 +147,7 @@ def main():
     n = add_new(d); S = session(); miss = []
     for r in sorted(d["rows"], key=lambda r: r["lt"]):
         if r.get("os") in ("NSE", "BSE"): continue
-        x = None
-        for ex in ("NSE", "BSE"):
-            x = pick(r, bhav(S, ex, r["lt"]))
-            if x: break
+        x = find(S, r)
         if x:
             if r.get("cl") and abs(x["c"] / r["cl"] - 1) > .03: print(f"close differs: {r['n']} {r['lt']} we have {r['cl']}, {x['ex']} {x['c']} (previous close {x['p']}, issue price {r['ip']})")
             r.update(op=x["o"], cl=x["c"], os=x["ex"], ex=x["ex"], isin=x["isin"], s=x["s"])
