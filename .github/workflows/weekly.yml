@@ -25,7 +25,8 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements.txt
+          cache-dependency-path: scripts/requirements.txt
+      - run: pip install -r scripts/requirements.txt
       - run: python scripts/jobs.py weekly-stocks "${{ inputs.only }}"
   holders:
     needs: stocks
@@ -43,7 +44,8 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements.txt
+          cache-dependency-path: scripts/requirements.txt
+      - run: pip install -r scripts/requirements.txt
       - run: python scripts/jobs.py weekly-holders "${{ inputs.only }}"
   annual:
     needs: holders
@@ -61,7 +63,8 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements.txt
+          cache-dependency-path: scripts/requirements.txt
+      - run: pip install -r scripts/requirements.txt
       - run: python scripts/jobs.py weekly-annual "${{ inputs.only }}"
   funds:
     runs-on: ubuntu-latest
@@ -75,5 +78,6 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements.txt
+          cache-dependency-path: scripts/requirements.txt
+      - run: pip install -r scripts/requirements.txt
       - run: python scripts/jobs.py weekly-funds "${{ inputs.only }}"

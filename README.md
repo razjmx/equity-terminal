@@ -12,7 +12,7 @@ A research platform for Indian stocks, mutual funds and ETFs. See the market at 
 - **Valuation:** several models side by side, with bear, base and bull cases and inputs you can change
 - **Screener and relative strength:** find stocks by quality, growth, value and momentum
 - **Order flow:** delivery percentage and buying or selling pressure
-- **Market data:** FII / DII activity, IPOs, bulk and block deals, and insider trades
+- **Market data:** FII / DII activity, IPOs, and bulk and block deals
 
 ### Mutual funds and ETFs
 - **Fund research:** returns, risk, costs, holdings and fund managers for about 1,800 direct plans

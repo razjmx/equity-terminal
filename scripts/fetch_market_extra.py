@@ -153,8 +153,11 @@ def insider():
         rows = (j or {}).get("data") if isinstance(j, dict) else j
         print(f"insider {days} days: {len(rows or [])} rows", flush=True)
         if rows: break
+    if not rows:                                       # say what NSE answered, so that the address can be corrected
+        try: r = S.get("https://www.nseindia.com/api/corporates-pit?index=equities", timeout=40); why = f"HTTP {r.status_code} {r.text[:160]!r}"; rows = (r.json() or {}).get("data") if r.status_code == 200 else None
+        except Exception as e: why = repr(e)[:160]
     S.headers["Referer"] = "https://www.nseindia.com/"
-    if not rows: raise RuntimeError("no rows")
+    if not rows: raise RuntimeError("no rows: " + why)
     rows = rows[:3000]
     print("insider fields:", sorted(rows[0].keys()), flush=True)
     save("insider.json", {"at": NOW, "rows": rows})

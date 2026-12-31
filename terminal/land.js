@@ -2,14 +2,14 @@
 (function () {
   const A = window.TL_AUTH;
   if (!A || !A.gate) return;
-  const shot = (f, alt, lazy) => '<figure class="ld-shot"><div class="ld-bar"><i></i><i></i><i></i></div><img src="land/' + f + '.jpg" alt="' + alt + '" width="1600" height="' + (f === 'market' ? 854 : 979) + '"' + (lazy ? ' loading="lazy"' : '') + '></figure>';
+  const shot = (f, alt, lazy) => '<figure class="ld-shot"><div class="ld-bar"><i></i><i></i><i></i></div><img src="terminal/img/' + f + '.jpg" alt="' + alt + '" width="1600" height="' + (f === 'market' ? 854 : 979) + '"' + (lazy ? ' loading="lazy"' : '') + '></figure>';
   const row = (id, flip, ttl, sub, items, img, alt) => '<section class="ld-row' + (flip ? ' flip' : '') + '" id="' + id + '"><div class="ld-wrap"><div class="ld-rt"><h3>' + ttl + '</h3><p>' + sub + '</p><ul>' + items.map(x => '<li>' + x + '</li>').join('') + '</ul></div><div class="ld-ri">' + shot(img, alt, true) + '</div></div></section>';
   const edge = (n, t, p) => '<article class="ld-e"><span>' + n + '</span><h3>' + t + '</h3><p>' + p + '</p></article>';
   const faq = (q, a) => '<details><summary>' + q + '</summary><p>' + a + '</p></details>';
   const el = document.createElement('div');
   el.id = 'land';
   el.innerHTML =
-    '<header class="ld-nav"><a class="ld-brand" data-go="ld-top" href="#"><img src="favicon-192.png" width="26" height="26" alt=""><span>Analyst Cave</span></a>' +
+    '<header class="ld-nav"><a class="ld-brand" data-go="ld-top" href="#"><img src="terminal/img/favicon-192.png" width="26" height="26" alt=""><span>Analyst Cave</span></a>' +
     '<nav><a data-go="ld-edge" href="#">Our approach</a><a data-go="ld-val" href="#">Product</a><a data-go="ld-cover" href="#">Coverage</a><a data-go="ld-faq" href="#">FAQ</a></nav>' +
     '<div class="ld-acts"><button class="ld-pri" data-auth="up">Sign in / Sign up</button></div></header>' +
     '<section class="ld-hero" id="ld-top"><div class="ld-wrap ld-hg"><div class="ld-ht"><p class="ld-eye">Indian stocks · Mutual funds</p>' +

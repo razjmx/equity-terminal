@@ -26,7 +26,8 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements.txt
+          cache-dependency-path: scripts/requirements.txt
+      - run: pip install -r scripts/requirements.txt
       - run: python scripts/jobs.py evening "${{ inputs.only }}"
   results:
     needs: evening
@@ -41,5 +42,6 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements.txt
+          cache-dependency-path: scripts/requirements.txt
+      - run: pip install -r scripts/requirements.txt
       - run: python scripts/jobs.py results "${{ inputs.only }}"

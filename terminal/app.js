@@ -817,7 +817,7 @@ async function sbApi(table,method,qs,body,prefer){
 // Our own company research (PE Valuation, Research Notes): private Supabase table company_research. The pages live in research.js
 let RSJS=null;
 function loadResearch(){
-  if(!RSJS)RSJS=(window.RESEARCH?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='research.js?v=4';s.onload=ok;s.onerror=()=>{RSJS=null;no(new Error('research.js missing'))};document.head.appendChild(s)})).then(()=>{RESEARCH.init({get,esc,T,readBook:window.RV.readBook,api:(m,q,b,p)=>sbApi('company_research',m,q,b,p)});return RESEARCH});
+  if(!RSJS)RSJS=(window.RESEARCH?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/research.js?v=4';s.onload=ok;s.onerror=()=>{RSJS=null;no(new Error('research.js missing'))};document.head.appendChild(s)})).then(()=>{RESEARCH.init({get,esc,T,readBook:window.RV.readBook,api:(m,q,b,p)=>sbApi('company_research',m,q,b,p)});return RESEARCH});
   return RSJS;
 }
 async function researchOf(s){   // the saved research of one stock, or null; never holds the page up for long
@@ -835,12 +835,12 @@ async function notesTab(s,met){
   if(b.isConnected)return RESEARCH.notes(b,s,met);
 }
 function loadAifScript(){
-  return window.AIF?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='aif.js?v=5';s.onload=ok;s.onerror=()=>no(new Error('aif.js missing'));document.head.appendChild(s)});
+  return window.AIF?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/aif.js?v=5';s.onload=ok;s.onerror=()=>no(new Error('aif.js missing'));document.head.appendChild(s)});
 }
 // Monthly Comps (MF menu): month-end comparison tables in the layout of the team's workbook. The page lives in comps.js
 async function compsPage(sheet,month){
   if(!window.COMPS){
-    try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='comps.js?v=8';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+    try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/comps.js?v=8';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
     catch(e){view.innerHTML='<div class="card"><p>The Monthly Comps file (comps.js) is not uploaded yet.</p></div>';return}
     if(!/^#\/comps/.test(location.hash))return;
   }
@@ -849,7 +849,7 @@ async function compsPage(sheet,month){
 // Portfolio Overlap (MF menu). The page lives in overlap.js
 async function overlapPage(codes){
   if(!window.OVERLAP){
-    try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='overlap.js?v=2';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+    try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/overlap.js?v=2';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
     catch(e){view.innerHTML='<div class="card"><p>The Portfolio Overlap file (overlap.js) is not uploaded yet.</p></div>';return}
     if(!/^#\/overlap/.test(location.hash))return;
   }
@@ -858,7 +858,7 @@ async function overlapPage(codes){
 // Fund Buys & Sells (MF menu). The page lives in moves.js
 async function movesPage(kind,id){
   if(!window.MOVES){
-    try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='moves.js?v=1';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+    try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/moves.js?v=1';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
     catch(e){view.innerHTML='<div class="card"><p>The Fund Buys and Sells file (moves.js) is not uploaded yet.</p></div>';return}
     if(!/^#\/moves/.test(location.hash))return;
   }
@@ -867,7 +867,7 @@ async function movesPage(kind,id){
 // Fund Flows (MF menu) and the Size & flows tab of a fund. Both live in flows.js
 async function loadFlows(){
   if(window.FLOWS)return true;
-  try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='flows.js?v=1';s.onload=ok;s.onerror=no;document.head.appendChild(s)});return !!window.FLOWS}catch(e){return false}
+  try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/flows.js?v=1';s.onload=ok;s.onerror=no;document.head.appendChild(s)});return !!window.FLOWS}catch(e){return false}
 }
 async function flowsPage(){
   if(!await loadFlows()){view.innerHTML='<div class="card"><p>The Fund Flows file (flows.js) is not uploaded yet.</p></div>';return}
@@ -877,7 +877,7 @@ async function flowsPage(){
 // X-Ray (MF menu): a set of funds as one portfolio. The page lives in xray.js and uses the overlap code of overlap.js
 async function xrayPage(codes){
   const load=f=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=f;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-  try{if(!window.OVERLAP)await load('overlap.js?v=2');if(!window.XRAY)await load('xray.js?v=1')}
+  try{if(!window.OVERLAP)await load('terminal/overlap.js?v=2');if(!window.XRAY)await load('terminal/xray.js?v=1')}
   catch(e){view.innerHTML='<div class="card"><p>The X-Ray files (xray.js, overlap.js) are not uploaded yet.</p></div>';return}
   if(!/^#\/xray/.test(location.hash))return;
   return XRAY.page(view,{get,esc,T},codes);
