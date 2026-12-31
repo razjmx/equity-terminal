@@ -146,8 +146,8 @@ notify pgrst, 'reload schema';`;
     let by = ''; try { by = JSON.parse(localStorage.getItem('tl_session')).user.email || ''; } catch (e) { }
     let old = null; try { old = await one(d.symbol, true); } catch (e) { }
     const data = old && old.data ? Object.assign({}, old.data) : {};
-    if (d.kind === 'concall') { if (!old) throw new Error('Upload the company analysis file of ' + d.symbol + ' first.'); data.concall = d.sheets; }
-    else Object.assign(data, { v: 1, about: d.about, upto: d.upto, prepared: d.prepared, pe: d.pe, sheets: d.sheets });
+    if (d.kind === 'concall') { if (!old) throw new Error('Upload the company analysis file of ' + d.symbol + ' first.'); data.concall = d.sheets; data.concallOrder = Object.keys(d.sheets); }
+    else Object.assign(data, { v: 1, about: d.about, upto: d.upto, prepared: d.prepared, pe: d.pe, sheets: d.sheets, order: Object.keys(d.sheets) });
     const row = { symbol: d.symbol, name: d.kind === 'concall' ? old.name : d.name, data, updated_at: new Date().toISOString(), updated_by: by }, put = b => X.api('POST', '?on_conflict=symbol', b, 'resolution=merge-duplicates,return=minimal');
     if (d.kind === 'concall') await put(row);                               // the DCF columns are left as they are
     else {
@@ -279,7 +279,9 @@ notify pgrst, 'reload schema';`;
     let r = null, L = [], err = ''; try { L = await list(); r = await one(s); } catch (e) { err = e.message; }
     if (err) { box.innerHTML = problem(err); wire(box); return; }
     if (!r) { box.innerHTML = `<div class="card"><h3>Not covered yet</h3><p class="mut">There is no research file for ${esc(s)}.</p>${L.length ? `<p>Covered: ${L.map(x => `<a class="link" href="#/stock/${esc(x.symbol)}/notes">${esc(x.name || x.symbol)}</a>`).join(' · ')}</p>` : ''}<p><a class="link" href="#/researchnotes">Add research files</a></p></div>`; return; }
-    const d = r.data, S = d.sheets, tabs = Object.keys(S).filter(k => k !== 'PE Cross-check').map(k => ['a:' + k, SHORT[k] || k, S[k]]).concat(d.concall ? Object.keys(d.concall).map(k => ['c:' + k, 'Calls: ' + (SHORT[k] || k), d.concall[k]]) : []);
+    // the private table does not keep the order of the tabs: Summary and our DCF first, then as in the Excel files
+    const ORDER = ['Summary', 'DCF', 'Company', 'Industry', 'Peers', 'Concall Summary', 'Management and Governance', 'Risks and Watchlist', 'EPS Test', 'Quality Checks', 'Orders and Mix', 'Orders and Delivery', 'Capex and Deals', 'Long History and Returns', 'Shareholding'], at = k => { const i = (r.data.order || []).indexOf(k), j = ORDER.indexOf(k); return j >= 0 ? j : 50 + Math.max(i, 0); };
+    const d = r.data, S = d.sheets, byOrder = (o, list) => Object.keys(o).sort((a, b) => list ? list.indexOf(a) - list.indexOf(b) : at(a) - at(b)), tabs = byOrder(S).filter(k => k !== 'PE Cross-check').map(k => ['a:' + k, SHORT[k] || k, S[k]]).concat(d.concall ? byOrder(d.concall, d.concallOrder || Object.keys(d.concall)).map(k => ['c:' + k, 'Calls: ' + (SHORT[k] || k), d.concall[k]]) : []);
     const src = tabs.findIndex(x => x[0] === 'a:Sources and Limits'); if (src >= 0) tabs.push(tabs.splice(src, 1)[0]);
     if (!tabs.some(x => x[0] === ST.note.k)) ST.note.k = tabs[0][0];
     const cur = tabs.find(x => x[0] === ST.note.k), b = blocks(cur[2]);

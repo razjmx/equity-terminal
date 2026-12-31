@@ -1363,3 +1363,6 @@ table.rsn td{vertical-align:top}table.rsn tr.sub td{color:var(--m);font-size:12p
 .sc .mut{text-align:left}
 table.peer.rsx td{text-align:left}table.peer.rsx td.num,table.peer.rsx th.num{text-align:right}table.peer.rsx td.num{width:auto}
 table.peer.rsc th,table.peer.rsc td{padding:8px 6px}table.peer.rsc td.num{padding-left:6px}table.peer.rsc .ed-reset{margin-left:0}table.peer.rsc td:first-child,table.peer.rsc th:first-child{position:sticky;left:0;z-index:1;background-color:var(--p);background-clip:padding-box;min-width:110px}table.peer.rsc tr:nth-child(even) td:first-child{background:linear-gradient(var(--zb),var(--zb)) padding-box,var(--p) padding-box}@media(max-width:900px){table.peer.rsc{min-width:960px}}table.peer.rsw{min-width:560px}
+/* statement tables: row lines run under the fixed first column too, and all years with TTM fit a laptop screen */
+table.stmt td.l,table.stmt th.l,table.sm td.l,table.sm th.l,table.peer.mfu td:first-child,table.peer.mfu th:first-child{background-clip:padding-box!important}
+@media(min-width:861px) and (max-width:1500px){.stbox table.stmt th,.stbox table.stmt td{padding:8px 8px;min-width:78px}.stbox table.stmt th.l,.stbox table.stmt td.l{min-width:180px;width:230px;max-width:230px;padding-left:14px}}

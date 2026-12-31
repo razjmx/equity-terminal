@@ -20,6 +20,7 @@ function packPath(p){
   m=/^data\/([a-z_]+)\/([A-Z0-9][^/]*)\.json$/.exec(p);if(!m||!PACKDIR[m[1]])return null;
   return [`data/${PACKDIR[m[1]]}/${m[1].startsWith('nsefin')?m[2].replace(/_/g,'&'):m[2]}.json`,m[1]];
 }
+const dayMon=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
 const inflight={};
 async function get(path,type){
   const pk=cache[path]===undefined?packPath(path):null;
@@ -703,8 +704,8 @@ async function boot(){
     let OFt=null,mhd=null;try{OFt=await get('data/orderflow.json','json')}catch(e){}try{mhd=await get('data/market_health.json','json')}catch(e){}
     const ofm={};((OFt&&OFt.stocks)||[]).forEach(x=>{if(T.num(x.chg)!=null)ofm[x.s]=x});
     const rs=Object.values(D.rsk).filter(r=>ofm[r.symbol]).sort((a,b)=>(T.num(b.traded_cr)||0)-(T.num(a.traded_cr)||0)).slice(0,30);
-    const ixs=((mhd&&mhd.indices)||[]).filter(x=>x.real).map(x=>{const y=x.y.filter(v=>v!=null),l=y[y.length-1],p=y[y.length-2];return [x.name,{price:l,ret:p?(l/p-1)*100:null}]});
-    const items=ixs.map(([n,o])=>`<a class="ti" href="${ixHref(n)}"><b>${esc(n)}</b> ${T.fmt(o.price,0)} <em class="${cls(o.ret)}">${T.pct(o.ret,2)}</em></a>`).join('');
+    const ixs=((mhd&&mhd.indices)||[]).filter(x=>x.real).map(x=>{const y=x.y.filter(v=>v!=null),l=y[y.length-1],p=y[y.length-2];return [x.name,{price:l,ret:p&&!x.to?(l/p-1)*100:null,to:x.to}]});
+    const items=ixs.map(([n,o])=>`<a class="ti" href="${ixHref(n)}"><b>${esc(n)}</b> ${T.fmt(o.price,0)} ${o.to?`<em class="mut" title="The latest day has not arrived yet">${dayMon(o.to)}</em>`:`<em class="${cls(o.ret)}">${T.pct(o.ret,2)}</em>`}</a>`).join('');
     const items2=items+rs.map(r=>{const o=ofm[r.symbol];return `<a class="ti" href="#/stock/${esc(r.symbol)}"><b>${esc(r.symbol)}</b> ${T.fmt(T.num(o.px)??T.num(r.price),1)} <em class="${cls(T.num(o.chg))}">${T.pct(T.num(o.chg),2)}</em></a>`}).join('');
     tp.innerHTML=`<div class="tt"><div class="tr">${items2}${items2}</div></div><span class="tl" title="Change from the previous close to the latest close (end-of-day data)">1D</span>`;document.querySelector('.top').after(tp)}catch(e){}
   let _rt;window.addEventListener('hashchange',()=>{clearTimeout(_rt);const h=location.hash;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')===h));const keep=/^#\/tracker/.test(h)&&window.AIF&&window.AIF.alive();const v=document.getElementById('view');if(v&&!keep)v.innerHTML='<div class="card" style="text-align:center;padding:70px 20px"><div class="k">Loading…</div></div>';if(!keep)window.scrollTo(0,0);_rt=setTimeout(route,0)});route();
@@ -816,7 +817,7 @@ async function sbApi(table,method,qs,body,prefer){
 // Our own company research (PE Valuation, Research Notes): private Supabase table company_research. The pages live in research.js
 let RSJS=null;
 function loadResearch(){
-  if(!RSJS)RSJS=(window.RESEARCH?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='research.js?v=3';s.onload=ok;s.onerror=()=>{RSJS=null;no(new Error('research.js missing'))};document.head.appendChild(s)})).then(()=>{RESEARCH.init({get,esc,T,readBook:window.RV.readBook,api:(m,q,b,p)=>sbApi('company_research',m,q,b,p)});return RESEARCH});
+  if(!RSJS)RSJS=(window.RESEARCH?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='research.js?v=4';s.onload=ok;s.onerror=()=>{RSJS=null;no(new Error('research.js missing'))};document.head.appendChild(s)})).then(()=>{RESEARCH.init({get,esc,T,readBook:window.RV.readBook,api:(m,q,b,p)=>sbApi('company_research',m,q,b,p)});return RESEARCH});
   return RSJS;
 }
 async function researchOf(s){   // the saved research of one stock, or null; never holds the page up for long
@@ -2245,6 +2246,8 @@ async function ofStock(s){
       <div class="ofhead"><span class="ofbias ${bcls}">${d.bias.toUpperCase()}</span><span class="ofscore" title="Strength of the signal, 0 to 99">${d.score}</span><span class="bigp" style="font-size:22px">₹${f(d.px)}</span><span class="chg ${cls(d.chg)}">${d.chg>=0?'+':''}${f(d.chg)}%</span>${A?`<span class="mut" style="font-size:12px">over ${OFS.tf.toUpperCase()}</span>`:''}
        ${seg}</div>
       ${(()=>{const q=d.nse;if(!q)return '';const n=q.nse;
+        const au=q.auc,an=au&&Math.abs(au.mv)>=.3?`<div class="ofq warn"><b>The closing auction moved the price ${au.mv>=0?'+':''}${f(au.mv,2)}%</b> after the last 5-minute bar, from ₹${f(au.from,1)} to ₹${f(au.to,1)}, with ${f(au.share,0)}% of the day's volume. The chart, the ${esc(String(d.bias||'').toUpperCase())} reading and the levels are from before the auction.${Math.abs(au.mv)>=1&&((au.mv<0&&d.bias==='bullish')||(au.mv>0&&d.bias==='bearish'))?' <b>The auction went against this reading, so treat it with care.</b>':''}</div>`:'';
+        if(an&&q.status==='ok')return an;
         if(q.status==='ok')return `<div class="ofq ok"><b>✓ Verified with NSE.</b> This session's high, low, close and volume match NSE's official end-of-day figures (our volume is ${f(q.vr*100,0)}% of NSE's).</div>`;
         if(q.status==='vol')return `<div class="ofq warn"><b>~ Prices match NSE, but volume is lower.</b> ${q.why.map(esc).join('; ')}. The price chart, zones and levels are reliable; the volume profile, VWAP and estimated delta are understated for this stock.</div>`;
         if(q.status==='warn')return `<div class="ofq warn"><b>! A price differs from NSE:</b> ${q.why.map(esc).join('; ')}. Treat this stock's chart and levels with care.</div>`;
@@ -3854,7 +3857,7 @@ function renderMarket(anim){
         h+=mcard('ix'+i,ix.name,{href:ix.real?ixHref(ix.name):'',big:T.fmt(l,ix.real?0:1),delta:sgn(ch,2,'%'),dcls:cls(ch)});
         specs.push({id:'ix'+i,x:IN.t,layers:[{y:IN.y,type:'area'}],auto:true,dec:ix.real?0:1,intra:true,base:IN.pc,nfix:75});return}
       const a=W(ix.y),l=last(a),f=first(a),ch=l!=null&&f?(l/f-1)*100:null;
-      h+=mcard('ix'+i,ix.name,{href:ix.real?ixHref(ix.name):'',big:l==null?'–':T.fmt(l,ix.real?0:1),delta:ch==null?'':sgn(ch,MH.range==='1D'?2:1,'%'),dcls:cls(ch)});
+      h+=mcard('ix'+i,ix.name,{href:ix.real?ixHref(ix.name):'',big:l==null?'–':T.fmt(l,ix.real?0:1),delta:ix.to&&MH.range==='1D'?'as of '+dayMon(ix.to):ch==null?'':sgn(ch,MH.range==='1D'?2:1,'%'),dcls:ix.to&&MH.range==='1D'?'mut':cls(ch)});
       specs.push({id:'ix'+i,x:X,layers:[{y:a,type:'area'}],auto:true,dec:ix.real?0:1})});
     // market breadth card: advances and declines, for all stocks or one index (filled in by brdUpdate)
     h+=`<div class="mc" id="brdbox"><div class="mt" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>Market Breadth</span><select id="brdsel" style="padding:5px 8px;border:1px solid var(--edge);border-radius:8px;background:var(--p);color:var(--t);font-size:13px;font-weight:500">${BRD_OPT.map(o=>`<option value="${esc(o[0])}"${BRD.ix===o[0]?' selected':''}>${esc(o[1])}</option>`).join('')}</select></div><div style="padding:14px 0 6px;display:grid;gap:12px;font-size:20px;font-weight:600"><div id="brda" style="color:${C.g}">Advances&nbsp;&nbsp;–</div><div id="brdd" style="color:${C.r}">Declines&nbsp;&nbsp;–</div></div></div>`;

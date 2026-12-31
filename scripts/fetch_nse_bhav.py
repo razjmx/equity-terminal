@@ -113,7 +113,13 @@ def reconcile(hist, log, odir="data/orderflow"):
             if sd and last in sd["d"]:
                 k = sd["d"].index(last)
                 n = {"o": sd["o"][k], "h": sd["h"][k], "l": sd["l"][k], "c": sd["c"][k], "lp": sd["lp"][k], "v": sd["v"][k], "t": sd["t"][k], "dq": sd["dq"][k], "dp": sd["dp"][k]}
+                # F&O stocks end with a closing auction that the 5-minute bars do not hold; there NSE's close is also the last price. Compare without it, and record what it did
+                auc = None; miss = 1 - y["v"] / n["v"] if n["v"] else 0
+                if n["lp"] == n["c"] and miss > .02:
+                    auc = {"from": y["c"], "to": n["c"], "mv": round((n["c"] / y["c"] - 1) * 100, 2), "share": round(miss * 100)}
+                    y = {"h": max(y["h"], n["c"]), "l": min(y["l"], n["c"]), "c": n["c"], "v": n["v"] if y["v"] >= .3 * n["v"] else y["v"]}
                 st, why, dif = verdict(y, n)
+                if auc: dif["vr"] = 1 - miss; info["auc"] = auc
                 dps = [x for x in sd["dp"][:k] if x is not None][-20:]
                 avg = sum(dps) / len(dps) if len(dps) >= 5 else None
                 info.update({"status": st, "why": why, "nse": n, "avgdp": avg,

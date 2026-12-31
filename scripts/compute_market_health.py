@@ -71,7 +71,7 @@ def main():
     cols = list(C.columns)
 
     # index files (anything in data/prices that is not in the universe)
-    extra = {}
+    extra = {}; stale = {}
     known = set(uni["symbol"])
     if os.path.exists(f"{D}/universe_all.csv"):   # stocks outside the top 750 also have price files; they are not indices
         known |= set(pd.read_csv(f"{D}/universe_all.csv")["symbol"].astype(str))
@@ -82,6 +82,7 @@ def main():
                 c, _ = read_one(p)
                 if len(c) > 60:
                     extra[n] = c.reindex(C.index).ffill()
+                    if c.index[-1] < C.index[-1]: stale[n] = c.index[-1].strftime("%Y-%m-%d")      # the source has not sent the latest day
             except Exception as e:
                 errors.append(f"index {n}: {e!r}")
 
@@ -199,7 +200,7 @@ def main():
              "NIFTYMID150": "Nifty Midcap 150", "NIFTYSML250": "Nifty Smallcap 250"}
     ORDER = ["NIFTY50", "SENSEX", "BANKNIFTY", "NIFTY500", "NIFTYMID150", "NIFTYSML250"]
     for n in sorted(extra, key=lambda k: ORDER.index(k) if k in ORDER else 99):
-        idx_cards.append({"name": NAMES.get(n, n.replace("^", "")), "real": True, "y": extra[n]})
+        idx_cards.append({"name": NAMES.get(n, n.replace("^", "")), "real": True, "y": extra[n], "to": stale.get(n)})
     def capw(members):
         w = pd.Series({s: mcap.get(s, np.nan) for s in members}).dropna()
         m = [s for s in members if s in w.index]
@@ -271,7 +272,7 @@ def main():
            "n_stocks": int(C.shape[1]), "has_volume": bool(has_vol), "real_indices": bool(extra),
            "dates": [str(d.date()) for d in keep],
            "series": {k: jl(v.reindex(keep).values, 0 if k in ("n", "adv", "dec", "nh", "nl", "n52", "up4", "dn4") or k[:2] in ("ab", "st", "n2") or k.startswith(("q25", "m25", "m50", "d13", "n1", "n5", "n20")) else 2) for k, v in S.items()},
-           "indices": [{"name": c["name"], "real": c["real"], "y": jl(c["y"].reindex(keep).values, 2)} for c in idx_cards],
+           "indices": [{"name": c["name"], "real": c["real"], "y": jl(c["y"].reindex(keep).values, 2)} | ({"to": c["to"]} if c.get("to") else {}) for c in idx_cards],
            "ratios": [{"name": r["name"], "y": jl(r["y"].reindex(keep).values, 2)} for r in ratios],
            "industries": [{k: (round(v, 2) if isinstance(v, float) else v) for k, v in r.items()} for r in rows],
            "size_counts": {k: len(v) for k, v in size.items()}, "stocks": stocks}
