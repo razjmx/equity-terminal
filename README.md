@@ -11,6 +11,7 @@ A research platform for Indian stocks, mutual funds and ETFs. See the market at 
 - **Company research:** 2,600+ listed stocks, with price charts, financials, shareholding, news and peer comparison
 - **Valuation:** several models side by side, with bear, base and bull cases and inputs you can change
 - **Screener and relative strength:** find stocks by quality, growth, value and momentum
+- **Watchlist:** your own lists, private to your login, loaded from a TradingView export or typed in
 - **Order flow:** delivery percentage and buying or selling pressure
 - **Market data:** FII / DII activity, IPOs, and bulk and block deals
 
