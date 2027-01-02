@@ -36,7 +36,8 @@
     return j;
   }
   function keep(j) {
-    sess = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (j.expires_in || 3600) * 1000 - 60000, user: { id: j.user.id, email: j.user.email, name: (j.user.user_metadata && (j.user.user_metadata.name || j.user.user_metadata.full_name)) || '', pic: (j.user.user_metadata && (j.user.user_metadata.avatar_url || j.user.user_metadata.picture)) || '' } };
+    const beta = sess && sess.user.id === j.user.id ? sess.beta : undefined;       // the answer about the New design survives a renewed token
+    sess = { beta, access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (j.expires_in || 3600) * 1000 - 60000, user: { id: j.user.id, email: j.user.email, name: (j.user.user_metadata && (j.user.user_metadata.name || j.user.user_metadata.full_name)) || '', pic: (j.user.user_metadata && (j.user.user_metadata.avatar_url || j.user.user_metadata.picture)) || '' } };
     ls.set(SK, JSON.stringify(sess));
   }
   async function token() {
@@ -48,7 +49,7 @@
   const mine = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!skip(k)) o[k] = { v: localStorage.getItem(k), t: meta[k] || 0 }; } } catch (e) { } return o; };
   async function sync(first) {
     if (busy || !sess) return false;
-    if (first) { await verifyAllowed(); if (!sess) return false; }   // right after signing in (or opening the page): are they on the approved list?
+    if (first) { await verifyAllowed(); if (!sess) return false; await askDesign(); if (!sess) return false; }   // right after signing in (or opening the page): are they on the approved list?
     busy = true; let reload = false;
     try {
       const tk = await token(); if (!tk) return false;
@@ -215,7 +216,19 @@
       if ((await r.json()) === false) { sess = null; ls.del(SK); note = 'Your access has been paused by the admin.'; paint(); }
     } catch (e) { }
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) verifyAllowed(); });
+  // may this login use the New design, which is still being tested? Asked in Supabase (function can_use_new_design, table design_testers).
+  // Without a clear answer the last one stays; a login that was never said yes to has Classic.
+  async function askDesign() {
+    if (!sess) return;
+    try {
+      const tk = await token(), who = sess && sess.user.id; if (!tk) return;
+      const r = await fetch(URL_ + '/rest/v1/rpc/can_use_new_design', { method: 'POST', headers: hdr(tk), body: '{}' });
+      if (!r.ok) return;
+      const v = await r.json(); if (typeof v !== 'boolean' || !sess || sess.user.id !== who || sess.beta === v) return;
+      sess.beta = v; ls.set(SK, JSON.stringify(sess)); window.dispatchEvent(new Event('tl-auth'));
+    } catch (e) { }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { verifyAllowed(); askDesign(); } });
   setInterval(verifyAllowed, 300000);
   verifyAllowed();
   paint();

@@ -11,7 +11,9 @@ window.V2 = (() => {
   function font() { if (document.getElementById('v2-font')) return; const l = document.createElement('link'); l.id = 'v2-font'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Work+Sans:wght@400..700&display=swap'; document.head.appendChild(l) }
 
   // ---- the switch ----
+  const may = () => !!(window.TL_beta && window.TL_beta());       // New is in testing: only the logins in the Supabase table design_testers get it, everyone else has Classic and no switch
   function choose(ui) {
+    if (ui === 'new' && !may()) return;
     if ((root.dataset.ui || 'classic') === ui) return;
     X.lsSet('ui', ui); root.dataset.ui = ui; if (ui === 'new') font(); paintSw(); head.firstChild.textContent = '';
     window.dispatchEvent(new Event('hashchange')); window.dispatchEvent(new Event('resize'));      // charts read their colours when they are drawn: draw the page again
@@ -22,7 +24,7 @@ window.V2 = (() => {
   paintSw();
   // the profile panel (account.js) is made on the first click and drawn again often: put the choice back beside Dark theme each time
   const rowEl = document.createElement('div'); rowEl.className = 'v2row'; rowEl.innerHTML = '<span>Design</span>'; rowEl.appendChild(sw);
-  const putSw = () => { const s = document.querySelector('#acpanel .acset'); if (s && rowEl.parentNode !== s) s.prepend(rowEl) };
+  const putSw = () => { const s = document.querySelector('#acpanel .acset'); if (!may()) { rowEl.remove(); return } if (s && rowEl.parentNode !== s) s.prepend(rowEl) };
   { let P = null; const look = () => { const p = document.getElementById('acpanel'); if (p && p !== P) { P = p; new MutationObserver(putSw).observe(p, { childList: true, subtree: true }) } putSw() }; new MutationObserver(look).observe(document.body, { childList: true }); look() }
 
   // ---- the menu: [page, name, what it is, the page's own heading that this name replaces] ----
@@ -158,6 +160,10 @@ window.V2 = (() => {
   }
   new MutationObserver(() => { title(); sync() }).observe(view, { childList: true, subtree: true });
   window.addEventListener('hashchange', () => { if (!/^#\/market/.test(location.hash) && cur && cur.id === 'market') cur = null });
+  window.addEventListener('tl-auth', () => {                      // someone signed in or out: show the design that login is allowed to have. Nothing is saved here
+    const ui = may() && X.lsGet('ui') === 'new' ? 'new' : 'classic'; putSw(); if (ui === (root.dataset.ui || 'classic')) return;
+    root.dataset.ui = ui; if (ui === 'new') font(); paintSw(); head.firstChild.textContent = ''; window.dispatchEvent(new Event('hashchange')); window.dispatchEvent(new Event('resize'));
+  });
   if (isNew()) font(); title(); sync();
   return { choose, sync };
 })();
