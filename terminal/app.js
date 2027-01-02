@@ -5890,6 +5890,7 @@ function dcfPanel(d,price){
   }
   render();
 }
+window.TLX={get,esc,T,D,lsGet,lsSet,liveSrc,symNow,A:()=>A};      // what v2.js (the New design) needs from this file
 boot();
 })();
 
