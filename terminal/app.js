@@ -739,6 +739,8 @@ function siteWall(){
   $('#wlin').onclick=()=>open('in');$('#wlup').onclick=e=>{e.preventDefault();open('up')};
 }
 window.addEventListener('tl-auth',()=>{try{route()}catch(e){}});
+// arrow keys in a search list: keep the picked row in view when the list is longer than its box
+document.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp')requestAnimationFrame(()=>{const o=[...document.querySelectorAll('.sgl .on,.ovl-l .on,#pfsg .on')].find(x=>x.offsetParent);if(o){const b=o.parentElement,t=o.offsetTop;if(t<b.scrollTop)b.scrollTop=t;else if(t+o.offsetHeight>b.scrollTop+b.clientHeight)b.scrollTop=t+o.offsetHeight-b.clientHeight}})});
 function route(){
   const h=location.hash||'#/research';const p=h.split('/');
   {const lk=siteLocked();document.body.classList.toggle('sitelock',lk);if(lk){document.title='Analyst Cave';return siteWall()}}
@@ -3467,7 +3469,8 @@ function dailyQuote(){
     const r=bt.getBoundingClientRect(),w=Math.min(340,window.innerWidth-24);
     pp.style.cssText=`position:fixed;width:${w}px;left:0;top:0;bottom:auto;right:auto`;
     const h=pp.offsetHeight,wide=window.innerWidth>=861;
-    const L=wide?r.right+18:Math.max(12,Math.min(r.left,window.innerWidth-w-12)),Tp=wide?Math.max(12,Math.min(window.innerHeight-h-12,r.bottom-h)):r.bottom+8;
+    const nu=document.documentElement.dataset.ui==='new',vw=document.documentElement.clientWidth;   // New: the button is at the top right, so the box opens below it and inside the screen
+    const L=wide&&!nu?r.right+18:Math.max(12,Math.min(nu?r.right-w:r.left,vw-w-12)),Tp=wide&&!nu?Math.max(12,Math.min(window.innerHeight-h-12,r.bottom-h)):r.bottom+8;
     pp.style.left=L+'px';pp.style.top=Tp+'px';
     const q=pp.getBoundingClientRect();
     if(Math.abs(q.left-L)>1||Math.abs(q.top-Tp)>1){pp.style.left=(L-(q.left-L))+'px';pp.style.top=(Tp-(q.top-Tp))+'px'}

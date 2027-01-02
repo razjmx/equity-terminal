@@ -119,3 +119,6 @@ body.sitelock :is(.v2nav,.v2menu,#v2-head){display:none!important}
 :root[data-ui=new][data-theme=dark] #view :is(b,td,span)[style*="color:#dc2626"]:not([style*="background"]){color:#f29a79!important}
 :root[data-ui=new][data-theme=dark] #view :is(b,td,span)[style*="color:#16a34a"]:not([style*="background"]){color:#6fd39a!important}
 :root[data-ui=new]:not([data-theme=dark]) #view :is(b,td)[style*="color:#f59e0b"]:not([style*="background"]){color:#8a5a00!important}
+/* the row picked with the arrow keys: the same blue as everything else that is selected */
+:root[data-ui=new] :is(.sgi,.ovl-l button,#pfsg div,.xdd div).on{background:var(--sel)!important;color:var(--ink);box-shadow:inset 4px 0 0 var(--brand)}:root[data-ui=new] :is(.sgi,.ovl-l button,#pfsg div).on :is(b,span,small){color:var(--ink)!important}
+:root[data-ui=new][data-theme=dark] :is(.sgi,.ovl-l button,#pfsg div).on{box-shadow:inset 4px 0 0 #fff}

@@ -1366,3 +1366,7 @@ table.peer.rsc th,table.peer.rsc td{padding:8px 6px}table.peer.rsc td.num{paddin
 /* statement tables: row lines run under the fixed first column too, and all years with TTM fit a laptop screen */
 table.stmt td.l,table.stmt th.l,table.sm td.l,table.sm th.l,table.peer.mfu td:first-child,table.peer.mfu th:first-child{background-clip:padding-box!important}
 @media(min-width:861px) and (max-width:1500px){.stbox table.stmt th,.stbox table.stmt td{padding:8px 8px;min-width:78px}.stbox table.stmt th.l,.stbox table.stmt td.l{min-width:180px;width:230px;max-width:230px;padding-left:14px}}
+/* the row picked with the arrow keys, in every search list and in both designs: a strong fill and a bar at its left edge */
+:is(.sgi,.ovl-l button,#pfsg div).on,:is(.sgi,.ovl-l button,#pfsg div).on:hover{background:color-mix(in srgb,var(--brand) 24%,var(--p))!important;box-shadow:inset 4px 0 0 var(--brand)}
+:is(.sgi,.ovl-l button,#pfsg div).on :is(b,span,small){color:var(--t)!important}
+.xdd div.on,.xdd div.on:hover{background:#bfe0d0;color:#0b3d2b;box-shadow:inset 4px 0 0 #0f6b4a}
