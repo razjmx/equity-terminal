@@ -2488,9 +2488,9 @@ async function marketData(only){
         <div class="card"><h3>Daily comparison</h3><div class="scroll"><table class="peer"><thead><tr><th>Date</th><th class="num">FII net</th><th class="num">DII net</th><th class="num">Difference (FII − DII)</th><th class="num">Combined</th><th class="num">Higher net</th><th class="num">DII absorption of FII selling</th></tr></thead><tbody>${drows}</tbody></table></div>${foot}</div>`;
     }
   }else if(tab==='ipo'){
-    const ins=IT==='ins'&&!IPS;if(ins){try{if(!window.IPOINS)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/ipo_insights.js?v=1';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}catch(e){}}
-    const P=ins?null:await J('ipo'),GL=ins?null:await J('ipo_groww_list'),IY=ins?await J('ipo_year'):null;
-    if(ins)h=window.IPOINS&&IY&&IY.rows&&IY.rows.length?IPOINS.html(IY,{esc,T,cls}):empty('No IPO has been listed this year yet, or the list has not been loaded.');
+    const ins=IT==='ins'&&!IPS;if(ins){try{if(!window.IPOINS)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/ipo_insights.js?v=2';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}catch(e){}}
+    const P=ins?null:await J('ipo'),GL=ins?null:await J('ipo_groww_list'),IY=ins?await J('ipo_year'):null,IO=ins?(await Promise.all(Array.from({length:Math.max(0,(IY&&IY.year||new Date().getFullYear())-2026)},(_,i)=>J('ipo_year_'+((IY&&IY.year||new Date().getFullYear())-1-i))))).filter(Boolean):[];   // finished years are kept in their own files, the first is 2026
+    if(ins)h=window.IPOINS&&IPOINS.html([IY,...IO],{esc,T,cls})||empty('The IPO list has not been loaded.');
     else if(!P)h=empty();
     else{
       const nm=r=>esc(r.companyName||r.company||r.symbol||''),dt=(a,b)=>esc([a,b].filter(Boolean).join(' to '));

@@ -3,10 +3,10 @@ Runs last in the market part, after fetch_ipo_detail.py, and adds new listings b
 1. New listings: from data/mkt/ipo.json (NSE) and data/mkt/ipo_groww_list.json (Groww: also has the IPOs that list only on BSE).
 2. Opening price, close and symbol: the official end-of-day files of NSE and BSE for the listing day; if a share is not found there, Groww's listing price.
 3. Price now: the latest NSE / BSE file.
-On 1 January a new year starts; the finished year is kept as data/mkt/ipo_year_<year>.json.
+On 1 January a new year starts; the finished year is kept as data/mkt/ipo_year_<year>.json. Finished years go on getting the price now (and a listing of the last days of December that came late).
 rows: n name, s symbol, isin, ex exchange, b main/sme, lt listing date, ip issue price, op opening price, os its source, cl close on listing day, sz raised in Rs crore, now price now, x times subscribed,
 adj = shares now held for one share bought in the IPO (split or bonus since), so gain since issue = now * adj / ip."""
-import csv, datetime as dt, difflib, io, json, os, re, time, zipfile
+import csv, datetime as dt, difflib, glob, io, json, os, re, time, zipfile
 
 F = "data/mkt/ipo_year.json"
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36", "Accept": "*/*", "Accept-Language": "en-US,en;q=0.9"}
@@ -140,13 +140,22 @@ def add_new(d):
 
 
 def main():
-    today = f"{IST:%Y-%m-%d}"; y = int(today[:4])
+    y = IST.year
     d = json.load(open(F)) if os.path.exists(F) else {"year": y, "rows": []}
     if d["year"] < y:                                     # new year: complete and keep the old one, then start again
         json.dump(d, open(f"data/mkt/ipo_year_{d['year']}.json", "w"), ensure_ascii=False, separators=(",", ":")); d = {"year": y, "rows": []}
-    n = add_new(d); S = session(); miss = []
+    S = session(); upd(S, d, F)
+    for p in sorted(glob.glob("data/mkt/ipo_year_2*.json"), reverse=True):
+        try: upd(S, json.load(open(p)), p, True)
+        except Exception as e: print(p, "left as it is:", type(e).__name__, e)      # an old year must never stop this year's list
+
+
+def upd(S, d, path, old=False):
+    """new listings, opening prices and price now of one year. old: a finished year, where only listings of the last 20 days are looked up again"""
+    since = f"{IST - dt.timedelta(days=20):%Y-%m-%d}"
+    n = add_new(d); miss = []
     for r in sorted(d["rows"], key=lambda r: r["lt"]):
-        if r.get("os") in ("NSE", "BSE"): continue
+        if r.get("os") in ("NSE", "BSE") or (old and r["lt"] < since and r.get("op")): continue
         x = find(S, r)
         if x:
             if r.get("cl") and abs(x["c"] / r["cl"] - 1) > .03: print(f"close differs: {r['n']} {r['lt']} we have {r['cl']}, {x['ex']} {x['c']} (previous close {x['p']}, issue price {r['ip']})")
@@ -172,7 +181,7 @@ def main():
         if A: d["px"] = day
         print(f"price now: {k} of {len(d['rows'])} from {day}")
     d["rows"].sort(key=lambda r: (r["lt"], r["n"]), reverse=True); d["at"] = f"{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%M:%SZ}"
-    json.dump(d, open(F, "w"), ensure_ascii=False, separators=(",", ":"))
+    json.dump(d, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
     print(f"IPOs {d['year']}: {len(d['rows'])}, new {n}, no opening price {len(miss)}: {', '.join(miss[:40])}")
 
 

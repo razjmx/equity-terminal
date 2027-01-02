@@ -1,7 +1,7 @@
-// Insights tab of the IPO page: every IPO listed since 1 January. Data: data/mkt/ipo_year.json (scripts/fetch_ipo_year.py). app.js loads this file the first time the tab is opened.
+// Insights tab of the IPO page: every IPO listed in a year, one tab a year. Data: data/mkt/ipo_year.json (this year) and ipo_year_<year>.json (finished years), from scripts/fetch_ipo_year.py. app.js loads this file the first time the tab is opened.
 // Opened green / red / flat = opening price on the listing day against the issue price. Gain since issue takes later splits and bonuses into account (adj).
 window.IPOINS=(()=>{
-  const S={g:'all',q:'',f:'',sort:['lt',-1],n:25};
+  const S={y:null,g:'all',q:'',f:'',sort:['lt',-1],n:25};
   const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const CSS=`<style>.ipn .stat{min-width:0}.ipn-2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0}.ipn-2 .card{margin:0}@media(max-width:1000px){.ipn-2{grid-template-columns:minmax(0,1fr)}}
 .ipn-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;margin:14px 0 6px}.ipn-bar i{display:block;min-width:2px}.ipn-m{display:flex;height:9px;gap:1px;min-width:110px}.ipn-m i{display:block;border-radius:2px}
@@ -21,8 +21,15 @@ window.IPOINS=(()=>{
   const COL=[['n','Company'],['lt','Listed'],['b','Board'],['ip','Issue price'],['op','Opened at'],['og','Opening gain'],['cg','First-day close'],['ng','Since issue'],['sz','Raised (₹ Cr)'],['x','Subscribed']];
   const rowsOf=()=>{const q=S.q.toLowerCase(),[k,d]=S.sort;return view().filter(r=>(!q||(r.n+' '+(r.s||'')).toLowerCase().includes(q))&&(!S.f||(S.f==='u'?side(r.og)==null:side(r.og)===S.f))).sort((a,b)=>{const x=a[k],y=b[k];if(x==null||y==null)return (x==null)-(y==null);return (x>y?1:x<y?-1:0)*d||(a.lt<b.lt?1:-1)})};
   const table=()=>{const R=rowsOf();return `<div class="scroll"><table class="peer"><thead><tr>${COL.map(([k,l],i)=>`<th data-is="${k}" class="${i>2?'num ':''}${S.sort[0]===k?'sorted':''}">${l}${S.sort[0]===k?(S.sort[1]>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${R.slice(0,S.n).map(r=>`<tr><td>${name(r)}</td><td>${dt(r.lt)}</td><td>${r.b==='sme'?'SME':'Mainboard'}</td><td class="num">${rs(r.ip)}</td><td class="num">${rs(r.op)}</td><td class="num">${pct(r.og)}</td><td class="num">${pct(r.cg)}</td><td class="num">${pct(r.ng)}</td><td class="num">${r.sz?X.T.fmt(r.sz,1):'–'}</td><td class="num">${r.x>0?X.T.fmt(r.x,1)+'x':'–'}</td></tr>`).join('')||'<tr><td colspan="10" class="mut">No IPO matches.</td></tr>'}</tbody></table></div>${R.length>S.n?`<button type="button" class="btn" data-ipm style="margin-top:12px">Show all ${R.length}</button>`:`<p class="mut" style="margin:10px 0 0;font-size:12px">${R.length} IPOs</p>`}`};
-  function html(d,x){
-    D=d;X=x;const L=view(),c=sum(L),p=(a,b)=>b?X.T.fmt(a/b*100,0)+'%':'–',cnt=k=>D.rows.filter(r=>k==='all'||r.b===k).length;
+  // list: the years we have, newest first. Opens on the newest year that has a listing
+  function html(list,x){
+    list=list.filter(d=>d&&d.year&&Array.isArray(d.rows));if(!list.length)return '';
+    X=x;D=list.find(d=>d.year===S.y)||list.find(d=>d.rows.length)||list[0];
+    const years=`<div class="subtabs" role="tablist" aria-label="Year" style="margin:0 0 14px">${list.map(d=>`<button type="button" role="tab" data-iny="${d.year}" aria-selected="${d===D}" class="${d===D?'on':''}">${d.year}</button>`).join('')}</div>`;
+    return years+(D.rows.length?body():`<div class="card"><p style="margin:0">No IPO has listed in ${D.year} yet. New listings appear here after the evening update of their first day.</p></div>`);
+  }
+  function body(){
+    const x=X,L=view(),c=sum(L),p=(a,b)=>b?X.T.fmt(a/b*100,0)+'%':'–',cnt=k=>D.rows.filter(r=>k==='all'||r.b===k).length;
     const ng=L.filter(r=>r.ng!=null),up=ng.filter(r=>r.ng>0).length,A=sum(L.filter(r=>r.b!=='sme')),B=sum(L.filter(r=>r.b==='sme')),by=(k,s)=>[...L].filter(r=>r[k]!=null).sort((a,b)=>(a[k]-b[k])*s).slice(0,5);
     const seg=`<div class="seg" style="margin:0 0 14px;border-radius:999px;padding:3px">${[['all','All'],['main','Mainboard'],['sme','SME']].map(([k,l])=>`<button type="button" data-ing="${k}" class="${S.g===k?'on':''}" style="border-radius:999px;padding:6px 16px;font-size:13px">${l} <span class="mut">${cnt(k)}</span></button>`).join('')}</div>`;
     const li=(t,a,f,s)=>`<div class="card"><h3>${t}</h3><div class="ipn-l">${a.map(r=>`<div><span>${name(r)}<small>${s(r)}</small></span><span class="v">${f(r)}</span></div>`).join('')}</div></div>`;
@@ -41,6 +48,7 @@ window.IPOINS=(()=>{
       <p class="mut" style="font-size:12px">Opening price: NSE and BSE end-of-day files, or Groww / StockScans where the exchange file has none. Since issue: price of ${D.px?dt(D.px):'–'}, with later splits and bonuses counted. Total raised is the full issue, fresh shares and shares sold by existing holders together. REITs, InvITs and bonds are left out.</p></div>`;
   }
   function wire(v,redraw){
+    v.querySelectorAll('[data-iny]').forEach(b=>b.onclick=()=>{S.y=+b.dataset.iny;S.q='';S.f='';S.n=25;redraw()});
     v.querySelectorAll('[data-ing]').forEach(b=>b.onclick=()=>{S.g=b.dataset.ing;S.n=25;redraw()});
     const box=v.querySelector('#ipnt');if(!box)return;
     const draw=()=>{box.innerHTML=table();on()},on=()=>{box.querySelectorAll('[data-is]').forEach(t=>t.onclick=()=>{const k=t.dataset.is;S.sort=S.sort[0]===k?[k,-S.sort[1]]:[k,k==='n'||k==='b'?1:-1];draw()});const m=box.querySelector('[data-ipm]');if(m)m.onclick=()=>{S.n=1e9;draw()}};
