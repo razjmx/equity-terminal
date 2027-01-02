@@ -60,7 +60,7 @@ def move(f, at):
     """% change from the last close before the announcement to the first close after it; announced up to 15:20 counts as the same day"""
     if f not in PX:
         try:
-            R = [(r["Date"][:10], float(r["Close"])) for r in csv.DictReader(open(f"data/prices/{f}.csv")) if r.get("Close")]; PX[f] = ([d for d, _ in R], [c for _, c in R])
+            R = [(r["Date"][:10], float(r["Close"])) for r in csv.DictReader(open(next(p for p in (f"data/prices/{f}.csv", f"data/prices/{f.replace(chr(95), chr(38))}.csv") if os.path.exists(p)))) if r.get("Close")]; PX[f] = ([d for d, _ in R], [c for _, c in R])
         except Exception: PX[f] = ([], [])
     D, C = PX[f]; i = bisect.bisect_left(D, at[:10])
     if i < len(D) and D[i] == at[:10] and at[11:16] > "15:20": i += 1
