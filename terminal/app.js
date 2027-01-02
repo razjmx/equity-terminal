@@ -2493,7 +2493,7 @@ async function marketData(only){
     }
   }else if(tab==='ipo'){
     const ins=IT==='ins'&&!IPS;if(ins){try{if(!window.IPOINS)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/ipo_insights.js?v=2';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}catch(e){}}
-    const P=ins?null:await J('ipo'),GL=ins?null:await J('ipo_groww_list'),IY=ins?await J('ipo_year'):null,IO=ins?(await Promise.all(Array.from({length:Math.max(0,(IY&&IY.year||new Date().getFullYear())-2026)},(_,i)=>J('ipo_year_'+((IY&&IY.year||new Date().getFullYear())-1-i))))).filter(Boolean):[];   // finished years are kept in their own files, the first is 2026
+    const P=ins?null:await J('ipo'),GL=ins?null:await J('ipo_groww_list'),IY=ins?await J('ipo_year'):null,IO=ins?(await Promise.all(Array.from({length:Math.max(0,(IY&&IY.year||new Date().getFullYear())-2025)},(_,i)=>J('ipo_year_'+((IY&&IY.year||new Date().getFullYear())-1-i))))).filter(Boolean):[];   // finished years are kept in their own files, the first is 2025
     if(ins)h=window.IPOINS&&IPOINS.html([IY,...IO],{esc,T,cls})||empty('The IPO list has not been loaded.');
     else if(!P)h=empty();
     else{
