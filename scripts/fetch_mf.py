@@ -208,6 +208,7 @@ def clean(pts, code=None):
     return keep[cut:]
 
 
+AGAIN = 20; PAUSE = float(os.environ.get("PAUSE", "1") or 1); SKIP = []      # minutes for the second try of funds that gave no answer; PAUSE=0 only for tests
 CLEANED = [0]; SPLIT = [0]; CUTS = set(); KIND_OF = {}      # KIND_OF: category mfapi.in gives for each scheme read
 
 
@@ -623,6 +624,32 @@ def main():
     def job(x):
         p = hist(x["c"]); time.sleep(0.2)
         return x, p
+
+    missed = []
+    def results(ex):
+        # mfapi.in refuses some requests when it is busy. Those funds are asked again after all the others, slowly, for up to AGAIN minutes,
+        # so a fund never leaves the site because of one bad moment
+        for x, p in ex.map(job, rows):
+            if p is None or len(p) < 10: missed.append(x)
+            else: yield x, p
+        todo, stop, back = missed[:], time.time() + AGAIN * 60, 0
+        for wait in (30, 90, 180):
+            if not todo or time.time() > stop: break
+            time.sleep(wait * PAUSE); left = []
+            for x in todo:
+                p = hist(x["c"]) if time.time() < stop else None; time.sleep(0.5 * PAUSE)
+                if p and len(p) >= 10: back += 1; yield x, p
+                elif p is None: left.append(x)
+                else: yield x, p               # the source answered: a new fund with a few days of NAV, left out below as before
+            todo = left
+        LOG.append(f"asked again at the end: {len(missed)} funds, {back} came back, {len(todo)} still without an answer")
+        for x in todo: yield x, None
+    was, wasidx = load_cat_files(); wasrow = {q["c"]: q for q in (wasidx or {}).get("rows", [])}
+    try: wasbz = json.load(open(f"{OUT}/bz.json"))["z"]
+    except Exception: wasbz = {}
+    try: wasrisk = json.load(open(f"{OUT}/risk.json"))["rows"]
+    except Exception: wasrisk = {}
+    kept = []
     cats, index, done, skipped = {}, [], 0, 0
     BASES = {}; RISK = {}; load_bm(); os.makedirs(f"{OUT}/roll", exist_ok=True); nroll = 0
     try:                       # Monthly Comps page: month-end comparison tables, see mf_comps.py. A fault there never stops the NAV run
@@ -634,14 +661,21 @@ def main():
         navs = Navs(OUT, LOG)
     except Exception as e: navs = None; LOG.append(f"daily NAVs not built: {e!r}"[:200])
     with ThreadPoolExecutor(max_workers=4) as ex:
-        for x, p in ex.map(job, rows):
+        for x, p in results(ex):
             done += 1
             if done % 250 == 0: print(f"{done}/{len(rows)}", flush=True)
             try:
                 p = [(d, v) for d, v in (p or []) if v and v > 0]
                 nd = dt.date.fromisoformat(x["d"])
                 if p and nd > p[-1][0]: p.append((nd, x["nav"]))        # mfapi.in can be a day behind AMFI
-                if len(p) < 10: skipped += 1; continue
+                if len(p) < 10:
+                    old = wasrow.get(x["c"])
+                    if old and x["c"] in was and old.get("k") == x["k"]:      # no answer today: keep what was saved last time, the next daily update brings its NAV up to date
+                        index.append(old); cats.setdefault(x["k"], []).append(was[x["c"]]); kept.append(f"{x['n'][:50]} {x['p']} ({x['c']})")
+                        if x["c"] in wasbz: BASES[x["c"]] = wasbz[x["c"]]
+                        if x["c"] in wasrisk: RISK[x["c"]] = wasrisk[x["c"]]
+                    else: skipped += 1; SKIP.append(f"{x['n'][:50]} {x['p']} ({x['c']})")
+                    continue
                 try: p = join_past(x, p)
                 except Exception as e: LOG.append(f"older history {x['c']}: {e!r}"[:160])
                 BASES[x["c"]] = start_navs(p)
@@ -668,7 +702,9 @@ def main():
     LOG.append(f"NAV history cleaned (bad point removed or cut at a jump): {CLEANED[0]} schemes; {SPLIT[0]} unit splits adjusted")
     LOG.append(f"older history found under a former scheme code: {len(JOINED)}: " + "; ".join(JOINED))
     if LOST: LOG.append(f"starts late and no older code found: {len(LOST)}: " + "; ".join(LOST))
-    LOG.append(f"full: history for {len(index)} of {len(rows)} schemes ({skipped} skipped)")
+    LOG.append(f"full: history for {len(index)} of {len(rows)} schemes ({len(kept)} kept from the last run, {skipped} skipped)")
+    if kept: LOG.append("kept from the last run: " + "; ".join(kept[:60]))
+    if SKIP: LOG.append("left out, no or too little history: " + "; ".join(SKIP[:100]))
     tidy(index, meta)
     clist = []
     for i, (k, L) in enumerate(sorted(cats.items())):
