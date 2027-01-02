@@ -54,15 +54,20 @@ def amounts(t, a=0, b=None):
     return out
 
 
-RANGE = re.compile(rf"(?P<c>{CUR})?\s*(?P<n>\d[\d,]*(?:\.\d+)?)\s*(?P<u1>{UNIT})?\s*(?:-|–|—|to|and)\s*(?:{CUR})?\s*\d[\d,]*(?:\.\d+)?\s*(?P<u>{UNIT})", re.I)
-RULES = 2                                                              # raise when the reading of values changes: all filings are then read once more
+RANGE = re.compile(rf"(?P<c>{CUR})?\s*(?P<n>\d[\d,]*(?:\.\d+)?)\s*(?P<u1>{UNIT})?\s*(?:[^\w\s.,;:()/+&%]{{1,3}}|to|and)\s*(?:{CUR})?\s*\d[\d,]*(?:\.\d+)?\s*(?P<u>{UNIT})", re.I)
+RULES = 3                                                              # raise when the reading of values changes: filings whose value is missing or marked for checking are then read once more
+
+
+def ranges(t):
+    """"Rs. 100 - 150 Crore", "Rs. 50 to 60 Crore", "between Rs. 50 and 60 Crore"; two orders joined by "and" are not a range"""
+    return [g for g in RANGE.finditer(t) if not re.search(r"\d\D*\band\b", g[0], re.I) or re.search(r"between\s*$", t[:g.start()], re.I)]
 
 
 def value(t):
     """(Rs crore, as written, needs checking)"""
     boxes = []
     for m in SIZE.finditer(t):                                          # a range ("Rs. 100 - 150 Crore"): the lower end, marked for checking; an amended contract: only what was added, where that is stated
-        e = STOP.search(t, m.end()); box = t[m.end():min(e.start(), m.end() + 1000) if e else m.end() + 260]; g, A = RANGE.search(box), amounts(box)
+        e = STOP.search(t, m.end()); box = t[m.end():min(e.start(), m.end() + 1000) if e else m.end() + 260]; g, A = next(iter(ranges(box)), None), amounts(box)
         if g and A and g.start() <= A[0][0]:
             x = AMT.match(f"{g['c'] or 'Rs.'} {g['n']} {g['u1'] or g['u']}"); v = crore(x) if x else None
             if v is not None: return v, g[0].strip(" ,.-"), 1
@@ -93,6 +98,12 @@ def value(t):
         same = max(b[1] for b in boxes) <= min(b[1] for b in boxes) * 1.005
         return (top[1], top[2], 0) if same else (sum(b[1] for b in boxes), f"{len(boxes)} orders added up", 1)
     best = agg or next((x for k, x in body), None)
+    G = [g for g in ranges(t) if g["c"] or g["u1"]] if best else []
+    if any(g.start() <= best[0] < g.end() for g in G):                 # the amount is the upper end of a range: the first range that is about an order, not a later package, and its lower end
+        for g in G:
+            pre = re.split(r"(?<=[a-z\)])\. (?=[A-Z])", t[max(0, g.start() - 160):g.start()])[-1]; x = AMT.match(f"{g['c'] or 'Rs.'} {g['n']} {g['u1'] or g['u']}"); v = crore(x) if x else None
+            if v is not None and re.search(r"order|contract|project|award", pre, re.I) and not re.search(r"will be award|to be awarded", t[g.end():g.end() + 60], re.I): return v, g[0].strip(" ,.-"), 1
+        return None, "", 0
     return (best[1], best[2], 0 if agg else 1) if best else (None, "", 0)
 
 
@@ -160,7 +171,7 @@ def main():
                 if x["s"] == k.upper() + "INR=X" and x.get("px"): FX[k] = float(x["px"])
     except Exception: pass
     if old.get("rules", 1) < RULES:
-        again = old["rows"]; old = {"rows": [], "seen": []}
+        again = {r["u"] for r in old["rows"] if r["k"] or r["v"] is None}; old["rows"] = [r for r in old["rows"] if r["u"] not in again]; old["seen"] = [u for u in old.get("seen", []) if u not in again]; old["more"] = 1
         LOG.append(f"{len(again)} filings are read again with the new rules")
     seen = set(old.get("seen", [])); days = int(os.environ.get("DAYS", "90")); last = max((r["d"] for r in old["rows"]), default=""); start = now.date() - dt.timedelta(days=days)
     if last and not old.get("more"): start = max(start, dt.date.fromisoformat(last) - dt.timedelta(days=4))
