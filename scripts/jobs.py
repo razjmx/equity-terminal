@@ -15,7 +15,7 @@ NEWS = [("fetch_news", 30)]
 GLOBAL = [("fetch_global", 20)]
 MARKET = [("fetch_market_extra", 20), ("fetch_fii_deriv", 15), ("fetch_ipo_detail", 15), ("fetch_groww_ipo", 15), ("fetch_ipo_year", 20)]
 JOBS = {
-    "evening": [("prices", PRICES), ("rs", [("compute_rs", 10), ("compute_rs_series", 10)]), SAVE,
+    "evening": [("prices", PRICES), ("rs", [("compute_rs", 10), ("compute_rs_series", 10), ("compute_scans", 10)]), SAVE,
                 ("orderflow", [("fetch_orderflow", 45), ("fetch_delivery_history", 30), ("fetch_orderflow_tf", 30), ("fetch_nse_bhav", 15)]),
                 ("canslim", [("compute_canslim", 15)]), ("indices", [("fetch_nse_indices", 20), ("fetch_index_constituents", 30)]), ("global", GLOBAL),
                 ("quant", [("compute_quant", 30), ("compute_barra", 20), ("compute_statarb", 20), ("compute_meanrev", 20), ("fetch_intraday", 20)]),
