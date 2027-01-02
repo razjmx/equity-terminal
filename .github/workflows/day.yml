@@ -10,7 +10,7 @@ on:
         description: "Run one part only, or all"
         default: all
         type: choice
-        options: [all, nfo, global, events, market, news, fundnews]
+        options: [all, nfo, global, events, market, orders, news, fundnews]
 permissions:
   contents: write
 concurrency:

@@ -745,7 +745,7 @@ function route(){
   const h=location.hash||'#/research';const p=h.split('/');
   {const lk=siteLocked();document.body.classList.toggle('sitelock',lk);if(lk){document.title='Analyst Cave';return siteWall()}}
   const key=p[1]==='stock'?'research':(p[1]==='sector'||p[1]==='index'?'market':(p[1]||'research'));
-  {const MK=/^(mf|fundresearch|mfscreener|mfcompare|universe|comps|overlap|moves|flows|xray)$/.test(key)?'m':key==='etf'?'e':/^(pms|aif|tracker)$/.test(key)?'a':(/^(research|market|breadth|rotation|data|fiidii|ipo|rs|orderflow|quant|screener|financials|researchnotes|watchlist)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
+  {const MK=/^(mf|fundresearch|mfscreener|mfcompare|universe|comps|overlap|moves|flows|xray)$/.test(key)?'m':key==='etf'?'e':/^(pms|aif|tracker)$/.test(key)?'a':(/^(research|market|breadth|rotation|cash|orders|data|fiidii|ipo|rs|orderflow|quant|screener|financials|researchnotes|watchlist)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
   {const hk=key==='mfcompare'?'mfscreener':key;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.dataset.k===hk))}
     try{const on=document.querySelector('#topnav a.on'),pl=document.getElementById('pill');if(on&&pl){pl.style.left=on.offsetLeft+'px';pl.style.width=on.offsetWidth+'px';if(window.matchMedia('(min-width:861px)').matches){pl.style.top=on.offsetTop+'px';pl.style.height=on.offsetHeight+'px'}else{pl.style.top='';pl.style.height=''}pl.style.opacity=1}else if(pl)pl.style.opacity=0}catch(e){}
   if(route.last!==h){window.scrollTo(0,0);route.last=h}
@@ -784,6 +784,7 @@ function route(){
   if(p[1]==='researchnotes')return researchPage();
   if(p[1]==='watchlist')return watchPage();
   if(p[1]==='breadth'||p[1]==='rotation')return pulsePage(p[1]);
+  if(p[1]==='cash'||p[1]==='orders')return checksPage(p[1]);
   if(p[1]==='rs')return relStrength();
   if(p[1]==='orderflow')return orderFlowPage();
   if(p[1]==='quant'){location.replace('#/market');return}   // Quant Lab page is hidden; its code and data stay
@@ -828,6 +829,15 @@ async function pulsePage(k){   // Market health and Sector rotation, in pulse.js
   try{await PLJS}catch(e){view.innerHTML='<div class="card"><p>This page could not be loaded. Refresh and try again.</p></div>';return}
   if(!location.hash.startsWith('#/'+k))return;
   return k==='breadth'?PULSE.health(view):PULSE.rotation(view);
+}
+let CKJS=null;
+function loadChecks(){   // Profit and cash, Order wins: checks.js
+  if(!CKJS)CKJS=new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/checks.js?v=1';s.onload=()=>{CHECKS.init({get,esc,T,D});ok(CHECKS)};s.onerror=()=>{CKJS=null;no(new Error('checks.js missing'))};document.head.appendChild(s)});
+  return CKJS;
+}
+async function checksPage(k){
+  try{await loadChecks()}catch(e){view.innerHTML='<div class="card"><p>This page could not be loaded. Refresh and try again.</p></div>';return}
+  if(location.hash.startsWith('#/'+k))return CHECKS[k](view);
 }
 let RSJS=null;
 function loadResearch(){
@@ -1684,6 +1694,7 @@ async function ovSummary(s,c){
   const nit=(Nd&&Nd.stocks&&Nd.stocks[s])||[];
   cards.push(grp('Latest news','news',nit.length?nit.length+' headlines':'',nit.length?newsList(nit.slice(0,3)):'<p class="mut" style="margin:0">No recent headlines collected for this company.</p>'));
   box.innerHTML=`<h3 class="ovh">Summary of all models <span class="mut" style="font-weight:400;font-size:12px">one card per model · open Details for the full output</span></h3><div class="ovgrid">${cards.join('')}</div>`;
+  loadChecks().then(x=>x.cards(s)).then(L=>{const g=box.querySelector('.ovgrid');if(g&&g.isConnected&&location.hash.split('/')[2]===encodeURIComponent(s))g.insertAdjacentHTML('beforeend',L.map(([t,tag,h,u])=>`<div class="card"><h3>${t} <span class="tag">${esc(tag)}</span><a class="link" href="${u}" style="font-size:12px;font-weight:600">All companies</a></h3>${h}</div>`).join(''))}).catch(()=>{});
 }
 
 // ----- stock page: News tab (Micro = this company, Macro = India and world) -----
@@ -4265,6 +4276,8 @@ const SCF=[
  ['roce','Return on capital employed',1,'Quality',['return on capital employed','roce']],
  ['nm','Net margin',1,'Quality',['net profit margin','net margin','npm']],
  ['de','Debt to equity',2,'Quality',['debt to equity','debt / equity','de']],
+ ['c3','Cash to profit 3 years',0,'Quality',['cash to profit 3 years','cash conversion']],
+ ['cw','Cash warnings',0,'Quality',['cash warnings']],
  ['rg','Revenue growth',1,'Growth',['revenue growth','sales growth','revenue cagr']],
  ['ng','Profit growth',1,'Growth',['profit growth','net income growth','net income cagr']],
  ['r1m','1 month return',1,'Momentum',['1 month return','return over 1 month','return 1 month']],
@@ -4403,14 +4416,16 @@ const SX_PRE=[
  ['EPS Growth Scan','EPS speeding up, rising 8 quarters and 3 years',[['cq','>','','cq1'],['e0','>','','e4'],['e0','>','','e1'],['e1','>','','e2'],['e2','>','','e3'],['e3','>','','e4'],['e4','>','','e5'],['e5','>','','e6'],['e6','>','','e7'],['a0','>','','a1'],['a1','>','','a2'],['a2','>','','a3']]],
  ['New Stage 2','Entered Stage 2 in the last 10 days, after 30 days or more outside it',[['sn','<=','10'],['lq','=','1']]],
  ['New Highs on Volume','52-week closing high in the last 5 days, on 1.5 times normal volume',[['hd','<=','4'],['hv','>=','1.5'],['lq','=','1']]],
- ['Strength Turning Up','3-month strength crossed above the Nifty 500 in the last 10 days',[['rx','<=','10'],['lq','=','1']]]];
+ ['Strength Turning Up','3-month strength crossed above the Nifty 500 in the last 10 days',[['rx','<=','10'],['lq','=','1']]],
+ ['Profit Backed by Cash','Growing profit, all of it in cash over 3 years, no cash warnings',[['c3','>=','100'],['cw','=','0'],['ng','>','15'],['roce','>','15']]]];
 async function screener(){
   view.innerHTML='<div class="skel" style="height:120px"></div><div class="skel" style="height:420px;margin-top:14px"></div>';
   if(!SCQ){SCQ={mode:'f',logic:'AND',f:SX_PRE[0][2].map(x=>({k:x[0],op:x[1],v:x[2]})),preset:SX_PRE[0][0],q:'',u:'all',sort:{k:'roe',d:-1},page:1,ran:false,dist:'roe'};
     try{const s=JSON.parse(localStorage.getItem('tl_scq')||'null');if(s&&typeof s==='object'){if(typeof s.q==='string')SCQ.q=s.q;SCQ.u=s.u||'all';if(Array.isArray(s.f)&&s.f.length){SCQ.f=s.f;SCQ.preset=s.preset||''}if(s.logic)SCQ.logic=s.logic;if(s.mode)SCQ.mode=s.mode}}catch(e){}}
   let runNow=true;
   if(FILT.ind&&FILT.ind!=='all'){SCQ.f=[{k:'ind',op:'=',v:FILT.ind}];SCQ.logic='AND';SCQ.mode='f';SCQ.u='all';SCQ.preset='';FILT.ind='all'}
-  const [P,OF,FS_,RSD,mem,CSD,SCN]=await Promise.all([get('data/peers.json','json'),get('data/orderflow.json','json'),table('data/financials_summary.csv'),get('data/rs.json','json').catch(()=>null),get('data/index_members.json','json').catch(()=>null),get('data/canslim.json','json').catch(()=>null),get('data/scans.json','json').catch(()=>null)]);
+  const [P,OF,FS_,RSD,mem,CSD,SCN,CSH]=await Promise.all([get('data/peers.json','json'),get('data/orderflow.json','json'),table('data/financials_summary.csv'),get('data/rs.json','json').catch(()=>null),get('data/index_members.json','json').catch(()=>null),get('data/canslim.json','json').catch(()=>null),get('data/scans.json','json').catch(()=>null),get('data/cash.json','json').catch(()=>null)]);
+  const ckm=(CSH&&CSH.s)||{};
   const scm=(SCN&&SCN.s)||{};
   const csm=(CSD&&CSD.s)||{};
   const ps={};((P&&P.stocks)||[]).forEach(x=>ps[x.s]=x);
@@ -4428,7 +4443,7 @@ async function screener(){
       dp:o.dp!=null?o.dp:null,score:o.score!=null?o.score:null,bias:o.bias||'',cap:capOf(mc),
       cq:cz.cq??null,pb:cz.pb||0,roec:cz.roec??null,lq:cz.lq??null,ud:cz.ud??null,aem:cz.aem??null,cq1:cz.cq1??null,cs:cz.cs??null,ae3:cz.ae3??null,nh:cz.nh??null,vs:cz.vs??null,rsr:cz.rsr??null,inst:cz.inst??null,instd:cz.instd??null,
       rs1w:rv[0]!=null?rv[0]:null,rs3m:rv[1]!=null?rv[1]:sc[7]??null,rs6m:rv[2]!=null?rv[2]:null,rs1y:rv[3]!=null?rv[3]:null,
-      st:sc[0]??null,sn:sc[2]??null,ab:sc[3]??null,hd:sc[4]??null,hv:sc[5]??null,rx:sc[6]??null,
+      c3:ckm[s]&&!ckm[s].ln?ckm[s].c3:null,cw:ckm[s]&&!ckm[s].ln?ckm[s].fl.length:null,st:sc[0]??null,sn:sc[2]??null,ab:sc[3]??null,hd:sc[4]??null,hv:sc[5]??null,rx:sc[6]??null,
       e0:(cz.eq||[])[0]??null,e1:(cz.eq||[])[1]??null,e2:(cz.eq||[])[2]??null,e3:(cz.eq||[])[3]??null,e4:(cz.eq||[])[4]??null,e5:(cz.eq||[])[5]??null,e6:(cz.eq||[])[6]??null,e7:(cz.eq||[])[7]??null,a0:(cz.ea||[])[0]??null,a1:(cz.ea||[])[1]??null,a2:(cz.ea||[])[2]??null,a3:(cz.ea||[])[3]??null,a4:(cz.ea||[])[4]??null}});
   const UNI=[['all','All stocks'],['nifty50','Nifty 50'],['midcap150','Midcap 150'],['smallcap250','Smallcap 250'],['smallcap500','Smallcap 500'],['microcap250','Microcap 250']].filter(x=>x[0]==='all'||(mem&&mem[x[0]]&&mem[x[0]].length));
   const memSet={};UNI.forEach(([k])=>{if(k!=='all')memSet[k]=new Set(mem[k])});
@@ -4437,10 +4452,10 @@ async function screener(){
   const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
   const nn=v=>v!=null&&typeof v==='number'&&isFinite(v);
   const TXT=new Set(['ind','cap','bias']);
-  const LBL={s:'Symbol',n:'Company',cap:'Cap',mc:'Mkt cap ₹cr',px:'Price ₹',pe:'P/E',pb:'P/B',ev:'EV/EBITDA',roe:'ROE %',roce:'ROCE %',de:'D/E',rg:'Rev growth %',ng:'Profit growth %',nm:'Net margin %',r1m:'1M %',r1y:'1Y %',up:'Upside %',dp:'Deliv %',score:'OF score',rsi:'RSI',bias:'OF bias',ind:'Industry',a200:'>200 DMA',rs1w:'RS 1W',rs3m:'RS 3M',rs6m:'RS 6M',rs1y:'RS 1Y',cq:'Qtr EPS %',cq1:'Prev qtr EPS %',cs:'Qtr sales %',ae3:'3Y EPS %',aem:'Weakest yr EPS %',roec:'ROE confirmed %',lq:'Liquid',ud:'Up/down vol',nh:'From 52W high %',vs:'Vol x 50D',rsr:'RS rating',st:'Stage',sn:'Days since new Stage 2',ab:'From 150D avg %',hd:'Days since 52W high',hv:'High vol x',rx:'Days since RS > 0',inst:'FII+DII %',instd:'FII+DII chg',e0:'EPS now',e1:'EPS 1Q ago',e2:'EPS 2Q ago',e3:'EPS 3Q ago',e4:'EPS 4Q ago',e5:'EPS 5Q ago',e6:'EPS 6Q ago',e7:'EPS 7Q ago',a0:'EPS 12M',a1:'EPS 1Y ago',a2:'EPS 2Y ago',a3:'EPS 3Y ago',a4:'EPS 4Y ago'};
-  const dec={st:0,sn:0,ab:1,hd:0,hv:2,rx:0,mc:0,px:1,pe:1,pb:2,roe:1,roce:1,de:2,rg:1,ng:1,nm:1,ev:1,r1m:1,r1y:1,up:0,dp:0,score:0,rsi:0,rs1w:1,rs3m:1,rs6m:1,rs1y:1,roec:1,lq:0,cq:0,cq1:0,cs:0,ae3:0,aem:0,ud:2,nh:1,vs:2,rsr:0,inst:1,instd:1,e0:2,e1:2,e2:2,e3:2,e4:2,e5:2,e6:2,e7:2,a0:2,a1:2,a2:2,a3:2,a4:2};
+  const LBL={s:'Symbol',n:'Company',cap:'Cap',mc:'Mkt cap ₹cr',px:'Price ₹',pe:'P/E',pb:'P/B',ev:'EV/EBITDA',roe:'ROE %',roce:'ROCE %',de:'D/E',rg:'Rev growth %',ng:'Profit growth %',nm:'Net margin %',r1m:'1M %',r1y:'1Y %',up:'Upside %',dp:'Deliv %',score:'OF score',rsi:'RSI',bias:'OF bias',ind:'Industry',a200:'>200 DMA',rs1w:'RS 1W',rs3m:'RS 3M',rs6m:'RS 6M',rs1y:'RS 1Y',cq:'Qtr EPS %',cq1:'Prev qtr EPS %',cs:'Qtr sales %',ae3:'3Y EPS %',aem:'Weakest yr EPS %',roec:'ROE confirmed %',lq:'Liquid',ud:'Up/down vol',nh:'From 52W high %',vs:'Vol x 50D',rsr:'RS rating',c3:'Cash/profit 3Y %',cw:'Cash warnings',st:'Stage',sn:'Days since new Stage 2',ab:'From 150D avg %',hd:'Days since 52W high',hv:'High vol x',rx:'Days since RS > 0',inst:'FII+DII %',instd:'FII+DII chg',e0:'EPS now',e1:'EPS 1Q ago',e2:'EPS 2Q ago',e3:'EPS 3Q ago',e4:'EPS 4Q ago',e5:'EPS 5Q ago',e6:'EPS 6Q ago',e7:'EPS 7Q ago',a0:'EPS 12M',a1:'EPS 1Y ago',a2:'EPS 2Y ago',a3:'EPS 3Y ago',a4:'EPS 4Y ago'};
+  const dec={c3:0,cw:0,st:0,sn:0,ab:1,hd:0,hv:2,rx:0,mc:0,px:1,pe:1,pb:2,roe:1,roce:1,de:2,rg:1,ng:1,nm:1,ev:1,r1m:1,r1y:1,up:0,dp:0,score:0,rsi:0,rs1w:1,rs3m:1,rs6m:1,rs1y:1,roec:1,lq:0,cq:0,cq1:0,cs:0,ae3:0,aem:0,ud:2,nh:1,vs:2,rsr:0,inst:1,instd:1,e0:2,e1:2,e2:2,e3:2,e4:2,e5:2,e6:2,e7:2,a0:2,a1:2,a2:2,a3:2,a4:2};
   const SIGN=new Set(['r1m','r1y','up','rs1w','rs3m','rs6m','rs1y','rg','ng','cq','cq1','cs','ae3','aem','nh','ab','instd']);
-  const UNIT={ab:'%',mc:'₹ cr',roe:'%',roce:'%',nm:'%',rg:'%',ng:'%',r1m:'%',r1y:'%',up:'%',dp:'%',rs1w:'%',rs3m:'%',rs6m:'%',rs1y:'%',cq:'%',cq1:'%',cs:'%',ae3:'%',aem:'%',roec:'%',nh:'%',inst:'%',instd:'%'};
+  const UNIT={c3:'%',ab:'%',mc:'₹ cr',roe:'%',roce:'%',nm:'%',rg:'%',ng:'%',r1m:'%',r1y:'%',up:'%',dp:'%',rs1w:'%',rs3m:'%',rs6m:'%',rs1y:'%',cq:'%',cq1:'%',cs:'%',ae3:'%',aem:'%',roec:'%',nh:'%',inst:'%',instd:'%'};
   const OPS=['>','<','>=','<=','=','!='],TOPS=[['=','is'],['!=','is not'],['contains','contains']];
   const PERPAGE=10;
   const fmtCr=v=>v>=1e5?'₹'+T.fmt(v/1e5,1)+'L Cr':'₹'+T.fmt(v,0)+' Cr';
@@ -4522,12 +4537,12 @@ async function screener(){
     $('#sx-dist').innerHTML=`<div class="sxdh"><h3>Key Metrics Distribution</h3><div class="sxtabs sm">${Object.keys(B).map(k=>`<button data-d="${k}" class="${k===dk?'on':''}">${B[k][0]}</button>`).join('')}</div></div><div class="sxbars">${bins.map((v,i)=>`<div class="sxbar"><em>${v}</em><i style="height:${Math.round(v/mx*100)}%"></i><span>${dl[i]}</span></div>`).join('')}</div>`;
     $('#sx-dist').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{SCQ.dist=b.dataset.d;draw()});
     // results
-    const SORTS=['roe','roce','pe','pb','ev','de','mc','px','rg','ng','nm','r1m','r1y','up','rsi','dp','score','rs1w','rs3m','rs6m','rs1y','cq','cq1','cs','ae3','aem','nh','vs','ud','rsr','st','sn','ab','hd','hv','rx','inst','instd','roec','lq'];
+    const SORTS=['roe','roce','pe','pb','ev','de','mc','px','rg','ng','nm','r1m','r1y','up','rsi','dp','score','rs1w','rs3m','rs6m','rs1y','cq','cq1','cs','ae3','aem','nh','vs','ud','rsr','c3','cw','st','sn','ab','hd','hv','rx','inst','instd','roec','lq'];
     let {k,d}=SCQ.sort;
     const all=hit.slice().sort((a,b)=>{const x=a[k],y=b[k];if((x==null||x==='')&&(y==null||y===''))return 0;if(x==null||x==='')return 1;if(y==null||y==='')return -1;return (x>y?1:x<y?-1:0)*d});
     const pages=Math.max(1,Math.ceil(all.length/PERPAGE));if(SCQ.page>pages)SCQ.page=pages;
     const sh=all.slice((SCQ.page-1)*PERPAGE,SCQ.page*PERPAGE);
-    const BASEC=['px','roe','pe','rg','r1y'],extra=SCQ.used.filter(c=>!BASEC.includes(c)&&c!=='ind'&&c!=='cap'&&c!=='bias').slice(0,2),cs=SCQ.preset==='New Stage 2'?['px','sn','ab','rs3m','r1m']:SCQ.preset==='New Highs on Volume'?['px','hd','hv','rs3m','r1m']:SCQ.preset==='Strength Turning Up'?['px','rx','rs3m','st','r1m']:SCQ.preset==='CAN SLIM'?['px','cq','ae3','nh','rsr']:SCQ.preset==='EPS Growth Scan'?['px','cq','cq1','e0','e1','e2','e3','e4','e5','e6','e7','a0','a1','a2','a3']:BASEC.concat(extra);
+    const BASEC=['px','roe','pe','rg','r1y'],extra=SCQ.used.filter(c=>!BASEC.includes(c)&&c!=='ind'&&c!=='cap'&&c!=='bias').slice(0,2),cs=SCQ.preset==='Profit Backed by Cash'?['px','c3','ng','roce','pe']:SCQ.preset==='New Stage 2'?['px','sn','ab','rs3m','r1m']:SCQ.preset==='New Highs on Volume'?['px','hd','hv','rs3m','r1m']:SCQ.preset==='Strength Turning Up'?['px','rx','rs3m','st','r1m']:SCQ.preset==='CAN SLIM'?['px','cq','ae3','nh','rsr']:SCQ.preset==='EPS Growth Scan'?['px','cq','cq1','e0','e1','e2','e3','e4','e5','e6','e7','a0','a1','a2','a3']:BASEC.concat(extra);
     const cell=(r,c)=>{const v=r[c];if(c==='a200')return `<td class="num">${v==null?'–':v?'Yes':'No'}</td>`;
       return `<td class="num ${SIGN.has(c)?cls(v):''}">${nn(v)?(SIGN.has(c)&&v>0?'+':'')+T.fmt(v,dec[c]??1):'–'}</td>`};
     const pg=[];for(let i=1;i<=pages;i++){if(i===1||i===pages||Math.abs(i-SCQ.page)<=1)pg.push(i);else if(pg[pg.length-1]!=='…')pg.push('…')}
@@ -4544,7 +4559,7 @@ async function screener(){
     $('#sx-sort').onchange=e=>{SCQ.sort={k:e.target.value,d:TXT.has(e.target.value)?1:-1};SCQ.page=1;draw()};
     $('#sx-dir').onclick=()=>{SCQ.sort={k:SCQ.sort.k,d:-SCQ.sort.d};SCQ.page=1;draw()};
   };
-  const exportCsv=()=>{if(!SCQ.ran)return;const cs=['s','n','ind','cap','mc','px','pe','pb','ev','roe','roce','de','rg','ng','nm','r1m','r1y','up','rsi','dp','score','bias','rs1w','rs3m','rs6m','rs1y','cq','cq1','cs','ae3','aem','nh','vs','ud','rsr','st','sn','ab','hd','hv','rx','inst','instd','roec','lq'];
+  const exportCsv=()=>{if(!SCQ.ran)return;const cs=['s','n','ind','cap','mc','px','pe','pb','ev','roe','roce','de','rg','ng','nm','r1m','r1y','up','rsi','dp','score','bias','rs1w','rs3m','rs6m','rs1y','cq','cq1','cs','ae3','aem','nh','vs','ud','rsr','c3','cw','st','sn','ab','hd','hv','rx','inst','instd','roec','lq'];
     const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
     const csv=[cs.map(c=>q(LBL[c]||c)).join(',')].concat(SCQ.hit.map(r=>cs.map(c=>q(r[c])).join(','))).join('\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='screen_results.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};

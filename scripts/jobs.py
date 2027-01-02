@@ -9,10 +9,11 @@ import datetime, json, os, subprocess, sys, time
 PY = sys.executable
 SAVE = "save"
 # part: list of (script and arguments, minutes allowed, settings). SAVE = commit what is ready so far
-PRICES = [("fetch_prices", 60, {"MODE": "update"}), ("sync_prices", 10), ("compute_metrics", 15), ("compute_ratios", 15), ("compute_dcf", 15), ("compute_risk", 15), ("compute_financials", 10),
+PRICES = [("fetch_prices", 60, {"MODE": "update"}), ("sync_prices", 10), ("compute_metrics", 15), ("compute_ratios", 15), ("compute_cash", 5), ("compute_dcf", 15), ("compute_risk", 15), ("compute_financials", 10),
           ("fetch_indices", 10), ("compute_market_health", 15), ("compute_peers", 10), ("compute_index_members", 10), ("stamp", 1)]
 NEWS = [("fetch_news", 30)]
 GLOBAL = [("fetch_global", 20)]
+ORDERS = [("fetch_orders", 25)]
 MARKET = [("fetch_market_extra", 20), ("fetch_fii_deriv", 15), ("fetch_ipo_detail", 15), ("fetch_groww_ipo", 15), ("fetch_ipo_year", 20)]
 JOBS = {
     "evening": [("prices", PRICES), ("rs", [("compute_rs", 10), ("compute_rs_series", 10), ("compute_scans", 10)]), SAVE,
@@ -20,8 +21,8 @@ JOBS = {
                 ("canslim", [("compute_canslim", 15)]), ("indices", [("fetch_nse_indices", 20), ("fetch_index_constituents", 30)]), ("global", GLOBAL),
                 ("quant", [("compute_quant", 30), ("compute_barra", 20), ("compute_statarb", 20), ("compute_meanrev", 20), ("fetch_intraday", 20)]),
                 ("fii", [("compute_fii_flow", 10), ("backtest_orderflow", 25)]), ("news", NEWS)],
-    "results": [("market", MARKET), SAVE, ("results", [("fetch_nifty_results", 120), ("build_nifty_results", 10), ("fetch_nse_xbrl", 170, {"XBRL_BUDGET_MIN": "150"})])],
-    "day": [("nfo", [("fetch_nfo", 20)]), ("global", GLOBAL), ("events", [("fetch_events", 20)]), ("market", MARKET), ("news", NEWS), ("fundnews", [("fetch_mf_news", 60, {"N": "2500"})])],
+    "results": [("market", MARKET), ("orders", ORDERS), SAVE, ("results", [("fetch_nifty_results", 120), ("build_nifty_results", 10), ("fetch_nse_xbrl", 170, {"XBRL_BUDGET_MIN": "150"})])],
+    "day": [("nfo", [("fetch_nfo", 20)]), ("global", GLOBAL), ("events", [("fetch_events", 20)]), ("market", MARKET), ("orders", ORDERS), ("news", NEWS), ("fundnews", [("fetch_mf_news", 60, {"N": "2500"})])],
     "funds": [("navs", [("fetch_mf", 140), ("fetch_etf", 30), ("mf_insights", 20)])],
     "weekly-stocks": [("splits", [("fetch_corp_actions", 75, {"BUDGET_MIN": "60"})]), SAVE, ("statements", [("fetch_statements", 150)]), ("shareholding", [("fetch_shareholding", 120, {"ALL": "1"})])],
     "weekly-holders": [("holders", [("fetch_holders", 340)])],
