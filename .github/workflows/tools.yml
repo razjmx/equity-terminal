@@ -9,9 +9,9 @@ on:
         description: "What to run"
         required: true
         type: choice
-        options: [metrics, dcf, risk, realty, prices-full-history, repair-prices, fundamentals-new-stocks, fundamentals-all, industry, industry-new-stocks, stock-lists, older-results, older-deals, splits, statements, shareholding, holders, annual-results]
+        options: [metrics, dcf, risk, realty, prices-full-history, repair-prices, fundamentals-new-stocks, fundamentals-all, industry, industry-new-stocks, stock-lists, older-results, older-deals, splits, statements, shareholding, holders, annual-results, ipo-history]
       only:
-        description: "Test on a few stocks, e.g. TCS,HDFCBANK (works for splits, older-results, annual-results; leave empty for all)"
+        description: "Test on a few stocks, e.g. TCS,HDFCBANK (works for splits, older-results, annual-results; leave empty for all). For ipo-history: the year, e.g. 2025"
         default: ""
 permissions:
   contents: write

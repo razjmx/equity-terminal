@@ -35,7 +35,7 @@ JOBS = {
               ("industry", [("fetch_industry", 90)]), ("industry-new-stocks", [("fetch_industry", 90, {"ONLY_NEW": "1"})]),
               ("stock-lists", [("fetch_universe", 20), ("fetch_universe_ext", 20), ("build_universe_all", 5)]),
               ("older-results", [("fetch_nse_history", 335, {"HIST_BUDGET_MIN": "320"})]), ("older-deals", [("backfill_deals 6", 30)]), ("splits", [("fetch_corp_actions", 210)]),
-              ("statements", [("fetch_statements", 300)]), ("shareholding", [("fetch_shareholding", 300, {"ALL": "1"})]), ("holders", [("fetch_holders", 340)]), ("annual-results", [("fetch_nse_annual", 300, {"ANNUAL_BUDGET_MIN": "240"})])],
+              ("statements", [("fetch_statements", 300)]), ("shareholding", [("fetch_shareholding", 300, {"ALL": "1"})]), ("holders", [("fetch_holders", 340)]), ("ipo-history", [("ipo_history", 200)]), ("annual-results", [("fetch_nse_annual", 300, {"ANNUAL_BUDGET_MIN": "240"})])],
 }
 STOCKS = ["stock", "co", "bars", "raw"]
 OWN = {"day": ["mfnews"], "funds": ["roll"], "weekly-funds": ["roll"]}                          # combined files a job may write (all others: STOCKS), so that it never puts back older data of another job
