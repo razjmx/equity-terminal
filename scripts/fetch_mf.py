@@ -2,6 +2,7 @@
 Sources: AMFI NAVAll.txt (every scheme's latest NAV, category and fund house) and mfapi.in (full NAV history per scheme, free, built on AMFI data).
 Writes: data/mf/index.json            one compact row per scheme (name, fund house, category, plan, NAV, returns, risk) for search, lists and ranking
         data/mf/comps/<month>.json month-end comparison tables for the Monthly Comps page (full run only, see mf_comps.py)
+        data/mf/nav/<quarter>_<digit>.json  every daily NAV of the last 10 years (full run only, see mf_navs.py)
         data/mf/c_<n>.json            NAV history for every scheme of one category, thinned for charts: daily for the last 100 days, weekly up to 2 years,
                                       monthly up to 10 years (dates as days since 2000-01-01). Returns are always computed from the full history, not the thinned one.
 MODE=full   (default) download every scheme's history from mfapi.in (slow, run weekly); recomputes everything
@@ -628,6 +629,10 @@ def main():
         from mf_comps import Comps
         comps = Comps(OUT, LOG)
     except Exception as e: comps = None; LOG.append(f"comps not built: {e!r}"[:200])
+    try:                       # every daily NAV of the last 10 years, see mf_navs.py. A fault there never stops the NAV run
+        from mf_navs import Navs
+        navs = Navs(OUT, LOG)
+    except Exception as e: navs = None; LOG.append(f"daily NAVs not built: {e!r}"[:200])
     with ThreadPoolExecutor(max_workers=4) as ex:
         for x, p in ex.map(job, rows):
             done += 1
@@ -657,6 +662,7 @@ def main():
                 cats.setdefault(x["k"], []).append({"c": x["c"], **enc(small)})
                 if x["c"] in CUTS: x["late"] = True          # the first NAV kept is not the launch
                 if comps: comps.add(x, p)
+                if navs: navs.add(x["c"], p)
             except Exception as e:
                 skipped += 1; LOG.append(f"skipped {x['c']}: {e!r}"[:140])
     LOG.append(f"NAV history cleaned (bad point removed or cut at a jump): {CLEANED[0]} schemes; {SPLIT[0]} unit splits adjusted")
@@ -677,6 +683,9 @@ def main():
     try:
         if comps: comps.save(index)
     except Exception as e: LOG.append(f"comps not saved: {e!r}"[:300])
+    try:
+        if navs: navs.save()
+    except Exception as e: LOG.append(f"daily NAVs not saved: {e!r}"[:300])
     BMS = {}
     for key, bpts in BMK.items():
         try:

@@ -21,20 +21,23 @@ window.XRAY=(()=>{
     if(P.every(Boolean))return {st:P.map(p=>p.v),t0:Math.min(...P.map(p=>p.t)),end,moved:null};
     const y=F.filter((f,i)=>!P[i]&&f.H.length),young=y.length?y.reduce((a,b)=>a.H[0].t>b.H[0].t?a:b):null;if(!young)return null;
     const t0=young.H[0].t;if(end-t0<20*DAY)return null;const st=F.map(f=>near(f.H,t0,35));return st.every(Boolean)?{st,t0,end,moved:young}:null}
-  // NAV a purchase on day d is made at: that day's, or the next working day's when the market is closed. Saved history is daily only for the last 100 days, so older days are read from mfapi.in
-  // (where our history comes from too). If it does not answer, the nearest saved NAV is used and the page says so (near: true)
-  const NV=new Map();
+  // NAV a purchase on day d is made at: that day's, or the next working day's when the market is closed. Saved history is daily only for the last 100 days, so older days come from the daily NAV files
+  // of finished quarters. If there is none, the nearest saved NAV is used and the page says so (near: true)
+  const NV=new Map();let GET=null;
   async function navOn(f,d){
     const k=f.r.c+'|'+d;if(NV.has(k))return NV.get(k);const H=f.H,i=H.findIndex(p=>p.t>=d);
     if(i>=0&&(H[i].t===d||(i>0&&H[i].t-H[i-1].t<=5*DAY&&H[i].t-d<=5*DAY)))return H[i];
-    let o=null;try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),9000),j=await (await fetch(`https://api.mfapi.in/mf/${f.r.c}?startDate=${iso(d)}&endDate=${iso(d+12*DAY)}`,{signal:c.signal})).json();clearTimeout(tm);
-      o=((j&&j.data)||[]).map(x=>({t:ms(x.date.split('-').reverse().join('-')),v:+x.nav})).filter(x=>x.v>0&&x.t>=d&&x.t<=d+12*DAY).sort((a,b)=>a.t-b.t)[0]||null;
-      const q=at(H,d+31*DAY);if(o&&q){const m=q.v/o.v;if(m>6&&m<16)o.v*=10;else if(m<.16&&m>.06)o.v/=10;else if(m>2||m<.5)o=null}}catch(e){}      // units changed ten for one in some old schemes; our history is already on today's units
+    // every daily NAV of finished quarters: data/mf/nav/<year>q<quarter>_<last digit of the code>.json (scripts/mf_navs.py). Near the end of a quarter the next working day can be in the next file
+    let o=null;const E0=Date.UTC(2000,0,1),qn=t=>{const x=new Date(t);return x.getUTCFullYear()+'q'+(Math.floor(x.getUTCMonth()/3)+1)};
+    for(const q of new Set([qn(d),qn(d+12*DAY)])){if(o)break;
+      const J=await GET(`data/mf/nav/${q}_${f.r.c.slice(-1)}.json`,'json').catch(()=>null),V=J&&J.s&&J.s[f.r.c];
+      if(V)for(let z=0;z<V.length;z++){const t=E0+J.d[z]*DAY;if(V[z]>0&&t>=d&&t<=d+12*DAY){o={t,v:V[z]};break}}}
+    if(!o&&i>=0&&H[i].t-d<=12*DAY&&qn(H[i].t)!==qn(d)&&H[i+1]&&H[i+1].t-H[i].t<=5*DAY)o=H[i];      // first days of the running quarter: daily in the fund's own history
     if(o){NV.set(k,o);return o}
     const a=at(H,d),b=i>=0?H[i]:null,n=!a?b:!b?a:d-a.t<=b.t-d?a:b;return n&&Math.abs(n.t-d)<=35*DAY?{...n,near:true}:null}
   // one investment date for all funds. A fund that started later moves the date to its first NAV
   async function onDate(F,day){
-    let d=ms(day);const y=F.filter(f=>f.H.length&&f.H[0].t>d+12*DAY);F.moved=y.length?y.reduce((a,b)=>a.H[0].t>b.H[0].t?a:b):null;if(F.moved)d=F.moved.H[0].t;
+    let d=ms(day);const t1=f=>Math.min(f.H[0].t,f.r.inc?ms(f.r.inc):Infinity),y=F.filter(f=>f.H.length&&t1(f)>d+12*DAY);F.moved=y.length?y.reduce((a,b)=>t1(a)>t1(b)?a:b):null;if(F.moved)d=t1(F.moved);
     const X=await Promise.all(F.map(f=>navOn(f,d)));F.forEach((f,i)=>f.ex=X[i]);return F}
   // a weight was typed: the total stays, weights typed before stay too, the other funds share the rest in their present proportion. When that cannot work the oldest typed weight gives way
   function reweigh(codes,amt,c,w,fix){
@@ -81,6 +84,7 @@ table.xr-t td.l,table.xr-t th.l{text-align:left}table.xr-t tr[data-s]{cursor:poi
     const {get,esc,T}=h,O=window.OVERLAP,MAX=O.MAX,COL=O.COL,short=O._short;css();O._css();
     const here=()=>/^#\/xray/.test(location.hash),f1=v=>v==null?'–':T.fmt(v,1)+'%',f2=v=>v==null?'–':T.fmt(v,2),pc=(v,d=1)=>v==null||!isFinite(v)?'–':`<span class="${v>0?'pos':v<0?'neg':''}">${v>0?'+':''}${T.fmt(v,d)}%</span>`,rs=v=>'₹'+T.fmt(v,0),dl=t=>new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
     if(!view.querySelector('#xr'))view.innerHTML='<div id="xr"><p class="mut">Loading…</p></div>';
+    GET=get;
     const [IX,UN]=await Promise.all([get('data/mf/index.json','json'),get('data/mf/universe.json','json').catch(()=>null)]);if(!here())return;
     const root=view.querySelector('#xr');if(!root)return;if(!IX||!IX.rows){root.innerHTML='<div class="card"><p class="mut" style="margin:0">Mutual fund data has not been loaded yet.</p></div>';return}
     const R=new Map(IX.rows.map(r=>[r.c,r])),ck=x=>x.a+'|'+x.k+'|'+x.n.toLowerCase().replace(/\b(direct|regular|growth|option|plan|idcw)\b/g,'').replace(/[^a-z0-9]/g,'');
@@ -124,7 +128,7 @@ table.xr-t td.l,table.xr-t th.l{text-align:left}table.xr-t tr[data-s]{cursor:poi
       const row=(id,name,sub,col,w,a,g,rk,un)=>`<tr data-s="${id}" class="${S.sel===id?'on':''}"><td class="l"><b>${dot(col)}${esc(name)}</b><div class="k" style="margin-left:17px">${S.sel===id&&id!=='P'?'<span class="go">Click again for its page ›</span>':esc(sub)}</div></td><td class="num">${a}</td><td class="num">${id==='P'||codes.length<2?T.fmt(w*100,1)+'%':`<span class="xr-w"><input type="number" min="0" max="100" step="1" data-w="${id}" value="${+(w*100).toFixed(2)}" aria-label="Weight of ${esc(name)} in %">%</span>`}</td><td class="num"><b>${rs((id==='P'?sum||100000:amt[codes.indexOf(id)])*g)}</b></td><td class="num">${pc(ret(g))}</td>${long?`<td class="num">${pc(ann(g))}</td>`:''}<td class="num">${bg?pc(main(g)-main(bg)):'–'}</td><td class="num"><b>${f2(rk&&rk.beta)}</b></td><td class="num">${rk&&rk.up!=null?T.fmt(rk.up,0)+'%':'–'}</td><td class="num">${rk&&rk.dn!=null?T.fmt(rk.dn,0)+'%':'–'}</td><td class="num">${un}</td></tr>`;
       const uniq=o=>o?`${o.nu} <span class="mut">(${f1(o.un)})</span>`:'–';
       const byD=S.fr==='D',tab=`<div class="card"><h3 class="xr-h" style="margin-top:0"><span>${Z.s.moved||S.fr==='D'?'Invested on '+dl(Z.s.t0):S.fr==='YTD'?'This year':'Invested '+S.fr.replace('M',' month').replace('Y',' year')+(S.fr[0]==='1'&&S.fr.length===2?'':'s')+' ago'}</span><span class="seg" role="tablist"><button type="button" role="tab" data-md="L" aria-selected="${!byD}" class="${byD?'':'on'}">Lumpsum</button><button type="button" role="tab" data-md="D" aria-selected="${byD}" class="${byD?'on':''}">Date</button></span>${dateBox()}<span class="mut xr-hr">${dl(Z.s.t0)} to ${dl(Z.s.end)} · click a fund to see it alone</span></h3>
-        ${Z.s.moved?`<p class="warn" style="font-size:13px;margin:0 0 10px"><b>${esc(Z.s.moved.n)}</b> has NAVs only from ${dl(Z.s.moved.H[0].t)}, so every figure starts there and not ${S.fr==='D'?'on '+dl(ms(S.date)):esc(S.fr)+' ago'}.</p>`:''}${S.fr==='D'&&!Z.s.moved&&Z.s.t0>ms(S.date)?`<p class="mut" style="font-size:12.5px;margin:0 0 10px">${dl(ms(S.date))} had no NAV, so the next working day is used.</p>`:''}${S.fr==='D'&&F.some(x=>x.ex&&x.ex.near)?`<p class="warn" style="font-size:13px;margin:0 0 10px">The exact NAV could not be read just now for ${F.filter(x=>x.ex.near).map(x=>`<b>${esc(x.n)}</b> (NAV of ${dl(x.ex.t)} used)`).join(', ')}. Figures are close, not exact. Choose the date again to retry.</p>`:''}
+        ${Z.s.moved?`<p class="warn" style="font-size:13px;margin:0 0 10px"><b>${esc(Z.s.moved.n)}</b> has NAVs only from ${dl(Z.s.t0)}, so every figure starts there and not ${S.fr==='D'?'on '+dl(ms(S.date)):esc(S.fr)+' ago'}.</p>`:''}${S.fr==='D'&&!Z.s.moved&&Z.s.t0>ms(S.date)?`<p class="mut" style="font-size:12.5px;margin:0 0 10px">${dl(ms(S.date))} had no NAV, so the next working day is used.</p>`:''}${S.fr==='D'&&F.some(x=>x.ex&&x.ex.near)?`<p class="warn" style="font-size:13px;margin:0 0 10px">No exact NAV is saved for ${F.filter(x=>x.ex.near).map(x=>`<b>${esc(x.n)}</b> (NAV of ${dl(x.ex.t)} used)`).join(', ')}. Figures are close, not exact.</p>`:''}
         <div class="scroll"><table class="peer xr-t"><thead><tr><th class="l">Fund</th><th class="num">Invested (₹)</th><th class="num">Weight</th><th class="num">Value now</th><th class="num">Return</th>${long?'<th class="num">A year (CAGR)</th>':''}<th class="num">vs benchmark${long?', a year':''}</th><th class="num">Beta</th><th class="num">Upside</th><th class="num">Downside</th><th class="num">Unique shares</th></tr></thead><tbody>
         ${row('P','Whole portfolio',codes.length+' fund'+(codes.length>1?'s':''),PC,1,codes.length>1?`<input type="number" min="0" step="10000" id="xr-tot" value="${sum}" aria-label="Total amount">`:rs(sum),Z.gp,Z.P[S.bm],(()=>{const m=new Map();HOLD.filter(f=>f.ok).forEach(f=>f.m.forEach((_,k)=>m.set(k,1)));return m.size?m.size+' <span class="mut">different</span>':'–'})())}
         ${F.map((f,i)=>row(f.c,f.n,f.r.k.replace(/^.*? - /,''),f.col,wt[i],`<input type="number" min="0" step="10000" data-a="${f.c}" value="${amt[i]}" aria-label="Amount in ${esc(f.n)}">`,Z.g[i],Z.f[i][S.bm],uniq(oth[i]))).join('')}

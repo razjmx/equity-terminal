@@ -890,7 +890,7 @@ async function flowsPage(){
 // X-Ray (MF menu): a set of funds as one portfolio. The page lives in xray.js and uses the overlap code of overlap.js
 async function xrayPage(codes){
   const load=f=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=f;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-  try{if(!window.OVERLAP)await load('terminal/overlap.js?v=2');if(!window.XRAY)await load('terminal/xray.js?v=2')}
+  try{if(!window.OVERLAP)await load('terminal/overlap.js?v=2');if(!window.XRAY)await load('terminal/xray.js?v=3')}
   catch(e){view.innerHTML='<div class="card"><p>The X-Ray files (xray.js, overlap.js) are not uploaded yet.</p></div>';return}
   if(!/^#\/xray/.test(location.hash))return;
   return XRAY.page(view,{get,esc,T},codes);
