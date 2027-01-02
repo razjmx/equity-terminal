@@ -853,7 +853,7 @@ async function compsPage(sheet,month){
 // Portfolio Overlap (MF menu). The page lives in overlap.js
 async function overlapPage(codes){
   if(!window.OVERLAP){
-    try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/overlap.js?v=2';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+    try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/overlap.js?v=3';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
     catch(e){view.innerHTML='<div class="card"><p>The Portfolio Overlap file (overlap.js) is not uploaded yet.</p></div>';return}
     if(!/^#\/overlap/.test(location.hash))return;
   }
@@ -890,7 +890,7 @@ async function flowsPage(){
 // X-Ray (MF menu): a set of funds as one portfolio. The page lives in xray.js and uses the overlap code of overlap.js
 async function xrayPage(codes){
   const load=f=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=f;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-  try{if(!window.OVERLAP)await load('terminal/overlap.js?v=2');if(!window.XRAY)await load('terminal/xray.js?v=3')}
+  try{if(!window.OVERLAP)await load('terminal/overlap.js?v=3');if(!window.XRAY)await load('terminal/xray.js?v=3')}
   catch(e){view.innerHTML='<div class="card"><p>The X-Ray files (xray.js, overlap.js) are not uploaded yet.</p></div>';return}
   if(!/^#\/xray/.test(location.hash))return;
   return XRAY.page(view,{get,esc,T},codes);
