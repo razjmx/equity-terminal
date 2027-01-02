@@ -745,7 +745,7 @@ function route(){
   const h=location.hash||'#/research';const p=h.split('/');
   {const lk=siteLocked();document.body.classList.toggle('sitelock',lk);if(lk){document.title='Analyst Cave';return siteWall()}}
   const key=p[1]==='stock'?'research':(p[1]==='sector'||p[1]==='index'?'market':(p[1]||'research'));
-  {const MK=/^(mf|fundresearch|mfscreener|mfcompare|universe|comps|overlap|moves|flows|xray)$/.test(key)?'m':key==='etf'?'e':/^(pms|aif|tracker)$/.test(key)?'a':(/^(research|market|breadth|rotation|cash|orders|results|data|fiidii|ipo|rs|orderflow|quant|screener|financials|researchnotes|watchlist)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
+  {const MK=/^(mf|fundresearch|mfscreener|mfcompare|universe|comps|overlap|moves|flows|xray|amc)$/.test(key)?'m':key==='etf'?'e':/^(pms|aif|tracker)$/.test(key)?'a':(/^(research|market|breadth|rotation|cash|orders|results|data|fiidii|ipo|rs|orderflow|quant|screener|financials|researchnotes|watchlist)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
   {const hk=key==='mfcompare'?'mfscreener':key;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.dataset.k===hk))}
     try{const on=document.querySelector('#topnav a.on'),pl=document.getElementById('pill');if(on&&pl){pl.style.left=on.offsetLeft+'px';pl.style.width=on.offsetWidth+'px';if(window.matchMedia('(min-width:861px)').matches){pl.style.top=on.offsetTop+'px';pl.style.height=on.offsetHeight+'px'}else{pl.style.top='';pl.style.height=''}pl.style.opacity=1}else if(pl)pl.style.opacity=0}catch(e){}
   if(route.last!==h){window.scrollTo(0,0);route.last=h}
@@ -776,6 +776,7 @@ function route(){
   if(p[1]==='overlap')return overlapPage(p[2]);
   if(p[1]==='moves')return movesPage(p[2],p[3]);
   if(p[1]==='flows')return flowsPage();
+  if(p[1]==='amc')return amcPage();
   if(p[1]==='xray')return xrayPage(p[2]);
   if(p[1]==='mfcompare')return mfCompare(p[2]);
   if(p[1]==='etf'){MFS.tab='etf';return mfPage()}
@@ -913,6 +914,13 @@ async function flowsPage(){
   if(!await loadFlows()){view.innerHTML='<div class="card"><p>The Fund Flows file (flows.js) is not uploaded yet.</p></div>';return}
   if(!/^#\/flows/.test(location.hash))return;
   return FLOWS.page(view,{get,esc,T});
+}
+// AMC analysis (MF menu): flexi, multi, focused and large & mid cap funds of every AMC. The page lives in amc.js
+async function amcPage(){
+  try{if(!window.AMC)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/amc.js?v=1';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+  catch(e){view.innerHTML='<div class="card"><p>This page could not be loaded. Refresh and try again.</p></div>';return}
+  if(!/^#\/amc/.test(location.hash))return;
+  return AMC.page(view,{get,esc,T});
 }
 // X-Ray (MF menu): a set of funds as one portfolio. The page lives in xray.js and uses the overlap code of overlap.js
 async function xrayPage(codes){
