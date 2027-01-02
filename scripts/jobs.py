@@ -92,11 +92,12 @@ def main(job, only):
     elif os.environ.get("GITHUB_EVENT_NAME") == "schedule" and job in WEEKEND:
         ist = (utc() + datetime.timedelta(hours=5, minutes=30)).weekday()
         if ist > 4: parts = [p for p in parts if p[0] in WEEKEND[job] + (["global"] if ist == 5 else [])]
+    syms = job != "evening" or only not in ("", "all", "prices") or run(("rename_symbols", 5))                # before the combined files are opened: it renames them
     if subprocess.run([PY, "scripts/pack.py", "unpack"]).returncode != 0: print("The combined files could not be read: stopped, nothing changed"); return 1
     os.makedirs("data/jobs", exist_ok=True); p = f"data/jobs/{job}.json"
     try: st = json.load(open(p))
     except Exception: st = {}
-    st = {k: v for k, v in st.items() if k in names}; bad = []; title = f"{job.replace('-', ' ').capitalize()} update"
+    st = {k: v for k, v in st.items() if k in names}; bad = [] if syms else ["rename_symbols"]; title = f"{job.replace('-', ' ').capitalize()} update"
     if only and only != "all": title += f": {only}"
     for part in parts:
         if part == SAVE:

@@ -683,6 +683,8 @@ function countUps(root){
 const SKEL='<div class="skel" style="height:140px"></div><div class="skel" style="height:44px;margin-top:14px"></div><div class="skel" style="height:360px;margin-top:14px"></div>';
 function decs(str){const m=String(str).replace(/,/g,'').match(/\.(\d+)/);return m?m[1].length:0}
 
+// today's symbol of a stock that was saved under an older one (old link, watchlist, portfolio)
+function symNow(s){const c=D.chg&&D.chg[s];return c&&D.syms&&!D.syms.includes(s)?c.n:s}
 // ---------- boot ----------
 async function boot(){
   const [uni,met,dcf,rsk,mkt]=await Promise.all([table('data/universe_all.csv').then(a=>a.length?a:table('data/universe.csv')),table('data/metrics_summary.csv'),table('data/dcf_summary.csv'),table('data/risk_summary.csv'),get('data/market.json','json')]);
@@ -694,6 +696,7 @@ async function boot(){
   try{await liveLoad()}catch(e){}
   clearInterval(window._lvAll);window._lvAll=setInterval(()=>{liveLoad().catch(()=>{})},300000);
   D.syms=uni.map(u=>u.symbol);
+  try{D.chg=await get('data/symbol_changes.json','json')||{}}catch(e){D.chg={}}   // NSE symbol changes: {old:{n:new,d:date}}, written by scripts/rename_symbols.py
   window.attachSuggest=attachSuggest;D.uni=uni;attachSuggest($('#search'));
   const idx=$('#idx');if(idx&&D.mkt){const row=(n,o)=>o?`<div><span>${n}</span><b>${T.fmt(o.price??o.close,0)}</b><span class="${cls(o.ret_1m??o.returns_pct?.['1m'])}">${T.pct(o.ret_1m??o.returns_pct?.['1m'])}</span></div>`:'';idx.innerHTML='<div class="k">1-month</div>'+row('Nifty 50',D.mkt.nifty50)+row('Nifty 500',D.mkt.nifty500)}
   const th=$('#theme');const setTh=t=>{document.documentElement.dataset.theme=t;try{localStorage.setItem('tl_theme',t)}catch(e){}};
@@ -749,7 +752,7 @@ function route(){
     if(p[1]==='financials')return lockPage('Financial models');
     if(p[1]==='stock'&&p[2]&&LOCKED_TABS.includes(p[3]))return lockPage({valuation:'Valuation models',orderflow:'Order Flow',quant:'Quant models',notes:'Research Notes'}[p[3]]+' · '+decodeURIComponent(p[2]));
   }
-  if(p[1]==='stock'&&p[2])return stock(decodeURIComponent(p[2]),p[3]);
+  if(p[1]==='stock'&&p[2]){const s0=decodeURIComponent(p[2]),s1=symNow(s0);if(s1!==s0){location.replace('#/stock/'+encodeURIComponent(s1)+(p[3]?'/'+p[3]:''));return}return stock(s0,p[3])}
   if(p[1]==='index'&&p[2])return indexPage(decodeURIComponent(p[2]));
   if(p[1]==='sector'&&p[2]&&p[3])return sectorPage(p[2],decodeURIComponent(p[3]));
   if(p[1]==='screener')return screener();
@@ -859,7 +862,7 @@ async function overlapPage(codes){
 // Watchlist (Stocks menu). The page lives in watchlist.js
 async function watchPage(){
   if(!window.WATCH){
-    try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/watchlist.js?v=4';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+    try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/watchlist.js?v=5';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
     catch(e){view.innerHTML='<div class="card"><p>The Watchlist file (watchlist.js) is not uploaded yet.</p></div>';return}
     if(!/^#\/watchlist/.test(location.hash))return;
   }
@@ -915,7 +918,8 @@ async function pfApi(method,qs,body,auth){
   if(tok)h.Authorization='Bearer '+tok;else if(/^eyJ/.test(C.key))h.Authorization='Bearer '+C.key;
   const r=await fetch(C.url.replace(/\/+$/,'')+'/rest/v1/portfolios'+(qs||''),{method,headers:h,body:body?JSON.stringify(body):undefined});
   if(!r.ok){const t=await r.text().catch(()=>'');throw new Error(r.status===404||/relation|schema cache|does not exist/i.test(t)?'notable':(r.status===401||r.status===403)?'denied':'http '+r.status)}
-  return r.status===204?null:r.json();
+  if(r.status===204)return null;
+  const J=await r.json();if(Array.isArray(J))J.forEach(x=>(x&&Array.isArray(x.holdings)?x.holdings:[]).forEach(h=>{if(h&&h.s)h.s=symNow(h.s)}));return J;
 }
 // ===== Portfolio review: engine (no DOM). Reads/writes .xlsx without any library, drafts comments, builds the Claude prompt =====
 (function(G){

@@ -1,11 +1,14 @@
 """Live prices and live order flow in ONE run that stays on through market hours, because GitHub starts frequent jobs far too rarely.
 Live prices every 5 minutes (branch 'live'), order flow every 15 minutes (branch 'of-live'). Each branch is replaced, so nothing piles up.
-Stops at 15:46 IST, after MAX_MIN minutes, or at once when Groww refuses the login (no live data plan). FORCE=1 outside market hours: one round only."""
+Stops at 15:46 IST, or at once when Groww refuses the login (no live data plan). FORCE=1 outside market hours: one round only.
+GitHub starts scheduled runs up to eight hours late, so live.yml asks for a start all night long and a run that comes up to WAIT hours before the open waits for it.
+One run may last six hours at most and the market day is longer: after MAX_MIN minutes it starts the next run, which goes on where it stopped (STAY=1)."""
 import datetime, os, shutil, subprocess, sys, time
 
 IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30)); PY = sys.executable
 T0 = time.time(); MAX = float(os.environ.get("MAX_MIN", "340")) * 60; FORCE = os.environ.get("FORCE") == "1"
 PREV = "/tmp/prev_live.json"
+OPEN, CLOSE, WAIT = 9 * 60 + 10, 15 * 60 + 46, 150          # minutes of the day, IST; WAIT: minutes before the open a run may wait
 
 
 def now(): return datetime.datetime.now(IST)
@@ -37,9 +40,21 @@ def script(name, out, log):
     return "NOLOGIN" if "login FAILED" in t else "ok" if r.returncode == 0 and t else ""
 
 
+def wanted():
+    """is this a moment for a live run: a weekday, from WAIT minutes before the open to the close"""
+    return now().weekday() < 5 and OPEN - WAIT <= mins() < CLOSE
+
+
+def hand_over():
+    """six hours are nearly over: start the next run for the rest of the market day"""
+    if os.environ.get("NO_GIT") == "1": print("NO_GIT: next run"); return
+    r = sh(["gh", "workflow", "run", "live.yml", "--ref", os.environ.get("GITHUB_REF_NAME", "main"), "-f", "stay=1"])
+    print("next run started" if r.returncode == 0 else f"::warning::next run not started: {r.stderr[:200]}")
+
+
 def main():
-    open_, close = 9 * 60 + 10, 15 * 60 + 46
-    if not FORCE and (now().weekday() > 4 or mins() >= close): print("outside market hours, nothing to do"); return
+    open_, close = OPEN, CLOSE
+    if not FORCE and not wanted(): print("outside market hours, nothing to do"); return
     r = sh(["git", "fetch", "--depth=1", "origin", "live"]); t = sh(["git", "show", "FETCH_HEAD:live.json"]).stdout if r.returncode == 0 else ""
     open(PREV, "w").write(t or "{}")
     while not FORCE and mins() < open_: time.sleep(20)
@@ -55,8 +70,11 @@ def main():
         if time.time() - last_of >= 14 * 60 and (FORCE or mins() >= 9 * 60 + 25):
             last_of = time.time(); b = script("fetch_orderflow_live", "/tmp/of_out", "of_log.txt")
             if b == "ok" and os.path.exists("/tmp/of_out/of.json"): publish("of-live", "/tmp/of_out")
-        if FORCE or mins() >= close or time.time() - T0 > MAX: print("finished"); return
+        if FORCE or mins() >= close: print("finished"); return
+        if time.time() - T0 > MAX: hand_over(); return
         time.sleep(max(5, 300 - (time.time() - t0)))
 
 
-main()
+if __name__ == "__main__":
+    if "check" in sys.argv: print("go=" + ("1" if FORCE or wanted() else "0"))
+    else: main()

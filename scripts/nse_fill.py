@@ -33,12 +33,16 @@ def days(log=print):
             for i, d in enumerate(e["d"]): _days.setdefault(d, {})[s] = {k: e[k][i] for k in "ohlcv"}
     except Exception as e: log(f"nse_bhav.json not read: {e!r}")
     errs = []
+    try: new = [v["n"] for v in json.load(open("data/symbol_changes.json")).values() if v["d"] >= (datetime.date.today() - datetime.timedelta(days=40)).isoformat()]
+    except Exception: new = []
+    new += ["EMBASSY"]                          # REITs: read the last days again when the saved days do not have them yet
     for d in recent():
-        if d.isoformat() in _days: continue
+        k = d.isoformat()
+        if k in _days and all(s in _days[k] for s in new): continue        # a day saved before a stock changed its symbol does not have the new one
         t = B.download(d, errs); time.sleep(1.5)
         if t:
             day, rows = B.parse_bhav(t)
-            if day and len(rows) > 1000: _days[day] = rows
+            if day and len(rows) > 1000: _days[day] = {**_days.get(day, {}), **rows}
     log(f"NSE closing prices: newest day {max(_days) if _days else None}; {'; '.join(errs)[:300]}")
     return _days
 

@@ -15,7 +15,7 @@ H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
      "Referer": "https://www.nseindia.com/"}
 HOSTS = ("https://nsearchives.nseindia.com/products/content/", "https://archives.nseindia.com/products/content/")
 KEEP = int(os.environ.get("DAYS", "30") or 30)
-SERIES = {"EQ", "BE", "BZ", "SM", "ST"}
+SERIES = {"EQ", "BE", "BZ", "SM", "ST", "RR", "IV"}        # RR = REITs, IV = InvITs
 HIST = "data/nse_bhav.json"
 
 
@@ -86,6 +86,17 @@ def verdict(y, n):
         vol.append(f"volume is {vr*100:.0f}% of NSE's")
     st = "warn" if price else ("vol" if vol else "ok")
     return st, price + vol, {"dc": dc, "dh": dh, "dl": dl, "vr": vr}
+
+
+def renamed(hist):
+    """days to read again: a stock that changed its symbol has no figures between that day and the day we noticed it (rename_symbols.py). REITs and InvITs were left out until January 2027"""
+    try: ch = [(v["n"], v["d"]) for v in json.load(open("data/symbol_changes.json")).values()]
+    except Exception: ch = []
+    out = set()
+    for s, d0 in ch:
+        gap = {d for d in hist["dates"] if d >= d0} - set((hist["stocks"].get(s) or {}).get("d", []))
+        if len(gap) > 2: out |= gap                       # one or two days can be days without a trade
+    return out
 
 
 def reconcile(hist, log, odir="data/orderflow"):
@@ -168,6 +179,7 @@ def update_history(log):
         if all((e["lp"][e["d"].index(newest)] if newest in e["d"] else 1) is None for e in hist["stocks"].values()):
             refetch = newest
             have.discard(newest)
+    have -= renamed(hist)
     uni = {r["symbol"] for r in csv.DictReader(open(__import__("uni").PATH, newline="", encoding="utf-8-sig"))}
     today = datetime.date.today()
     new = []

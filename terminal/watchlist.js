@@ -37,7 +37,7 @@ table.peer.wl-t th{user-select:none}.wl-tabs{margin:12px 0 0}.wl-tabs button.soo
     const [P, OF, RS, EV, live] = await Promise.all([get('data/peers.json', 'json'), get('data/orderflow.json', 'json').catch(() => null), get('data/rs.json', 'json').catch(() => null), get('data/events/stocks.json', 'json').catch(() => null), h.live().catch(() => null)]);
     if (!here()) return; const root = view.querySelector('#wl'); if (!root) return;
     const by = (J, k) => { const m = {}; ((J && J.stocks) || []).forEach(x => m[x.s] = x); return m }, ps = by(P), of = by(OF), rs = by(RS), ev = (EV && EV.stocks) || {};
-    const find = finder(D.syms), uni = new Map(D.uni.map(u => [u.symbol, u])), today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    const find0 = finder(D.syms), find = w => find0(w) || (D.chg && D.chg[w.replace(/^BSE:/, '')] ? find0(D.chg[w.replace(/^BSE:/, '')].n) : null), uni = new Map(D.uni.map(u => [u.symbol, u])), today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
     const dayOf = {};   // day change of stocks that are not in the order-flow file, from their own price file
     const load = () => { const w = lsGet('watch'); return w && Array.isArray(w.lists) ? w.lists.filter(l => l && l.id && Array.isArray(l.i)) : [] };
     const save = L => { lsSet('watch', { lists: L }); };
