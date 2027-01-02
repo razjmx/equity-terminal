@@ -745,7 +745,7 @@ function route(){
   const h=location.hash||'#/research';const p=h.split('/');
   {const lk=siteLocked();document.body.classList.toggle('sitelock',lk);if(lk){document.title='Analyst Cave';return siteWall()}}
   const key=p[1]==='stock'?'research':(p[1]==='sector'||p[1]==='index'?'market':(p[1]||'research'));
-  {const MK=/^(mf|fundresearch|mfscreener|mfcompare|universe|comps|overlap|moves|flows|xray)$/.test(key)?'m':key==='etf'?'e':/^(pms|aif|tracker)$/.test(key)?'a':(/^(research|market|breadth|rotation|cash|orders|data|fiidii|ipo|rs|orderflow|quant|screener|financials|researchnotes|watchlist)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
+  {const MK=/^(mf|fundresearch|mfscreener|mfcompare|universe|comps|overlap|moves|flows|xray)$/.test(key)?'m':key==='etf'?'e':/^(pms|aif|tracker)$/.test(key)?'a':(/^(research|market|breadth|rotation|cash|orders|results|data|fiidii|ipo|rs|orderflow|quant|screener|financials|researchnotes|watchlist)$/.test(key)?'s':null);setMode(MK||MODE.cur,false)}
   {const hk=key==='mfcompare'?'mfscreener':key;document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on',a.dataset.k===hk))}
     try{const on=document.querySelector('#topnav a.on'),pl=document.getElementById('pill');if(on&&pl){pl.style.left=on.offsetLeft+'px';pl.style.width=on.offsetWidth+'px';if(window.matchMedia('(min-width:861px)').matches){pl.style.top=on.offsetTop+'px';pl.style.height=on.offsetHeight+'px'}else{pl.style.top='';pl.style.height=''}pl.style.opacity=1}else if(pl)pl.style.opacity=0}catch(e){}
   if(route.last!==h){window.scrollTo(0,0);route.last=h}
@@ -785,6 +785,7 @@ function route(){
   if(p[1]==='watchlist')return watchPage();
   if(p[1]==='breadth'||p[1]==='rotation')return pulsePage(p[1]);
   if(p[1]==='cash'||p[1]==='orders')return checksPage(p[1]);
+  if(p[1]==='results')return resultsPage();
   if(p[1]==='rs')return relStrength();
   if(p[1]==='orderflow')return orderFlowPage();
   if(p[1]==='quant'){location.replace('#/market');return}   // Quant Lab page is hidden; its code and data stay
@@ -830,9 +831,15 @@ async function pulsePage(k){   // Market health and Sector rotation, in pulse.js
   if(!location.hash.startsWith('#/'+k))return;
   return k==='breadth'?PULSE.health(view):PULSE.rotation(view);
 }
+let RZJS=null;
+async function resultsPage(){   // Result scans: results.js
+  if(!RZJS)RZJS=new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/results.js?v=1';s.onload=()=>{RESULTS.init({get,esc,T,D,lsGet,cap:capOf});ok()};s.onerror=()=>{RZJS=null;no(new Error('results.js missing'))};document.head.appendChild(s)});
+  try{await RZJS}catch(e){view.innerHTML='<div class="card"><p>This page could not be loaded. Refresh and try again.</p></div>';return}
+  if(/^#\/results/.test(location.hash))return RESULTS.page(view);
+}
 let CKJS=null;
 function loadChecks(){   // Profit and cash, Order wins: checks.js
-  if(!CKJS)CKJS=new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/checks.js?v=1';s.onload=()=>{CHECKS.init({get,esc,T,D});ok(CHECKS)};s.onerror=()=>{CKJS=null;no(new Error('checks.js missing'))};document.head.appendChild(s)});
+  if(!CKJS)CKJS=new Promise((ok,no)=>{const s=document.createElement('script');s.src='terminal/checks.js?v=2';s.onload=()=>{CHECKS.init({get,esc,T,D});ok(CHECKS)};s.onerror=()=>{CKJS=null;no(new Error('checks.js missing'))};document.head.appendChild(s)});
   return CKJS;
 }
 async function checksPage(k){
