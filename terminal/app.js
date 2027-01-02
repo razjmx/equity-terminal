@@ -728,7 +728,7 @@ function setMode(m,go){
   MODE.cur=m;try{localStorage.setItem('tl_mode',m)}catch(e){}
   const nav=document.getElementById('topnav');if(nav)nav.dataset.mode=m;
   document.querySelectorAll('#modesw button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  const s=document.getElementById('search');if(s)s.placeholder=({m:'Search mutual fund',e:'Search ETF',a:'Search company'})[m]||'Search company';
+  const s=document.getElementById('search');if(s)s.placeholder=document.documentElement.dataset.ui==='new'?'Search':({m:'Search mutual fund',e:'Search ETF',a:'Search company'})[m]||'Search company';
   if(go){location.hash=({m:'#/mf',e:'#/etf',a:'#/tracker'})[m]||'#/research'}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('#modesw button');if(b)setMode(b.dataset.m,b.dataset.m!==MODE.cur)});
@@ -3624,14 +3624,15 @@ function attachSuggest(inp){
   const place=()=>{   // on phones the list is pinned to the screen so no card or sticky bar can cover it
     if(window.innerWidth<=860&&!box.hidden){const r=inp.getBoundingClientRect();box.style.cssText=`position:fixed;left:${Math.max(8,r.left)}px;width:${Math.min(window.innerWidth-16,r.width)}px;right:auto;top:${r.bottom+6}px;z-index:9999;max-height:50vh;overflow-y:auto`}
     else box.style.cssText=''};
+  const one=()=>inp.id==='search'&&document.documentElement.dataset.ui==='new';   // the New design has one search for stocks and funds
   const findMF=async()=>{const q=inp.value.trim().toLowerCase();if(!q){items=[];cur=-1;paint();return}
     const r=await mfSearchItems(q,MODE.cur==='e'?8:0,MODE.cur==='e'?0:8);if(inp.value.trim().toLowerCase()!==q)return;items=r;cur=items.length?0:-1;paint()};
   let IXL=null;const ixItems=q=>{if(q.length<2)return [];if(!IXL){IXL=Object.keys(IXF);get('data/index_heat.json','json').then(h=>{if(h&&h.groups)Object.values(h.groups).forEach(g=>g.forEach(r=>{if(!/^nifty bank$/i.test(r.n)&&!IXL.some(x=>x.toLowerCase()===r.n.toLowerCase()))IXL.push(r.n)}));if(inp.value)find()})}
     const w=q.split(/\s+/).filter(Boolean),f=n=>n.toUpperCase();return IXL.filter(n=>w.every(x=>f(n).includes(x)||f(n).replace(/\s/g,'').includes(x))).sort((a,b)=>(f(a)===q?0:f(a).startsWith(q)?1:2)-(f(b)===q?0:f(b).startsWith(q)?1:2)).slice(0,4).map(n=>({symbol:n,company:'Index',h:ixHref(n)}))};
-  const find=()=>{if(MODE.cur==='m'||MODE.cur==='e')return findMF();const q=inp.value.trim().toUpperCase();if(!q){items=[];cur=-1;paint();return}
+  const find=()=>{if(!one()&&(MODE.cur==='m'||MODE.cur==='e'))return findMF();const q=inp.value.trim().toUpperCase();if(!q){items=[];cur=-1;paint();return}
     const U=D.uni||[];const sc=u=>{const s=u.symbol.toUpperCase(),c=(u.company||'').toUpperCase();return s===q?0:s.startsWith(q)?1:c.startsWith(q)?2:s.includes(q)?3:c.includes(q)?4:9};
     items=U.map(u=>[sc(u),u]).filter(x=>x[0]<9).sort((x,y)=>x[0]-y[0]||x[1].symbol.localeCompare(y[1].symbol)).slice(0,6).map(x=>x[1]);{const I=ixItems(q),ex=items.length&&items[0].symbol.toUpperCase()===q;items=/^(NIFTY|SENSEX|BANK ?N)/.test(q)&&!ex?I.concat(items).slice(0,7):items.concat(I.slice(0,2))}cur=items.length?0:-1;paint();
-    if(q.length>=3)mfSearchItems(q,2,3).then(r=>{if(MODE.cur!=='s'||inp.value.trim().toUpperCase()!==q||!r.length)return;items=items.concat(r).slice(0,8);if(cur<0)cur=0;paint()})};
+    if(q.length>=3)mfSearchItems(q,2,3).then(r=>{if((MODE.cur!=='s'&&!one())||inp.value.trim().toUpperCase()!==q||!r.length)return;items=items.concat(r).slice(0,8);if(cur<0)cur=0;paint()})};
   inp.addEventListener('input',find);
   inp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){cur=Math.min(items.length-1,cur+1);paint();e.preventDefault()}else if(e.key==='ArrowUp'){cur=Math.max(0,cur-1);paint();e.preventDefault()}else if(e.key==='Enter'&&items[cur]){e.preventDefault();go(items[cur].h||items[cur].symbol)}else if(e.key==='Escape'){box.hidden=true}});
   const pick=e=>{const t=e.target.closest('.sgi');if(t&&!box.hidden){e.preventDefault();go(t.dataset.s)}};

@@ -8,12 +8,12 @@ window.V2 = (() => {
   const TF = [['r1d', '1 day', 'on the last trading day'], ['r1w', '1 week', 'in a week'], ['r1m', '1 month', 'in a month'], ['r3m', '3 months', 'in three months'], ['r1y', '1 year', 'in a year']];
   const at = x => esc(x).replace(/"/g, '&quot;'), sg = (v, d = 1) => v == null ? '–' : (v < 0 ? '−' : '+') + T.fmt(Math.abs(v), d) + '%', btn = (k, v, t, on) => `<button type="button" data-${k}="${v}" aria-pressed="${!!on}">${t}</button>`;
   const dm = d => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-  function font() { if (document.getElementById('v2-font')) return; const l = document.createElement('link'); l.id = 'v2-font'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap'; document.head.appendChild(l) }
+  function font() { if (document.getElementById('v2-font')) return; const l = document.createElement('link'); l.id = 'v2-font'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Work+Sans:wght@400..700&display=swap'; document.head.appendChild(l) }
 
   // ---- the switch ----
   function choose(ui) {
     if ((root.dataset.ui || 'classic') === ui) return;
-    X.lsSet('ui', ui); root.dataset.ui = ui; if (ui === 'new') font(); paintSw();
+    X.lsSet('ui', ui); root.dataset.ui = ui; if (ui === 'new') font(); paintSw(); head.firstChild.textContent = '';
     window.dispatchEvent(new Event('hashchange')); window.dispatchEvent(new Event('resize'));      // charts read their colours when they are drawn: draw the page again
   }
   const sw = document.createElement('div'); sw.className = 'v2sw'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Design of the website');
@@ -24,6 +24,43 @@ window.V2 = (() => {
   const rowEl = document.createElement('div'); rowEl.className = 'v2row'; rowEl.innerHTML = '<span>Design</span>'; rowEl.appendChild(sw);
   const putSw = () => { const s = document.querySelector('#acpanel .acset'); if (s && rowEl.parentNode !== s) s.prepend(rowEl) };
   { let P = null; const look = () => { const p = document.getElementById('acpanel'); if (p && p !== P) { P = p; new MutationObserver(putSw).observe(p, { childList: true, subtree: true }) } putSw() }; new MutationObserver(look).observe(document.body, { childList: true }); look() }
+
+  // ---- the menu: [page, name, what it is, the page's own heading that this name replaces] ----
+  const MENU = [
+    ['Markets', [['', [['market', 'Today', 'Sectors, indices, gainers and losers'], ['fiidii', 'FII and DII flows', 'What institutions bought and sold', /^FII/], ['ipo', 'New listings', 'Open, upcoming and past IPOs'], ['data', 'Deals and rates', 'Bulk deals, F&O, currency and bonds']]]]],
+    ['Stocks', [['', [['research', 'Find a company', 'Financials, valuation, peers and news', /^Company research/], ['screener', 'Filter stocks', 'Pick by quality, growth or value', /^Stock Screener/], ['financials', 'Banks and lenders', 'Price to book against return on equity'], ['rs', 'Strongest stocks', 'Relative strength against the index', /^Relative strength/], ['orderflow', 'Buying pressure', 'Order flow, stock by stock', /^Order flow/]]]]],
+    ['Funds', [['Choose', [['fundresearch', 'Find a fund', 'Returns, risk, holdings and new offers', /^Fund research/], ['mf', 'All mutual funds', 'Every scheme, by category', /^Mutual funds/], ['mfscreener', 'Filter funds', 'Pick by return, risk and cost', /^Fund screener/], ['universe', 'Our fund list', 'The Universe: our preferred schemes', /^Universe/], ['etf', 'ETFs', 'Funds that trade on the exchange', /^ETFs/], ['tracker', 'AIF and PMS', 'The tracker, meetings and products', /^Dashboard/]]],
+      ['Study', [['xray', 'Portfolio X-Ray', 'Several funds seen as one portfolio', /^X-Ray/], ['overlap', 'Fund overlap', 'Which stocks your funds share', /^Portfolio overlap/], ['moves', 'Fund buys and sells', 'Shares funds added, cut or sold', /^Fund buys/], ['flows', 'Money in and out', 'Fund flows and growth in size', /^Fund Flows/], ['comps', 'Monthly sheet', 'Month-end returns by category', /^Monthly Comps/]]]]],
+    ['My desk', [['', [['watchlist', 'Watchlist', 'Your stocks and their next dates', /^Watchlist/], ['portfolio', 'Portfolios', 'Holdings, return, CAGR and IRR', /^Portfolios/], ['researchnotes', 'Research notes', 'Our own company research', /^Research Notes/]]]]]];
+  const ROW = new Map(); MENU.forEach((g, i) => g[1].forEach(c => c[1].forEach(x => ROW.set(x[0], { g: i, t: x[1], d: x[2], old: x[3] }))));
+  const OWN = /^(market|stock|index|sector)$/, LINE = { fiidii: 1, ipo: 1, data: 1, mf: 1, universe: 1, etf: 1, watchlist: 1, tracker: 1 };   // OWN: pages with a headline of their own. LINE: pages that have no sentence under their title
+  const where = () => { const p = (location.hash || '#/research').split('/'), k = p[1] || 'research'; return { k: k === 'stock' ? 'research' : /^(index|sector)$/.test(k) ? 'market' : k === 'mfcompare' ? 'mfscreener' : k === 'nfo' ? 'fundresearch' : k, raw: k, sub: p[2] } };
+  const bar = document.querySelector('.top'), nav = document.createElement('nav'), menu = document.createElement('div'), head = document.createElement('div'); let openI = -1, openAt = 0, shut = 0;
+  nav.className = 'v2nav'; nav.setAttribute('aria-label', 'Main menu'); nav.innerHTML = '<i></i>' + MENU.map((g, i) => `<button type="button" data-i="${i}" aria-expanded="false" aria-controls="v2-menu">${g[0]}</button>`).join('');
+  menu.className = 'v2menu first'; menu.id = 'v2-menu'; menu.innerHTML = MENU.map((g, i) => `<section data-i="${i}" aria-label="${g[0]}">${g[1].map(c => `<div>${c[0] ? `<h4>${c[0]}</h4>` : ''}${c[1].map(x => `<a href="#/${x[0]}" data-k="${x[0]}"><b>${x[1]}</b><span>${esc(x[2])}</span></a>`).join('')}</div>`).join('')}</section>`).join('');
+  head.id = 'v2-head'; head.hidden = true; head.innerHTML = '<h1></h1><p></p>';
+  if (bar) { bar.append(nav, menu); view.before(head) }
+  const tabsB = [...nav.querySelectorAll('button')], lit = i => { const b = tabsB[i], m = nav.querySelector('i'); tabsB.forEach((x, n) => x.classList.toggle('lit', n === i)); m.style.width = b ? b.offsetWidth + 'px' : 0; if (b) m.style.left = b.offsetLeft + 'px' }, here = () => { const r = ROW.get(where().k); return r ? r.g : -1 };
+  function open(i) {
+    clearTimeout(shut); if (i === openI) return; const was = openI; openI = i; openAt = Date.now(); tabsB.forEach((b, n) => b.setAttribute('aria-expanded', n === i)); menu.classList.toggle('open', i >= 0); lit(i >= 0 ? i : here()); if (i < 0) return;
+    menu.classList.toggle('first', was < 0); menu.querySelectorAll('section').forEach((x, n) => x.classList.toggle('on', n === i));
+    const c = menu.querySelectorAll('section')[i], b = tabsB[i].getBoundingClientRect(), w = c.offsetWidth; menu.style.height = c.offsetHeight + 'px'; menu.style.width = w + 'px'; menu.style.left = Math.max(10, Math.min(innerWidth - w - 10, b.left + b.width / 2 - w / 2)) + 'px';
+  }
+  const mouse = e => e.pointerType === 'mouse', later = e => { if (mouse(e)) { clearTimeout(shut); shut = setTimeout(() => open(-1), 260) } };
+  tabsB.forEach((b, i) => { b.onclick = () => openI === i && Date.now() - openAt > 350 ? open(-1) : open(i); b.addEventListener('pointerenter', e => { if (mouse(e)) open(i) }) });
+  nav.addEventListener('pointerleave', later); menu.addEventListener('pointerleave', later); menu.addEventListener('pointerenter', () => clearTimeout(shut)); menu.addEventListener('click', e => { if (e.target.closest('a')) open(-1) });
+  nav.addEventListener('keydown', e => { if (e.key === 'ArrowDown' && openI >= 0) { e.preventDefault(); menu.querySelector('section.on a').focus() } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && openI >= 0) { const b = tabsB[openI]; open(-1); b.focus() } });
+  document.addEventListener('pointerdown', e => { if (openI >= 0 && !nav.contains(e.target) && !menu.contains(e.target)) open(-1) });
+  menu.addEventListener('focusout', e => { if (e.relatedTarget && !menu.contains(e.relatedTarget) && !nav.contains(e.relatedTarget)) open(-1) });
+  function title() {
+    const w = where(), r = ROW.get(w.k); menu.querySelectorAll('a').forEach(a => { const on = a.dataset.k === w.k; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current') }); if (openI < 0) lit(here());
+    const show = !!r && !OWN.test(w.raw) && !(/^(mf|etf|nfo)$/.test(w.raw) && w.sub), h = head.firstChild, t = show ? r.t : ''; head.hidden = !show;
+    if (h.textContent !== t) { h.textContent = t; head.lastChild.textContent = show && LINE[w.k] ? r.d : ''; head.classList.remove('in'); void head.offsetWidth; head.classList.add('in') }
+    if (isNew()) view.querySelectorAll('.card:not([data-g])').forEach(c => { const g = getComputedStyle(c.parentNode); c.dataset.g = 1; if (g.display === 'grid' && g.gridTemplateColumns.split(' ').length > 1) c.classList.add('v2g1') });   // cards that sit side by side get the pale wash
+    if (show && r.old && isNew()) { const o = [...view.querySelectorAll('h1,h2,h3')].find(x => !x.closest('.v2s,.v2c,.v2v')); if (o && !o.classList.contains('v2hide') && r.old.test(o.textContent.trim())) o.classList.add('v2hide') }
+  }
+  window.addEventListener('hashchange', title); window.addEventListener('resize', () => { open(-1); lit(here()) }); if (document.fonts) document.fonts.addEventListener('loadingdone', () => { if (openI < 0) lit(here()) });
 
   // ---- Market: sectors as layers ----
   async function market() {
@@ -40,13 +77,15 @@ window.V2 = (() => {
       const list = S.sort === 'ret' ? best : [...L].sort((a, b) => b.m - a.m), rows = ((F && F.rows) || []).filter(x => x[S.who + '_net'] != null).slice(-22), k = S.who + '_net', sum = rows.reduce((t, x) => t + x[k], 0), hi = Math.max(...rows.map(x => Math.abs(x[k])), 1);
       const pick = x => `<div class="v2g"><a href="#/stock/${encodeURIComponent(x.s)}">${esc(x.s)}</a><b class="${x.r[S.tf] > 0 ? 'pos' : 'neg'}">${sg(x.r[S.tf])}</b></div>`;
       el.innerHTML = `<h1 class="v2h">${esc(head)}</h1><p class="v2p">${up} of ${n} Nifty 500 sectors rose ${tf[2]}. Pick a layer to see its strongest and weakest stocks. Prices to ${dm(H.last_date)}.</p>
-        <div style="display:flex;flex-wrap:wrap;gap:10px 22px"><div class="v2b" role="group" aria-label="Period">${TF.map(x => btn('tf', x[0], x[1], S.tf === x[0])).join('')}</div><div class="v2b" role="group" aria-label="Order">${btn('so', 'ret', 'Strongest first', S.sort === 'ret')}${btn('so', 'mc', 'Largest first', S.sort === 'mc')}</div></div>
+        <div class="v2ctl"><div class="v2b" role="group" aria-label="Period">${TF.map(x => btn('tf', x[0], x[1], S.tf === x[0])).join('')}</div><div class="v2b" role="group" aria-label="Order">${btn('so', 'ret', 'Strongest first', S.sort === 'ret')}${btn('so', 'mc', 'Largest first', S.sort === 'mc')}</div></div>
         <div class="v2r"><div class="main"><div class="v2l">${list.map(x => `<button type="button" class="${x.ret > 0 ? 'up' : 'dn'}" data-n="${at(x.n)}" aria-pressed="${x.n === S.pick}" style="height:${Math.round(27 + x.m / 2e5)}px;--w:${Math.round(x.up / x.a.length * 100)}%;--k:${Math.round(34 + Math.abs(x.ret) / mx * 40)}%"><span>${esc(x.n)}</span><b>${sg(x.ret)}</b></button>`).join('')}</div><p class="mut" style="font-size:13px;margin:8px 0 0">Thicker layer: larger sector. Darker part: share of its stocks that rose. Sector returns are weighted by market value.</p></div>
         <aside class="side2" aria-live="polite"><h2 style="margin:0;font-size:21px;line-height:1.15">${esc(c.n)}</h2><div class="v2n ${c.ret > 0 ? 'pos' : 'neg'}">${sg(c.ret)}</div><p style="margin:0;font-size:15px">${c.up} of ${c.a.length} stocks rose. Together they are worth ₹${T.fmt(c.m / 1e5, 1)} lakh crore.</p><div><div class="mut" style="font-size:13px;margin-bottom:6px">Strongest</div>${c.a.slice(0, 3).map(pick).join('')}</div><div><div class="mut" style="font-size:13px;margin-bottom:6px">Weakest</div>${c.a.slice(-3).reverse().map(pick).join('')}</div></aside></div>
         ${rows.length > 4 ? `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:8px"><h2 style="margin:0;font-size:22px">${S.who === 'fii' ? 'Foreign' : 'Domestic'} institutions ${sum < 0 ? 'sold' : 'bought'} ₹${T.fmt(Math.abs(sum), 0)} crore net in ${rows.length} sessions</h2><div class="v2b" role="group" aria-label="Investor">${btn('wh', 'fii', 'Foreign', S.who === 'fii')}${btn('wh', 'dii', 'Domestic', S.who === 'dii')}</div></div>
         <svg viewBox="0 0 1000 170" role="img" aria-label="Net buying a day" style="width:100%;height:auto;display:block"><line x1="0" x2="1000" y1="85" y2="85" stroke="var(--m)"></line>${rows.map((x, i) => { const w = 1000 / rows.length, h = Math.max(1.5, Math.abs(x[k]) / hi * 82); return `<rect x="${(i * w + w * .12).toFixed(1)}" width="${(w * .76).toFixed(1)}" y="${(x[k] > 0 ? 85 - h : 85).toFixed(1)}" height="${h.toFixed(1)}" fill="var(${x[k] > 0 ? '--g' : '--r'})"><title>${dm(x.d)}: ${x[k] < 0 ? '−' : '+'}₹${T.fmt(Math.abs(x[k]), 0)} Cr</title></rect>` }).join('')}</svg><div style="display:flex;justify-content:space-between;font-size:13px" class="mut"><span>${dm(rows[0].d)}</span><a class="link" href="#/fiidii">All FII and DII data</a><span>${dm(rows[rows.length - 1].d)}</span></div>` : ''}`;
     };
-    el.onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.tf) S.tf = d.tf; if (d.so) S.sort = d.so; if (d.n) S.pick = d.n; if (d.wh) S.who = d.wh; const key = Object.entries(d)[0]; draw(); const q = [...el.querySelectorAll('button')].find(x => x.dataset[key[0]] === key[1]); if (q) q.focus({ preventScroll: true }) };
+    el.onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.tf) S.tf = d.tf; if (d.so) S.sort = d.so; if (d.n) S.pick = d.n; if (d.wh) S.who = d.wh; const key = Object.entries(d)[0], was = new Map([...el.querySelectorAll('.v2l button')].map(x => [x.dataset.n, x.offsetTop])); draw();
+      if ((d.tf || d.so) && !matchMedia('(prefers-reduced-motion:reduce)').matches) el.querySelectorAll('.v2l button').forEach(x => { const y = was.get(x.dataset.n) - x.offsetTop; if (y) x.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,.8,.3,1)' }) });   // layers slide to their new place
+      const q = [...el.querySelectorAll('button')].find(x => x.dataset[key[0]] === key[1]); if (q) q.focus({ preventScroll: true }) };
     draw(); return el;
   }
 
@@ -117,8 +156,8 @@ window.V2 = (() => {
     if (busy === w.id) return; busy = w.id; let el = null; try { el = await w.f() } catch (e) { console.error('v2', e) } busy = '';
     const n = want(); if (!n || n.id !== w.id) return sync(); if (cur && cur.el) cur.el.remove(); cur = { id: w.id, el }; const q = spot[w.k](); if (el && q) q[0].insertBefore(el, q[1]);
   }
-  new MutationObserver(() => { sync() }).observe(view, { childList: true, subtree: true });
+  new MutationObserver(() => { title(); sync() }).observe(view, { childList: true, subtree: true });
   window.addEventListener('hashchange', () => { if (!/^#\/market/.test(location.hash) && cur && cur.id === 'market') cur = null });
-  if (isNew()) font(); sync();
+  if (isNew()) font(); title(); sync();
   return { choose, sync };
 })();
