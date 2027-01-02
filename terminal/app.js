@@ -890,7 +890,7 @@ async function flowsPage(){
 // X-Ray (MF menu): a set of funds as one portfolio. The page lives in xray.js and uses the overlap code of overlap.js
 async function xrayPage(codes){
   const load=f=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=f;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-  try{if(!window.OVERLAP)await load('terminal/overlap.js?v=2');if(!window.XRAY)await load('terminal/xray.js?v=1')}
+  try{if(!window.OVERLAP)await load('terminal/overlap.js?v=2');if(!window.XRAY)await load('terminal/xray.js?v=2')}
   catch(e){view.innerHTML='<div class="card"><p>The X-Ray files (xray.js, overlap.js) are not uploaded yet.</p></div>';return}
   if(!/^#\/xray/.test(location.hash))return;
   return XRAY.page(view,{get,esc,T},codes);
@@ -5943,7 +5943,7 @@ window.addEventListener('resize',()=>{try{const on=document.querySelector('#topn
     const par=sp.body[0].parentNode,units=[];
     sp.body.forEach(r=>{if(r.classList.contains('sub')&&units.length)units[units.length-1].kids.push(r);else units.push({r,kids:[],i:units.length})});
     const pin=[],U=units.filter(u=>{if(/^total/i.test(txt(cells(u.r)[0]||u.r))){pin.push(u);return false}return true});
-    const raw=U.map(u=>{const c=cells(u.r)[i];return c?txt(c):''});
+    const raw=U.map(u=>{const c=cells(u.r)[i],q=c&&c.querySelector('input[type=number]');return q?q.value:c?txt(c):''});      // a cell with a number box sorts by the number in it
     const ne=raw.filter(v=>v!==''&&!/^[–\-—]+$/.test(v)),nn=ne.filter(v=>!isNaN(num(v))&&num(v)!=null).length,nd=ne.filter(v=>dat(v)!=null).length;
     const kind=ne.length&&nd/ne.length>=.7?'d':ne.length&&nn/ne.length>=.7?'n':'t';
     const cur=th.getAttribute('data-ts'),dir=cur?(cur==='desc'?'asc':'desc'):(kind==='t'?'asc':'desc');
