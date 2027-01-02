@@ -18,7 +18,7 @@ window.V2 = (() => {
   }
   const sw = document.createElement('div'); sw.className = 'v2sw'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Design of the website');
   const paintSw = () => { sw.innerHTML = [['classic', 'Classic'], ['new', 'New']].map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${(root.dataset.ui || 'classic') === k}" title="${t} design. The data is the same">${t}</button>`).join('') };
-  sw.onclick = e => { const b = e.target.closest('button'); if (b) choose(b.dataset.k) };
+  sw.onclick = e => { const b = e.target.closest('button'); if (!b) return; choose(b.dataset.k); const x = document.querySelector('#acpanel .acx'); if (x) x.click() };   // the profile panel closes once a design is chosen
   paintSw();
   // the profile panel (account.js) is made on the first click and drawn again often: put the choice back beside Dark theme each time
   const rowEl = document.createElement('div'); rowEl.className = 'v2row'; rowEl.innerHTML = '<span>Design</span>'; rowEl.appendChild(sw);
